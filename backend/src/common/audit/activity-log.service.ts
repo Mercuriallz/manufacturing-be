@@ -22,6 +22,9 @@ export function sanitize(value: unknown): Prisma.InputJsonValue | undefined {
   ) as Prisma.InputJsonValue;
 }
 
+/** Kolom pembukuan yang selalu berubah; tidak informatif sebagai diff. */
+const BOOKKEEPING = new Set(['updatedAt', 'updatedBy']);
+
 /** Hanya field yang berubah, supaya log tidak menyimpan seluruh baris. */
 export function diff(before: unknown, after: unknown) {
   const b = (sanitize(before) ?? {}) as Record<string, unknown>;
@@ -29,6 +32,7 @@ export function diff(before: unknown, after: unknown) {
   const beforeOut: Record<string, unknown> = {};
   const afterOut: Record<string, unknown> = {};
   for (const key of new Set([...Object.keys(b), ...Object.keys(a)])) {
+    if (BOOKKEEPING.has(key)) continue;
     if (JSON.stringify(b[key]) !== JSON.stringify(a[key])) {
       if (key in b) beforeOut[key] = b[key];
       if (key in a) afterOut[key] = a[key];

@@ -1,0 +1,102 @@
+import { Injectable } from '@nestjs/common';
+import type { AuthUser } from '../../common/auth/auth.types';
+import { AbilityFactory } from '../../common/authz/ability.factory';
+import { accessibleWhere } from '../../common/authz/accessible';
+import { notFound } from '../../common/http/ids';
+import { paginated, skipTake } from '../../common/pagination/pagination';
+import { PrismaService } from '../../common/prisma/prisma.service';
+import { Prisma } from '../../generated/prisma/client';
+import { EntityHistoryDto, ListActivityLogsDto } from './activity-logs.dto';
+
+const LOG_SELECT = {
+  id: true,
+  occurredAt: true,
+  userId: true,
+  entityType: true,
+  entityId: true,
+  action: true,
+  beforeData: true,
+  afterData: true,
+  requestId: true,
+  note: true,
+  correctsLogId: true,
+} satisfies Prisma.ActivityLogSelect;
+
+/**
+ * Entitas yang riwayatnya dapat dibuka per record, beserta subject CASL dan cara memeriksa bahwa record itu boleh dibaca
+ * pengguna. Tipe di luar daftar ini ditolak (fail closed) sampai modulnya didaftarkan di sini.
+ */
+const HISTORY_ENTITIES = {
+  clients: 'Client',
+  products: 'Product',
+  projects: 'Project',
+  tasks: 'Task',
+} as const;
+type HistoryType = keyof typeof HISTORY_ENTITIES;
+
+@Injectable()
+export class ActivityLogsService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly abilities: AbilityFactory,
+  ) {}
+
+  /** Log global: hanya peran dengan izin `read ActivityLog` (Direktur, BRD §4A) yang sampai ke sini (dijaga @CheckAbility). */
+  async list(q: ListActivityLogsDto) {
+    const where: Prisma.ActivityLogWhereInput = {
+      ...(q.entityType && { entityType: q.entityType }),
+      ...(q.entityId && { entityId: BigInt(q.entityId) }),
+      ...(q.userId && { userId: BigInt(q.userId) }),
+      ...(q.action && { action: q.action }),
+      ...((q.from || q.to) && {
+        occurredAt: {
+          ...(q.from && { gte: new Date(q.from) }),
+          ...(q.to && { lte: new Date(q.to) }),
+        },
+      }),
+    };
+    const [rows, total] = await Promise.all([
+      this.prisma.client.activityLog.findMany({
+        where,
+        select: LOG_SELECT,
+        orderBy: { id: 'desc' },
+        ...skipTake(q),
+      }),
+      this.prisma.client.activityLog.count({ where }),
+    ]);
+    return paginated(rows, total, q);
+  }
+
+  /** Tab Riwayat: siapa pun yang boleh MEMBACA record boleh melihat riwayat record itu, dan hanya itu. */
+  async forEntity(
+    entityType: string,
+    id: bigint,
+    q: EntityHistoryDto,
+    user: AuthUser,
+  ) {
+    if (!(entityType in HISTORY_ENTITIES)) return notFound('Riwayat entitas');
+    const type = entityType as HistoryType;
+    const ability = await this.abilities.build(user);
+    const where = {
+      AND: [{ id }, accessibleWhere(ability, 'read', HISTORY_ENTITIES[type])],
+    };
+    const exists = await {
+      clients: () => this.prisma.client.client.count({ where }),
+      products: () => this.prisma.client.product.count({ where }),
+      projects: () => this.prisma.client.project.count({ where }),
+      tasks: () => this.prisma.client.task.count({ where }),
+    }[type]();
+    if (!exists) return notFound('Data');
+    const logWhere = { entityType, entityId: id };
+    const [rows, total] = await Promise.all([
+      this.prisma.client.activityLog.findMany({
+        where: logWhere,
+        select: LOG_SELECT,
+        orderBy: { id: 'desc' },
+        ...skipTake(q),
+      }),
+      this.prisma.client.activityLog.count({ where: logWhere }),
+    ]);
+    return paginated(rows, total, q);
+  }
+}

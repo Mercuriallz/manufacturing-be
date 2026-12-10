@@ -206,15 +206,9 @@ describe('Authz, audit, error format, state machine (e2e)', () => {
       const log = await prisma.raw.activityLog.findFirstOrThrow({
         where: { entityId: BigInt(created.body.id), action: 'clients.update' },
       });
-      expect(log.beforeData).toEqual({
-        legalName: 'Lama',
-        updatedAt: expect.anything(),
-        updatedBy: null,
-      });
-      expect(log.afterData).toMatchObject({
-        legalName: 'Baru',
-        updatedBy: user.id.toString(),
-      });
+      // kolom pembukuan (updatedAt/updatedBy) tidak ikut diff
+      expect(log.beforeData).toEqual({ legalName: 'Lama' });
+      expect(log.afterData).toEqual({ legalName: 'Baru' });
       expect(Object.keys(log.beforeData as object)).not.toContain('clientCode');
     });
 

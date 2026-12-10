@@ -1,0 +1,105 @@
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  Patch,
+  Post,
+  Query,
+} from '@nestjs/common';
+import { ApiTags } from '@nestjs/swagger';
+import { SkipAudit } from '../../common/audit/audit.decorators';
+import type { AuthUser } from '../../common/auth/auth.types';
+import { CurrentUser } from '../../common/auth/current-user.decorator';
+import type { AppAbility } from '../../common/authz/ability.factory';
+import { CheckAbility } from '../../common/authz/check-ability.decorator';
+import { CurrentAbility } from '../../common/authz/current-ability.decorator';
+import { parseId } from '../../common/http/ids';
+import { DbTx } from '../../common/prisma/prisma.service';
+import { StateMachineController } from '../../common/state-machine';
+import { TransitionService } from '../../common/state-machine/transition.service';
+import { ClockService } from '../../common/time/clock.service';
+import {
+  AssignTaskDto,
+  CreateTaskDto,
+  ListTasksDto,
+  UpdateTaskDto,
+} from './tasks.dto';
+import { TasksService } from './tasks.service';
+import { TaskCtx, TaskStatus, taskMachine } from './tasks.state';
+
+/** Task & bukti wajib (FR-TK-01/02, BR-01). Pencatatan audit dilakukan service. */
+@ApiTags('tasks')
+@SkipAudit()
+@Controller('tasks')
+export class TasksController extends StateMachineController<
+  TaskStatus,
+  TaskCtx
+> {
+  constructor(
+    private readonly tasks: TasksService,
+    protected readonly transitions: TransitionService,
+    private readonly clock: ClockService,
+  ) {
+    super();
+  }
+
+  protected readonly target = {
+    entityType: 'tasks',
+    subject: 'Task',
+    machine: taskMachine,
+    load: (id: bigint, tx: DbTx) => this.tasks.loadForTransition(id, tx),
+    persist: (id: bigint, to: TaskStatus, tx: DbTx) =>
+      tx.task.update({
+        where: { id },
+        data: {
+          status: to,
+          // `completed_at` hanya terisi lewat transisi ke selesai
+          ...(to === 'selesai' && { completedAt: this.clock.now() }),
+        },
+      }),
+  };
+
+  @Post()
+  @CheckAbility('create', 'Task')
+  create(
+    @Body() dto: CreateTaskDto,
+    @CurrentAbility() ability: AppAbility,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.tasks.create(dto, ability, user.id);
+  }
+
+  @Get()
+  @CheckAbility('read', 'Task')
+  list(@Query() q: ListTasksDto, @CurrentAbility() ability: AppAbility) {
+    return this.tasks.list(q, ability);
+  }
+
+  @Get(':id')
+  @CheckAbility('read', 'Task')
+  get(@Param('id') id: string, @CurrentAbility() ability: AppAbility) {
+    return this.tasks.get(parseId(id), ability);
+  }
+
+  @Patch(':id')
+  @CheckAbility('update', 'Task')
+  update(
+    @Param('id') id: string,
+    @Body() dto: UpdateTaskDto,
+    @CurrentAbility() ability: AppAbility,
+  ) {
+    return this.tasks.update(parseId(id), dto, ability);
+  }
+
+  @Post(':id/assign')
+  @CheckAbility('delegate', 'Task')
+  assign(
+    @Param('id') id: string,
+    @Body() dto: AssignTaskDto,
+    @CurrentAbility() ability: AppAbility,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.tasks.assign(parseId(id), dto, ability, user.id);
+  }
+}

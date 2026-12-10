@@ -1,4 +1,9 @@
-import { Injectable } from '@nestjs/common';
+import {
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { subject as caslSubject } from '@casl/ability';
 import { ActivityLogService } from '../audit/activity-log.service';
 import type { AuthUser } from '../auth/auth.types';
 import { AbilityFactory } from '../authz/ability.factory';
@@ -13,7 +18,10 @@ export interface TransitionTarget<S extends string, C> {
   subject: string;
   machine: Machine<S, C>;
   /** Muat status + konteks guard. Lempar NotFoundException bila tidak ada. Dalam transaksi `tx`. */
-  load(id: bigint, tx: DbTx): Promise<{ status: S; ctx: C }>;
+  load(
+    id: bigint,
+    tx: DbTx,
+  ): Promise<{ status: S; ctx: C; record?: Record<string, unknown> }>;
   /** Tulis status baru (dan efek samping pada tabel yang sama). Satu-satunya tempat kolom status berubah. */
   persist(
     id: bigint,
@@ -31,13 +39,31 @@ export class TransitionService {
     private readonly activity: ActivityLogService,
   ) {}
 
+  /**
+   * Lapis kedua otorisasi untuk transisi: bila `load` mengembalikan `record`, kondisi scope (own/assigned) diperiksa pada
+   * baris itu. Record yang tidak boleh dibaca dijawab 404 (tidak membocorkan keberadaan); boleh dibaca tapi tidak boleh diubah → 403.
+   */
+  private assertAccess(
+    ability: Awaited<ReturnType<AbilityFactory['build']>>,
+    target: { subject: string },
+    action: 'read' | 'update',
+    record?: Record<string, unknown>,
+  ) {
+    if (!record) return;
+    const obj = caslSubject(target.subject, record);
+    if (ability.can(action, obj as never)) return;
+    if (action === 'read') throw new NotFoundException('Data tidak ditemukan.');
+    throw new ForbiddenException('Anda tidak berhak mengubah data ini.');
+  }
+
   async available<S extends string, C>(
     target: TransitionTarget<S, C>,
     id: bigint,
     user: AuthUser,
   ) {
     const ability = await this.abilities.build(user);
-    const { status, ctx } = await target.load(id, this.prisma.client);
+    const { status, ctx, record } = await target.load(id, this.prisma.client);
+    this.assertAccess(ability, target, 'read', record);
     return {
       status,
       transitions: await target.machine.available(status, ctx, ability),
@@ -54,7 +80,9 @@ export class TransitionService {
   ) {
     const ability = await this.abilities.build(user);
     return this.prisma.client.$transaction(async (tx) => {
-      const { status, ctx } = await target.load(id, tx);
+      const { status, ctx, record } = await target.load(id, tx);
+      this.assertAccess(ability, target, 'read', record);
+      this.assertAccess(ability, target, 'update', record);
       const to = await target.machine.resolve(status, action, ctx, ability);
       const entity = await target.persist(id, to, tx, { action, note });
       await this.activity.record(
