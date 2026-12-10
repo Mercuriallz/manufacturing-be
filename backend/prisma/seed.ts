@@ -6,7 +6,7 @@
 import 'dotenv/config';
 import { PrismaPg } from '@prisma/adapter-pg';
 import * as argon2 from 'argon2';
-import { PrismaClient } from '../generated/prisma/client';
+import { PrismaClient } from '../src/generated/prisma/client';
 
 const prisma = new PrismaClient({
   adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }),
@@ -37,7 +37,7 @@ const MATRIX: Record<string, string[]> = {
   purchase_orders: ['S', 'K', 'V', 'V+S', '-', 'L'],
   approvals: ['S', 'U', 'V', 'U+V+S', 'U', 'V'],
   production: ['L', 'L', 'L', 'K', 'K*', '-'],
-  inventory: ['L', 'L', '-', 'K', 'L*', 'L'],
+  inventory: ['L', 'L', 'L', 'K', 'L*', 'L'], // BRD §5: Legal = Lihat
   qc: ['L', 'L', 'L', 'K', 'K*', '-'],
   invoices_payments: ['L+S', 'U', 'L', 'V', '-', 'K'],
   deposits_reconciliation: ['S', 'K', 'V', 'V+S', '-', 'K'],
@@ -49,6 +49,8 @@ const MATRIX: Record<string, string[]> = {
   termination_letters: ['S', 'U', 'K', 'L', '-', '-'], // CS: koordinasi; Ops: memberi informasi
   reports: ['L', 'L*', 'L*', 'L*', '-', 'L*'], // "terkait klien/legal/operasional/keuangan" → scope assigned (asumsi)
   users_config: ['K', '-', '-', 'K*', '-', '-'], // Ops: hanya menunjuk PIC Teknis
+  // BRD §4A: Direktur melihat riwayat aktivitas seluruh pengguna. Peran lain melihat riwayat per entitas (tab Riwayat), bukan log global.
+  activity_logs: ['L', '-', '-', '-', '-', '-'],
 };
 const ACTION: Record<string, string> = { K: 'manage', L: 'view', S: 'approve', V: 'verify', U: 'submit', D: 'delegate' };
 

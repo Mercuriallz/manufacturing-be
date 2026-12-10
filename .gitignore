@@ -4,9 +4,10 @@ dist
 .env
 .env.*
 !.env.example
-/backend/generated/
+/backend/src/generated/
 coverage
 .DS_Store
 .agents
 .claude
 .windsurf
+tsconfig.build.tsbuildinfo

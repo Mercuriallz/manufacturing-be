@@ -28,8 +28,8 @@ Bila kode dan dokumen berbeda, **jangan diam-diam mengikuti salah satu**. Sebutk
 
 ## Status saat ini
 
-- Kerangka proyek `backend/` (NestJS) dan `frontend/` (Next.js) **sudah dibuat**.
-- Langkah berikutnya mengikuti checklist **§20 di BE spec** dan **§18 di FE spec**. Prioritasnya: skema Prisma lengkap (L3), lalu infrastruktur `src/common` (L4), lalu alur end-to-end pertama (L6).
+- Kerangka `backend/` (NestJS) sudah dibuat; skema Prisma (BE L3) selesai. `frontend/` (Next.js) **belum dibuat**, hanya berisi CLAUDE.md dan README.
+- Langkah berikutnya mengikuti checklist **§20 di BE spec** dan **§18 di FE spec**. BE L2–L4 selesai (kecuali yang dicatat di spec §20: MinIO/L1, 2FA, optimistic lock). Berikutnya: alur end-to-end pertama (L6), lalu FE.
 - Selalu periksa kondisi nyata repository (package.json, file yang ada) sebelum mengasumsikan sebuah langkah sudah atau belum dikerjakan. Setelah satu langkah selesai, centang checklist di spec terkait.
 
 ## Aturan emas (berlaku di BE dan FE)

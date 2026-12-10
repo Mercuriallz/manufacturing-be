@@ -415,7 +415,7 @@ NEXT_PUBLIC_SENTRY_DSN=
 
 Perbarui checklist ini setiap kali satu langkah selesai.
 
-- [x] **L1 — Kerangka Next.js.** Proyek dibuat di `frontend/` (TypeScript, App Router, Tailwind).
+- [ ] **L1 — Kerangka Next.js.** Proyek dibuat di `frontend/` (TypeScript, App Router, Tailwind).
   - [ ] shadcn/ui di-init + komponen §6 terpasang.
   - [ ] Paket §2 terpasang.
 - [ ] **L2 — Kontrak API.**

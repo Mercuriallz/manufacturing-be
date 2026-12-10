@@ -541,11 +541,12 @@ Perbarui checklist ini setiap kali satu langkah selesai. Langkah dikerjakan beru
 
 - [ ] **L1 — Lingkungan lokal.** `docker-compose.yml` berisi postgres, redis, minio, gotenberg, mailpit. Selesai bila `docker compose up -d` sehat. *(Periksa apakah sudah ada.)*
 - [x] **L2 — Kerangka NestJS.** Proyek dibuat di `backend/`.
-  - [ ] Paket inti terpasang (§2).
-  - [ ] `ConfigModule` + validasi env dengan Zod.
-  - [ ] `nestjs-pino`, prefix `/api/v1`, `TZ=Asia/Jakarta`.
-  - [ ] Entry `main.ts` dan `worker.ts`.
-  - [ ] `GET /api/v1/health` dan `/api/docs` jalan.
+  - [ ] Paket inti terpasang (§2). Sudah: Nest, Prisma, Zod, CASL, BullMQ, pino, S3 SDK, argon2, date-fns, throttler. Belum (dipasang saat modulnya dikerjakan): `exceljs`, `nodemailer`, Sentry, web-push, `decimal.js`.
+  - [x] `ConfigModule` + validasi env dengan Zod.
+  - [x] `nestjs-pino`, prefix `/api/v1`, `TZ=Asia/Jakarta`.
+  - [x] Entry `main.ts` dan `worker.ts`.
+  - [x] `GET /api/v1/health` dan `/api/docs` jalan.
+  - Catatan: `@nestjs/config` v12 dan `@nestjs/event-emitter`/`@nestjs/bullmq` ESM-only, sedangkan Jest 30 butuh Node ≥24.9 untuk `require(esm)`. Untuk sementara `test/jest-e2e.json` mentranspilasi paket itu lewat `transformIgnorePatterns`. Health check baru liveness; cek DB/Redis ditambah setelah PrismaService (L4). Worker exit sendiri sampai BullMQ terpasang.
 - [x] **L3 — Skema database.**
   - [x] `prisma/schema.prisma` mencakup **kelima ERD** di `docs/Desain-Sistem-UserFlow-ERD-LRS.md`.
   - [x] Migrasi `init`.
@@ -553,16 +554,17 @@ Perbarui checklist ini setiap kali satu langkah selesai. Langkah dikerjakan beru
   - [x] `seed.ts` (§4.4).
   - [x] `prisma migrate reset` berjalan bersih.
   - Catatan: Prisma 7 tidak menjalankan seed otomatis saat `migrate reset`; jalankan `npx prisma db seed` sesudahnya. Kolom `notifications.offset_days` ditambahkan karena dibutuhkan `uq_notif_once` (§4.2) tapi tidak ada di ERD 5.
-- [ ] **L4 — Infrastruktur bersama `src/common`.** Kerjakan sesuai urutan:
-  - [ ] Prisma service + soft delete.
-  - [ ] Auth + `GET /me`.
-  - [ ] CASL + `accessibleBy`.
-  - [ ] Error filter standar (§6.3).
-  - [ ] ActivityLogInterceptor.
-  - [ ] Helper state machine + endpoint transitions / available-transitions.
-  - [ ] DocumentsModule (presigned upload, versi, links).
-  - [ ] `WorkingDayCalculator` + unit test (§7.3, §7.5).
-  - [ ] Script `openapi:export`.
+- [x] **L4 — Infrastruktur bersama `src/common`.** Kerjakan sesuai urutan:
+  - [x] Prisma service + soft delete. (`prisma.client` = ber-extension, `prisma.raw` = tanpa extension. Extension juga mengisi `created_by`/`updated_by` dari user sesi dan menolak UPDATE/DELETE pada model append-only. Filter soft delete tidak menjangkau relasi bersarang di `include`.)
+  - [x] Auth + `GET /me`. (Sesi cookie httpOnly, CSRF double-submit, lockout, idle/absolute timeout dari `system_settings`. **2FA TOTP belum ada**: akun dengan `totp_enabled` ditolak login (501) sampai TOTP dibuat.)
+  - [x] CASL + `accessibleBy`. (`accessibleWhere()`; scope `assigned` dihitung dari `tasks.entity_type` = nama tabel. Subject `ActivityLog` dipetakan ke modul `activity_logs`; hanya Direktur yang `view` (BRD §4A). Migrasi `brd_alignment`: `purchase_orders.frozen`, status PO `dalam_pembatalan`, status Deposit `dalam_pemeriksaan` (BRD §15/§34). Matriks Persediaan: Legal = Lihat (BRD §5). Konformitas diuji di `test/brd-conformance.int-spec.ts`.)
+  - [x] Error filter standar (§6.3). (Optimistic locking `409` via kolom `version` **belum**: tabel belum punya kolom `version`; tambahkan bersama entitas pertama yang memakainya.)
+  - [x] ActivityLogInterceptor. (Kolom `activity_logs.request_id` ditambahkan lewat migrasi `activity_log_request_id`. Prisma extension `@audited` untuk perubahan di luar request/worker belum ada.)
+  - [x] Helper state machine + endpoint transitions / available-transitions. (`StateMachineController`; belum dipakai entitas nyata, diuji dengan entitas uji.)
+  - [x] DocumentsModule (presigned upload, versi, links). (Diuji dengan storage palsu; belum diuji ke MinIO/S3 sungguhan. ClamAV dan full-text search belum.)
+  - [x] `WorkingDayCalculator` + unit test (§7.3, §7.5). (Cache holidays masih di memori, belum Redis. Setting `calendar.count_starts_next_day` ada di seed tetapi belum dibaca: hari ke-1 selalu hari setelah peristiwa.)
+  - [x] Script `openapi:export`. (`openapi/openapi.json` di-commit.)
+  - Catatan: `src/generated/prisma` (client Prisma) di-ignore git; jalankan `npx prisma generate` setelah clone. Model `ProductionBatch` dan `InventoryBatch` sebelumnya salah nama (`…Batche`) dan sudah dibetulkan. Test: `npm test` (unit), `npm run test:int` dan `npm run test:e2e` (Testcontainers, butuh Docker).
 - [ ] **L5 — CI & staging.** Pipeline §17 jalan, staging ter-deploy.
 - [ ] **L6 — Alur end-to-end pertama.** Klien → Produk → Proyek → upload dokumen → task dengan bukti wajib (ditolak tanpa bukti, sukses dengan bukti) → Activity Log. Lengkap dengan test e2e API.
 - [ ] **L7 — Sisa Fase 1** (§18), lalu Skenario Uji 1.

@@ -17,7 +17,14 @@
     "test:watch": "jest --watch",
     "test:cov": "jest --coverage",
     "test:debug": "node --inspect-brk -r tsconfig-paths/register -r ts-node/register node_modules/.bin/jest --runInBand",
-    "test:e2e": "jest --config ./test/jest-e2e.json"
+    "test:e2e": "jest --config ./test/jest-e2e.json --runInBand",
+    "start:worker": "nest start --entryFile worker",
+    "start:worker:dev": "nest start --entryFile worker --watch",
+    "start:worker:prod": "node dist/worker",
+    "typecheck": "tsc --noEmit",
+    "db:seed": "prisma db seed",
+    "test:int": "jest --config ./test/jest-int.json --runInBand",
+    "openapi:export": "nest build && node dist/openapi-export.js"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1188.0",
@@ -85,12 +92,32 @@
     "rootDir": "src",
     "testRegex": ".*\\.spec\\.ts$",
     "transform": {
-      "^.+\\.(t|j)s$": "ts-jest"
+      "^.+\\.(t|j)s$": [
+        "ts-jest",
+        {
+          "tsconfig": {
+            "allowJs": true,
+            "module": "commonjs",
+            "moduleResolution": "node10",
+            "resolvePackageJsonExports": false,
+            "esModuleInterop": true,
+            "experimentalDecorators": true,
+            "emitDecoratorMetadata": true,
+            "isolatedModules": true
+          }
+        }
+      ]
     },
     "collectCoverageFrom": [
       "**/*.(t|j)s"
     ],
     "coverageDirectory": "../coverage",
-    "testEnvironment": "node"
+    "testEnvironment": "node",
+    "moduleNameMapper": {
+      "^(\\.{1,2}/.*)\\.js$": "$1"
+    },
+    "transformIgnorePatterns": [
+      "/node_modules/(?!(@nestjs/config|@nestjs/event-emitter|@nestjs/bullmq)/)"
+    ]
   }
 }

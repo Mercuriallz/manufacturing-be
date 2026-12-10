@@ -3,8 +3,9 @@
 // created_by / updated_by sengaja tanpa FK (diisi lewat Prisma extension dari user sesi).
 
 generator client {
-  provider = "prisma-client"
-  output   = "../generated/prisma"
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
 }
 
 datasource db {
@@ -86,7 +87,7 @@ model Product {
   projectProductsByProduct    ProjectProduct[]    @relation("project_products_product_id")
   productBomsByProduct        ProductBom[]        @relation("product_boms_product_id")
   purchaseOrderItemsByProduct PurchaseOrderItem[] @relation("purchase_order_items_product_id")
-  productionBatchesByProduct  ProductionBatche[]  @relation("production_batches_product_id")
+  productionBatchesByProduct  ProductionBatch[]   @relation("production_batches_product_id")
   packagingItemsByProduct     PackagingItem[]     @relation("packaging_items_product_id")
 
   createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
@@ -343,6 +344,7 @@ model PurchaseOrder {
   clientSignedDate  DateTime? @map("client_signed_date") @db.Date
   approvedDate      DateTime? @map("approved_date") @db.Date
   approvalRequestId BigInt?   @map("approval_request_id")
+  frozen            Boolean   @default(false)
   status            String    @default("draft")
 
   parentPo        PurchaseOrder?   @relation("purchase_orders_parent_po_id", fields: [parentPoId], references: [id])
@@ -454,8 +456,8 @@ model ProductionRecord {
   checklistTemplate ChecklistTemplate? @relation("production_records_checklist_template_id", fields: [checklistTemplateId], references: [id])
   delayReason       DelayReason?       @relation("production_records_delay_reason_id", fields: [delayReasonId], references: [id])
 
-  readinessChecksByProductionRecord   ReadinessCheck[]   @relation("readiness_checks_production_record_id")
-  productionBatchesByProductionRecord ProductionBatche[] @relation("production_batches_production_record_id")
+  readinessChecksByProductionRecord   ReadinessCheck[]  @relation("readiness_checks_production_record_id")
+  productionBatchesByProductionRecord ProductionBatch[] @relation("production_batches_production_record_id")
 
   createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
   createdBy BigInt?   @map("created_by")
@@ -494,7 +496,7 @@ model ReadinessCheck {
   @@map("readiness_checks")
 }
 
-model ProductionBatche {
+model ProductionBatch {
   id                   BigInt    @id @default(autoincrement())
   batchNo              String    @map("batch_no")
   productionRecordId   BigInt    @map("production_record_id")
@@ -536,8 +538,8 @@ model QcRecord {
   status      String    @default("menunggu")
   resultDocId BigInt?   @map("result_doc_id")
 
-  batch     ProductionBatche @relation("qc_records_batch_id", fields: [batchId], references: [id])
-  resultDoc Document?        @relation("qc_records_result_doc_id", fields: [resultDocId], references: [id])
+  batch     ProductionBatch @relation("qc_records_batch_id", fields: [batchId], references: [id])
+  resultDoc Document?       @relation("qc_records_result_doc_id", fields: [resultDocId], references: [id])
 
   createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
   createdBy BigInt?   @map("created_by")
@@ -557,7 +559,7 @@ model RetainedSample {
   locationId  BigInt?   @map("location_id")
   retainUntil DateTime? @map("retain_until") @db.Date
 
-  batch    ProductionBatche   @relation("retained_samples_batch_id", fields: [batchId], references: [id])
+  batch    ProductionBatch    @relation("retained_samples_batch_id", fields: [batchId], references: [id])
   location InventoryLocation? @relation("retained_samples_location_id", fields: [locationId], references: [id])
 
   createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
@@ -604,7 +606,7 @@ model DeliveryItem {
 
   delivery Delivery          @relation("delivery_items_delivery_id", fields: [deliveryId], references: [id])
   poItem   PurchaseOrderItem @relation("delivery_items_po_item_id", fields: [poItemId], references: [id])
-  batch    ProductionBatche  @relation("delivery_items_batch_id", fields: [batchId], references: [id])
+  batch    ProductionBatch   @relation("delivery_items_batch_id", fields: [batchId], references: [id])
 
   createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
   createdBy BigInt?   @map("created_by")
@@ -652,10 +654,10 @@ model Complaint {
   status            String   @default("baru")
   resolution        String?  @db.Text
 
-  client   Client            @relation("complaints_client_id", fields: [clientId], references: [id])
-  po       PurchaseOrder?    @relation("complaints_po_id", fields: [poId], references: [id])
-  batch    ProductionBatche? @relation("complaints_batch_id", fields: [batchId], references: [id])
-  delivery Delivery?         @relation("complaints_delivery_id", fields: [deliveryId], references: [id])
+  client   Client           @relation("complaints_client_id", fields: [clientId], references: [id])
+  po       PurchaseOrder?   @relation("complaints_po_id", fields: [poId], references: [id])
+  batch    ProductionBatch? @relation("complaints_batch_id", fields: [batchId], references: [id])
+  delivery Delivery?        @relation("complaints_delivery_id", fields: [deliveryId], references: [id])
 
   createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
   createdBy BigInt?   @map("created_by")
@@ -742,9 +744,9 @@ model InventoryLocation {
   code String @unique
   name String
 
-  retainedSamplesByLocation  RetainedSample[]  @relation("retained_samples_location_id")
-  inventoryBatchesByLocation InventoryBatche[] @relation("inventory_batches_location_id")
-  stockOpnameByLocation      StockOpname[]     @relation("stock_opname_location_id")
+  retainedSamplesByLocation  RetainedSample[] @relation("retained_samples_location_id")
+  inventoryBatchesByLocation InventoryBatch[] @relation("inventory_batches_location_id")
+  stockOpnameByLocation      StockOpname[]    @relation("stock_opname_location_id")
 
   createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
   createdBy BigInt?   @map("created_by")
@@ -755,7 +757,7 @@ model InventoryLocation {
   @@map("inventory_locations")
 }
 
-model InventoryBatche {
+model InventoryBatch {
   id            BigInt    @id @default(autoincrement())
   itemType      String    @map("item_type")
   itemId        BigInt    @map("item_id")
@@ -796,11 +798,11 @@ model InventoryTransaction {
   evidenceDocId     BigInt?  @map("evidence_doc_id")
   notes             String?  @db.Text
 
-  inventoryBatch  InventoryBatche   @relation("inventory_transactions_inventory_batch_id", fields: [inventoryBatchId], references: [id])
-  po              PurchaseOrder?    @relation("inventory_transactions_po_id", fields: [poId], references: [id])
-  productionBatch ProductionBatche? @relation("inventory_transactions_production_batch_id", fields: [productionBatchId], references: [id])
-  picUser         User?             @relation("inventory_transactions_pic_user_id", fields: [picUserId], references: [id])
-  evidenceDoc     Document?         @relation("inventory_transactions_evidence_doc_id", fields: [evidenceDocId], references: [id])
+  inventoryBatch  InventoryBatch   @relation("inventory_transactions_inventory_batch_id", fields: [inventoryBatchId], references: [id])
+  po              PurchaseOrder?   @relation("inventory_transactions_po_id", fields: [poId], references: [id])
+  productionBatch ProductionBatch? @relation("inventory_transactions_production_batch_id", fields: [productionBatchId], references: [id])
+  picUser         User?            @relation("inventory_transactions_pic_user_id", fields: [picUserId], references: [id])
+  evidenceDoc     Document?        @relation("inventory_transactions_evidence_doc_id", fields: [evidenceDocId], references: [id])
 
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
   createdBy BigInt?  @map("created_by")
@@ -820,7 +822,7 @@ model StockAllocation {
   qty              Decimal @db.Decimal(18, 3)
   status           String  @default("aktif")
 
-  inventoryBatch InventoryBatche   @relation("stock_allocations_inventory_batch_id", fields: [inventoryBatchId], references: [id])
+  inventoryBatch InventoryBatch    @relation("stock_allocations_inventory_batch_id", fields: [inventoryBatchId], references: [id])
   poItem         PurchaseOrderItem @relation("stock_allocations_po_item_id", fields: [poItemId], references: [id])
 
   createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
@@ -862,8 +864,8 @@ model StockOpnameLine {
   qtyCounted       Decimal? @map("qty_counted") @db.Decimal(18, 3)
   variance         Decimal? @db.Decimal(18, 3)
 
-  stockOpname    StockOpname     @relation("stock_opname_lines_stock_opname_id", fields: [stockOpnameId], references: [id])
-  inventoryBatch InventoryBatche @relation("stock_opname_lines_inventory_batch_id", fields: [inventoryBatchId], references: [id])
+  stockOpname    StockOpname    @relation("stock_opname_lines_stock_opname_id", fields: [stockOpnameId], references: [id])
+  inventoryBatch InventoryBatch @relation("stock_opname_lines_inventory_batch_id", fields: [inventoryBatchId], references: [id])
 
   createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
   createdBy BigInt?   @map("created_by")
@@ -1060,10 +1062,10 @@ model Reconciliation {
   settledDate       DateTime? @map("settled_date") @db.Date
   status            String    @default("draft")
 
-  po              PurchaseOrder     @relation("reconciliations_po_id", fields: [poId], references: [id])
-  batch           ProductionBatche? @relation("reconciliations_batch_id", fields: [batchId], references: [id])
-  deposit         Deposit?          @relation("reconciliations_deposit_id", fields: [depositId], references: [id])
-  approvalRequest ApprovalRequest?  @relation("reconciliations_approval_request_id", fields: [approvalRequestId], references: [id])
+  po              PurchaseOrder    @relation("reconciliations_po_id", fields: [poId], references: [id])
+  batch           ProductionBatch? @relation("reconciliations_batch_id", fields: [batchId], references: [id])
+  deposit         Deposit?         @relation("reconciliations_deposit_id", fields: [depositId], references: [id])
+  approvalRequest ApprovalRequest? @relation("reconciliations_approval_request_id", fields: [approvalRequestId], references: [id])
 
   financeTransactionsByReconciliation FinanceTransaction[] @relation("finance_transactions_reconciliation_id")
 
@@ -1674,6 +1676,7 @@ model ActivityLog {
   action        String
   beforeData    Json?    @map("before_data")
   afterData     Json?    @map("after_data")
+  requestId     String?  @map("request_id")
   note          String?  @db.Text
   correctsLogId BigInt?  @map("corrects_log_id")
 

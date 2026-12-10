@@ -41,7 +41,7 @@ Keterangan: **K** = Kelola, **L** = Lihat, **L\*** = Lihat terbatas (data terkai
 | Purchase Order | S | K (administratif) | V | V + S | — | L |
 | Approval Workflow | S | U | V | U + V + S | U | V |
 | Production & Batch | L | L | L | K | K\* | — |
-| Raw Material / Packaging Inventory | L | L | — | K | L\* | L |
+| Raw Material / Packaging Inventory | L | L | L | K | L\* | L |
 | Quality Control | L | L | L | K | K\* | — |
 | Invoice & Payment | L + S | U + follow-up | L | V (dasar tagihan) | — | K |
 | Deposit & Reconciliation | S | K (koordinasi) | V (ketentuan) | V (data produksi) + S | — | K (keuangan) |
@@ -542,7 +542,8 @@ erDiagram
     date client_signed_date
     date approved_date
     bigint approval_request_id FK
-    enum status "draft|verifikasi|menunggu_approval|menunggu_ttd_klien|aktif|selesai|batal"
+    enum status "draft|verifikasi|menunggu_approval|menunggu_ttd_klien|aktif|dalam_pembatalan|selesai|batal"
+    bool frozen "BR-14, BRD 34: true = tahap/PO Parsial baru diblokir"
   }
   purchase_order_items {
     bigint id PK
@@ -828,7 +829,7 @@ erDiagram
     bigint invoice_id FK
     decimal amount "30% nilai komitmen"
     date received_date
-    enum status "ditagih|diterima|ditahan|siap_kembali|dikembalikan|hak_perusahaan|penyelesaian_lain"
+    enum status "ditagih|diterima|ditahan|dalam_pemeriksaan|siap_kembali|dikembalikan|hak_perusahaan|penyelesaian_lain"
     date commitment_completed_date
     date refund_due_date "7 HK"
     bigint decision_approval_id FK
