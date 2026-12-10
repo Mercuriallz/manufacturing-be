@@ -1,3 +1,8 @@
+import {
+  AvailableTransitionsDto,
+  TransitionResultDto,
+} from '../../contracts/responses';
+import { ApiOkResponse } from '@nestjs/swagger';
 import { Body, Get, HttpCode, Param, Post } from '@nestjs/common';
 import { createZodDto } from 'nestjs-zod';
 import { z } from 'zod';
@@ -26,12 +31,14 @@ export abstract class StateMachineController<S extends string, C> {
   protected abstract readonly target: TransitionTarget<S, C>;
 
   @Get(':id/available-transitions')
+  @ApiOkResponse({ type: AvailableTransitionsDto })
   availableTransitions(@Param('id') id: string, @CurrentUser() user: AuthUser) {
     return this.transitions.available(this.target, parseId(id), user);
   }
 
   @Post(':id/transitions')
   @HttpCode(200)
+  @ApiOkResponse({ type: TransitionResultDto })
   transition(
     @Param('id') id: string,
     @Body() dto: TransitionDto,

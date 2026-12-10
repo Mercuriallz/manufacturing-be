@@ -77,5 +77,16 @@ export class ListDocumentsDto extends createZodDto(
     entityType: z.string().optional(),
     entityId: idString.optional(),
     docCategory: z.enum(DOC_CATEGORIES).optional(),
+    // 8 kriteria pencarian BRD §29 (nama klien, nama produk, nomor perjanjian, nomor PO, nomor Batch, jenis,
+    // tanggal, status). `q` tetap mencari nama/nomor/jenis dokumen.
+    clientName: z.string().trim().max(200).optional(),
+    productName: z.string().trim().max(200).optional(),
+    agreementNo: z.string().trim().max(100).optional(),
+    poNo: z.string().trim().max(100).optional(),
+    batchNo: z.string().trim().max(100).optional(),
+    docType: z.string().trim().max(100).optional(),
+    dateFrom: z.iso.date().optional(),
+    dateTo: z.iso.date().optional(),
+    status: z.enum(['draft', 'aktif', 'diganti', 'kedaluwarsa']).optional(),
   }),
 ) {}

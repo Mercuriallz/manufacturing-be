@@ -254,6 +254,128 @@ export class DocumentsService {
     return link;
   }
 
+  /**
+   * Kriteria pencarian BRD §29 yang berbasis entitas (nama klien/produk, nomor perjanjian/PO/Batch). Dokumen tertaut ke
+   * entitas lewat `document_links`, jadi tiap kriteria diterjemahkan menjadi pasangan (entity_type, id). Mencari klien
+   * juga menjangkau produk, proyek, PO, dan perjanjiannya; mencari Batch juga menjangkau QC Batch itu.
+   */
+  private async searchFilters(
+    q: ListDocumentsDto,
+  ): Promise<Prisma.DocumentWhereInput[]> {
+    const db = this.prisma.client;
+    const like = (v: string) => ({ contains: v, mode: 'insensitive' as const });
+    type Pair = { entityType: string; entityId: { in: bigint[] } };
+    const pairs = (m: Record<string, bigint[]>): Pair[] =>
+      Object.entries(m)
+        .filter(([, ids]) => ids.length)
+        .map(([entityType, ids]) => ({ entityType, entityId: { in: ids } }));
+    const ids = (rows: { id: bigint }[]) => rows.map((r) => r.id);
+    const out: Prisma.DocumentWhereInput[] = [];
+    const add = (p: Pair[]) =>
+      out.push(
+        p.length
+          ? { documentLinksByDocument: { some: { deletedAt: null, OR: p } } }
+          : { id: { in: [] } }, // kriteria tidak cocok dengan entitas mana pun
+      );
+    const sel = { select: { id: true } } as const;
+
+    if (q.clientName) {
+      const clients = ids(
+        await db.client.findMany({
+          where: {
+            OR: [
+              { legalName: like(q.clientName) },
+              { brandName: like(q.clientName) },
+            ],
+          },
+          ...sel,
+        }),
+      );
+      add(
+        pairs({
+          clients,
+          products: ids(
+            await db.product.findMany({
+              where: { clientId: { in: clients } },
+              ...sel,
+            }),
+          ),
+          projects: ids(
+            await db.project.findMany({
+              where: { clientId: { in: clients } },
+              ...sel,
+            }),
+          ),
+          purchase_orders: ids(
+            await db.purchaseOrder.findMany({
+              where: { clientId: { in: clients } },
+              ...sel,
+            }),
+          ),
+          agreements: ids(
+            await db.agreement.findMany({
+              where: { project: { clientId: { in: clients } } },
+              ...sel,
+            }),
+          ),
+        }),
+      );
+    }
+    if (q.productName)
+      add(
+        pairs({
+          products: ids(
+            await db.product.findMany({
+              where: { name: like(q.productName) },
+              ...sel,
+            }),
+          ),
+        }),
+      );
+    if (q.agreementNo)
+      add(
+        pairs({
+          agreements: ids(
+            await db.agreement.findMany({
+              where: { agreementNo: like(q.agreementNo) },
+              ...sel,
+            }),
+          ),
+        }),
+      );
+    if (q.poNo)
+      add(
+        pairs({
+          purchase_orders: ids(
+            await db.purchaseOrder.findMany({
+              where: { poNo: like(q.poNo) },
+              ...sel,
+            }),
+          ),
+        }),
+      );
+    if (q.batchNo) {
+      const batches = ids(
+        await db.productionBatch.findMany({
+          where: { batchNo: like(q.batchNo) },
+          ...sel,
+        }),
+      );
+      add(
+        pairs({
+          production_batches: batches,
+          qc_records: ids(
+            await db.qcRecord.findMany({
+              where: { batchId: { in: batches } },
+              ...sel,
+            }),
+          ),
+        }),
+      );
+    }
+    return out;
+  }
+
   async list(q: ListDocumentsDto, user: AuthUser, ability: AppAbility) {
     const filters: Prisma.DocumentWhereInput[] = [
       await this.visibility(user, ability),
@@ -270,6 +392,17 @@ export class DocumentsService {
         },
       });
     }
+    filters.push(...(await this.searchFilters(q)));
+    if (q.docType)
+      filters.push({ docType: { contains: q.docType, mode: 'insensitive' } });
+    if (q.status) filters.push({ status: q.status });
+    if (q.dateFrom || q.dateTo)
+      filters.push({
+        docDate: {
+          ...(q.dateFrom && { gte: new Date(`${q.dateFrom}T00:00:00Z`) }),
+          ...(q.dateTo && { lte: new Date(`${q.dateTo}T00:00:00Z`) }),
+        },
+      });
     if (q.q) {
       filters.push({
         OR: [

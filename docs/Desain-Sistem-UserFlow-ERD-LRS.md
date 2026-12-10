@@ -29,7 +29,7 @@ Sistem memakai enam peran. Empat adalah peran pengawasan dari BRD v1.0, dan dua 
 | PIC Teknis | Pelaksana | Formula, sampel, BPOM, tugas teknis yang ditunjuk | Tugas saya |
 | Finance | Pelaksana | Penerbitan invoice, verifikasi pembayaran | Antrean invoice, verifikasi pembayaran |
 
-Keterangan: **K** = Kelola, **L** = Lihat, **L\*** = Lihat terbatas (data terkait tugasnya), **S** = Setujui (sesuai matriks approval), **V** = Verifikasi/periksa, **U** = Usulkan/ajukan, **—** = tanpa akses.
+Keterangan: **K** = Kelola, **L** = Lihat, **L\*** = Lihat terbatas (data terkait tugasnya), **S** = Setujui (sesuai matriks approval), **V** = Verifikasi/periksa, **U** = Usulkan/ajukan, **—** = tanpa akses. **K, S, dan V sudah mencakup Lihat** pada modul yang sama (yang menyetujui atau memeriksa harus bisa melihat recordnya); **U** mencakup Lihat usulan milik sendiri.
 
 | Modul | Direktur | CS | Legal | Mgr Operasional | PIC Teknis | Finance |
 | --- | --- | --- | --- | --- | --- | --- |

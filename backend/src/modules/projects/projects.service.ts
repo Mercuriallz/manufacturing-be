@@ -8,6 +8,10 @@ import { notFound } from '../../common/http/ids';
 import { paginated, skipTake } from '../../common/pagination/pagination';
 import { DbTx, PrismaService } from '../../common/prisma/prisma.service';
 import { Prisma } from '../../generated/prisma/client';
+import { SettingsService } from '../../common/settings/settings.service';
+import { ClockService } from '../../common/time/clock.service';
+import type { AuthUser } from '../../common/auth/auth.types';
+import type { IntakeStatus, ProjectCtx } from './projects.state';
 import {
   AddProjectProductDto,
   CreateProjectDto,
@@ -28,6 +32,8 @@ export class ProjectsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly activity: ActivityLogService,
+    private readonly settings: SettingsService,
+    private readonly clock: ClockService,
   ) {}
 
   private where(ability: AppAbility, action: 'read' | 'update') {
@@ -51,7 +57,7 @@ export class ProjectsService {
         where: {
           id: BigInt(raw),
           isActive: true,
-          userRolesByUser: { some: { role: { code } } },
+          userRolesByUser: { some: { deletedAt: null, role: { code } } },
         },
         select: { id: true },
       });
@@ -250,5 +256,70 @@ export class ProjectsService {
       );
       return link;
     });
+  }
+
+  async loadForTransition(id: bigint, tx: DbTx) {
+    const row = await tx.project.findFirst({ where: { id } });
+    if (!row) return notFound('Proyek');
+    const ctx: ProjectCtx = {
+      projectId: id,
+      pics: {
+        picCsId: row.picCsId,
+        picLegalId: row.picLegalId,
+        picOpsId: row.picOpsId,
+      },
+    };
+    return {
+      status: row.intakeStatus as IntakeStatus,
+      ctx,
+      record: row as unknown as Record<string, unknown>,
+    };
+  }
+
+  /**
+   * "Siap Dilanjutkan" membuat daftar task lanjutan (FR-CL-02). Daftarnya konfigurasi
+   * (`system_settings.project.intake_followup_tasks`), bukan konstanta; PIC tiap task = PIC proyek untuk perannya.
+   */
+  async createFollowUpTasks(tx: DbTx, projectId: bigint, user: AuthUser) {
+    const project = await tx.project.findUniqueOrThrow({
+      where: { id: projectId },
+    });
+    const pics: Record<string, bigint | null> = {
+      CS: project.picCsId,
+      LEGAL: project.picLegalId,
+      OPS: project.picOpsId,
+    };
+    const templates = await this.settings.get<
+      { role: string; title: string; activityCode?: string }[]
+    >('project.intake_followup_tasks', []);
+    for (const t of templates) {
+      const pic = pics[t.role];
+      if (!pic) continue; // dijaga readyGuard; template dengan peran lain dilewati
+      const task = await tx.task.create({
+        data: {
+          entityType: 'projects',
+          entityId: projectId,
+          activityCode: t.activityCode,
+          title: t.title,
+          picUserId: pic,
+          taskAssignmentsByTask: {
+            create: {
+              assigneeId: pic,
+              assignedBy: user.id,
+              assignedAt: this.clock.now(),
+            },
+          },
+        },
+      });
+      await this.activity.record(
+        {
+          entityType: 'tasks',
+          entityId: task.id,
+          action: 'task.created',
+          after: task,
+        },
+        tx,
+      );
+    }
   }
 }

@@ -1,3 +1,4 @@
+import { MeDto } from '../../contracts/responses';
 import {
   Body,
   Controller,
@@ -8,7 +9,7 @@ import {
   Res,
   UseGuards,
 } from '@nestjs/common';
-import { ApiTags } from '@nestjs/swagger';
+import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
 import { packRules } from '@casl/ability/extra';
 import type { Request, Response } from 'express';
@@ -77,6 +78,7 @@ export class AuthController {
 
   /** User, peran, dan aturan ability yang di-pack (`@casl/ability/extra`) agar FE memakai aturan yang sama. */
   @Get('me')
+  @ApiOkResponse({ type: MeDto })
   async me(@CurrentUser() user: AuthUser) {
     const ability = await this.abilities.build(user);
     return {

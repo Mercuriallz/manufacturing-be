@@ -10,14 +10,20 @@ import { Prisma } from '../../generated/prisma/client';
 import {
   CreateProductDto,
   ListProductsDto,
+  SampleResponseDto,
   UpdateProductDto,
 } from './products.dto';
+import type { ProductCtx, SampleStatus } from './products.state';
+import type { AuthUser } from '../../common/auth/auth.types';
+import { BusinessRuleError } from '../../common/errors/business-rule.error';
+import { ClockService } from '../../common/time/clock.service';
 
 @Injectable()
 export class ProductsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly activity: ActivityLogService,
+    private readonly clock: ClockService,
   ) {}
 
   private where(ability: AppAbility, action: 'read' | 'update') {
@@ -117,6 +123,193 @@ export class ProductsService {
           action: 'product.updated',
           before,
           after,
+        },
+        tx,
+      );
+      return after;
+    });
+  }
+
+  /** Dokumen sah sebagai Berita Acara: aktif dan tertaut ke produk ini. */
+  private async docLinkedToProduct(tx: DbTx, docId: bigint, productId: bigint) {
+    const n = await tx.documentLink.count({
+      where: {
+        documentId: docId,
+        entityType: 'products',
+        entityId: productId,
+        deletedAt: null,
+        document: { deletedAt: null },
+      },
+    });
+    return n > 0;
+  }
+
+  /** Muat produk + konteks guard (iterasi sampel terbaru) untuk state machine. */
+  async loadForTransition(id: bigint, tx: DbTx) {
+    const row = await tx.product.findFirst({ where: { id } });
+    if (!row) return notFound('Produk');
+    const latest = await tx.sampleIteration.findFirst({
+      where: { productId: id, deletedAt: null },
+      orderBy: { iterationNo: 'desc' },
+    });
+    const ctx: ProductCtx = {
+      productId: id,
+      latest: latest
+        ? {
+            iterationNo: latest.iterationNo,
+            result: latest.result,
+            approvalDocValid: latest.approvalDocId
+              ? await this.docLinkedToProduct(tx, latest.approvalDocId, id)
+              : false,
+          }
+        : undefined,
+    };
+    return {
+      status: row.sampleStatus as SampleStatus,
+      ctx,
+      record: row as unknown as Record<string, unknown>,
+    };
+  }
+
+  /** Efek samping transisi pada iterasi sampel (dalam transaksi transisi). */
+  async onTransition(
+    tx: DbTx,
+    productId: bigint,
+    action: string,
+    user: AuthUser,
+  ) {
+    const latest = await tx.sampleIteration.findFirst({
+      where: { productId, deletedAt: null },
+      orderBy: { iterationNo: 'desc' },
+    });
+    if (action === 'send_to_client') {
+      if (latest && latest.sentDate === null)
+        await tx.sampleIteration.update({
+          where: { id: latest.id },
+          data: { sentDate: this.clock.today() },
+        });
+      else
+        await tx.sampleIteration.create({
+          data: {
+            productId,
+            iterationNo: (latest?.iterationNo ?? 0) + 1,
+            sentDate: this.clock.today(),
+          },
+        });
+    }
+    if (action === 'request_revision' && latest) {
+      // FR-PR-02: revisi membuka iterasi berikutnya + tugas baru untuk yang meminta
+      await tx.sampleIteration.create({
+        data: { productId, iterationNo: latest.iterationNo + 1 },
+      });
+      const task = await tx.task.create({
+        data: {
+          entityType: 'products',
+          entityId: productId,
+          activityCode: 'sample_revision',
+          title: `Kerjakan revisi sampel (iterasi ${latest.iterationNo})`,
+          picUserId: user.id,
+          taskAssignmentsByTask: {
+            create: {
+              assigneeId: user.id,
+              assignedBy: user.id,
+              assignedAt: this.clock.now(),
+            },
+          },
+        },
+      });
+      await this.activity.record(
+        {
+          entityType: 'tasks',
+          entityId: task.id,
+          action: 'task.created',
+          after: task,
+        },
+        tx,
+      );
+    }
+  }
+
+  async listSamples(productId: bigint, ability: AppAbility) {
+    await this.get(productId, ability);
+    return this.prisma.client.sampleIteration.findMany({
+      where: { productId, deletedAt: null },
+      orderBy: { iterationNo: 'asc' },
+    });
+  }
+
+  /** Catat tanggapan klien pada iterasi terbaru yang sedang menunggu. Status produk tetap hanya berubah lewat transisi. */
+  async recordResponse(
+    productId: bigint,
+    dto: SampleResponseDto,
+    ability: AppAbility,
+  ) {
+    return this.prisma.client.$transaction(async (tx) => {
+      const product = await tx.product.findFirst({
+        where: {
+          AND: [
+            { id: productId },
+            this.where(ability, 'read'),
+            this.where(ability, 'update'),
+          ],
+        },
+      });
+      if (!product) return notFound('Produk');
+      const fail = (code: string, message: string): never => {
+        throw new BusinessRuleError(code, message, [{ code, message }]);
+      };
+      if (product.sampleStatus !== 'menunggu')
+        fail(
+          'SAMPLE_NOT_WITH_CLIENT',
+          'Tanggapan klien hanya dapat dicatat saat sampel berstatus "menunggu" tanggapan.',
+        );
+      const it = await tx.sampleIteration.findFirst({
+        where: { productId, deletedAt: null },
+        orderBy: { iterationNo: 'desc' },
+      });
+      if (!it || !it.sentDate || it.result !== 'menunggu')
+        fail(
+          'NO_OPEN_ITERATION',
+          'Tidak ada iterasi sampel terkirim yang menunggu tanggapan.',
+        );
+      if (dto.result === 'revisi' && !dto.revisionNotes)
+        fail('REVISION_NOTES_REQUIRED', 'Catatan revisi wajib diisi.');
+      if (dto.result === 'disetujui') {
+        if (!dto.approvalDocId)
+          fail(
+            'APPROVAL_DOC_REQUIRED',
+            'Persetujuan wajib disertai Berita Acara yang sudah terunggah.',
+          );
+        else if (
+          !(await this.docLinkedToProduct(
+            tx,
+            BigInt(dto.approvalDocId),
+            productId,
+          ))
+        )
+          fail(
+            'APPROVAL_DOC_REQUIRED',
+            'Berita Acara harus berupa dokumen aktif yang tertaut ke produk ini.',
+          );
+      }
+      const after = await tx.sampleIteration.update({
+        where: { id: it!.id },
+        data: {
+          result: dto.result,
+          clientResponseDate: new Date(`${dto.clientResponseDate}T00:00:00Z`),
+          revisionNotes: dto.revisionNotes,
+          approvalDocId: dto.approvalDocId
+            ? BigInt(dto.approvalDocId)
+            : undefined,
+        },
+      });
+      await this.activity.record(
+        {
+          entityType: 'products',
+          entityId: productId,
+          action: 'product.sample_response',
+          before: { result: it!.result },
+          after: { iterationNo: after.iterationNo, result: after.result },
         },
         tx,
       );

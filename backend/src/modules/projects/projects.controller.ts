@@ -1,4 +1,10 @@
 import {
+  ProjectDetailDto,
+  ProjectCreatedDto,
+  ProjectDto,
+  ProjectPageDto,
+} from '../../contracts/responses';
+import {
   Body,
   Controller,
   Get,
@@ -7,12 +13,13 @@ import {
   Post,
   Query,
 } from '@nestjs/common';
-import { ApiTags } from '@nestjs/swagger';
+import { ApiCreatedResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { SkipAudit } from '../../common/audit/audit.decorators';
 import type { AppAbility } from '../../common/authz/ability.factory';
 import { CheckAbility } from '../../common/authz/check-ability.decorator';
+import type { AuthUser } from '../../common/auth/auth.types';
 import { CurrentAbility } from '../../common/authz/current-ability.decorator';
-import { notFound, parseId } from '../../common/http/ids';
+import { parseId } from '../../common/http/ids';
 import { DbTx } from '../../common/prisma/prisma.service';
 import { StateMachineController } from '../../common/state-machine';
 import { TransitionService } from '../../common/state-machine/transition.service';
@@ -23,7 +30,11 @@ import {
   UpdateProjectDto,
 } from './projects.dto';
 import { ProjectsService } from './projects.service';
-import { IntakeStatus, projectIntakeMachine } from './projects.state';
+import {
+  IntakeStatus,
+  ProjectCtx,
+  projectIntakeMachine,
+} from './projects.state';
 
 /** Proyek / kerja sama (FR-PJ-01). Pencatatan audit dilakukan service. */
 @ApiTags('projects')
@@ -31,7 +42,7 @@ import { IntakeStatus, projectIntakeMachine } from './projects.state';
 @Controller('projects')
 export class ProjectsController extends StateMachineController<
   IntakeStatus,
-  object
+  ProjectCtx
 > {
   constructor(
     private readonly projects: ProjectsService,
@@ -44,39 +55,43 @@ export class ProjectsController extends StateMachineController<
     entityType: 'projects',
     subject: 'Project',
     machine: projectIntakeMachine,
-    load: async (id: bigint, tx: DbTx) => {
-      const row = await tx.project.findFirst({ where: { id } });
-      if (!row) return notFound('Proyek');
-      return {
-        status: row.intakeStatus as IntakeStatus,
-        ctx: {},
-        record: row as unknown as Record<string, unknown>,
-      };
+    load: (id: bigint, tx: DbTx) => this.projects.loadForTransition(id, tx),
+    persist: async (
+      id: bigint,
+      to: IntakeStatus,
+      tx: DbTx,
+      input: { action: string; user: AuthUser },
+    ) => {
+      if (to === 'siap')
+        await this.projects.createFollowUpTasks(tx, id, input.user);
+      return tx.project.update({ where: { id }, data: { intakeStatus: to } });
     },
-    persist: (id: bigint, to: IntakeStatus, tx: DbTx) =>
-      tx.project.update({ where: { id }, data: { intakeStatus: to } }),
   };
 
   @Post()
   @CheckAbility('create', 'Project')
+  @ApiCreatedResponse({ type: ProjectCreatedDto })
   create(@Body() dto: CreateProjectDto, @CurrentAbility() ability: AppAbility) {
     return this.projects.create(dto, ability);
   }
 
   @Get()
   @CheckAbility('read', 'Project')
+  @ApiOkResponse({ type: ProjectPageDto })
   list(@Query() q: ListProjectsDto, @CurrentAbility() ability: AppAbility) {
     return this.projects.list(q, ability);
   }
 
   @Get(':id')
   @CheckAbility('read', 'Project')
+  @ApiOkResponse({ type: ProjectDetailDto })
   get(@Param('id') id: string, @CurrentAbility() ability: AppAbility) {
     return this.projects.get(parseId(id), ability);
   }
 
   @Patch(':id')
   @CheckAbility('update', 'Project')
+  @ApiOkResponse({ type: ProjectDto })
   update(
     @Param('id') id: string,
     @Body() dto: UpdateProjectDto,

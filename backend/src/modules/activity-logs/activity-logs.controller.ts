@@ -1,5 +1,6 @@
+import { ActivityLogPageDto } from '../../contracts/responses';
 import { Controller, Get, Param, Query } from '@nestjs/common';
-import { ApiTags } from '@nestjs/swagger';
+import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import type { AuthUser } from '../../common/auth/auth.types';
 import { CurrentUser } from '../../common/auth/current-user.decorator';
 import { CheckAbility } from '../../common/authz/check-ability.decorator';
@@ -15,11 +16,13 @@ export class ActivityLogsController {
 
   @Get()
   @CheckAbility('read', 'ActivityLog')
+  @ApiOkResponse({ type: ActivityLogPageDto })
   list(@Query() q: ListActivityLogsDto) {
     return this.logs.list(q);
   }
 
   @Get('entity/:entityType/:id')
+  @ApiOkResponse({ type: ActivityLogPageDto })
   history(
     @Param('entityType') entityType: string,
     @Param('id') id: string,

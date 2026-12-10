@@ -24,3 +24,17 @@ export function accessibleWhere(
   }
   return where as Record<string, unknown>;
 }
+
+/**
+ * Apakah user punya izin `action` pada `subject` TANPA batasan kondisi (scope `all`)? Dipakai untuk aksi administratif
+ * (kelola user, peran, kalender) yang tidak boleh dilakukan peran ber-scope `assigned` walau lolos @CheckAbility.
+ */
+export function canUnrestricted(
+  ability: AppAbility,
+  action: string,
+  subject: string,
+): boolean {
+  return ability
+    .rulesFor(action, subject)
+    .some((r) => !r.conditions && !r.inverted);
+}

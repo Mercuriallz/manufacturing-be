@@ -435,7 +435,8 @@ describe('Kesesuaian BRD', () => {
         (p) =>
           p.role === 'PIC_TEKNIS' &&
           p.scope !== 'assigned' &&
-          p.action !== 'submit',
+          p.action !== 'submit' &&
+          !(p.action === 'view' && p.scope === 'own'), // pengusul melihat usulannya sendiri
       );
       expect(nonAssigned).toEqual([]);
     });

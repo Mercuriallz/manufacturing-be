@@ -27,7 +27,7 @@ export interface TransitionTarget<S extends string, C> {
     id: bigint,
     to: S,
     tx: DbTx,
-    input: { action: string; note?: string },
+    input: { action: string; note?: string; user: AuthUser },
   ): Promise<unknown>;
 }
 
@@ -46,7 +46,7 @@ export class TransitionService {
   private assertAccess(
     ability: Awaited<ReturnType<AbilityFactory['build']>>,
     target: { subject: string },
-    action: 'read' | 'update',
+    action: string,
     record?: Record<string, unknown>,
   ) {
     if (!record) return;
@@ -82,9 +82,14 @@ export class TransitionService {
     return this.prisma.client.$transaction(async (tx) => {
       const { status, ctx, record } = await target.load(id, tx);
       this.assertAccess(ability, target, 'read', record);
-      this.assertAccess(ability, target, 'update', record);
+      const perm = target.machine.permissionOf(status, action);
+      if (perm) this.assertAccess(ability, target, perm.action, record);
       const to = await target.machine.resolve(status, action, ctx, ability);
-      const entity = await target.persist(id, to, tx, { action, note });
+      const entity = await target.persist(id, to, tx, {
+        action,
+        note,
+        user,
+      });
       await this.activity.record(
         {
           entityType: target.entityType,

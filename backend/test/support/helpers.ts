@@ -97,6 +97,10 @@ export const as = (app: INestApplication, s: Session) => ({
     http(app).post(url).set('Cookie', s.cookie).set('x-csrf-token', s.csrf),
   patch: (url: string) =>
     http(app).patch(url).set('Cookie', s.cookie).set('x-csrf-token', s.csrf),
+  put: (url: string) =>
+    http(app).put(url).set('Cookie', s.cookie).set('x-csrf-token', s.csrf),
+  delete: (url: string) =>
+    http(app).delete(url).set('Cookie', s.cookie).set('x-csrf-token', s.csrf),
 });
 
 export async function loginAs(app: INestApplication, role: string) {

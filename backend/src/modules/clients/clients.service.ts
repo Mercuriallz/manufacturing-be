@@ -15,6 +15,36 @@ import {
   UpdateContactDto,
 } from './clients.dto';
 
+const LEGAL_FORMS = new Set([
+  'pt',
+  'cv',
+  'ud',
+  'pd',
+  'tbk',
+  'persero',
+  'firma',
+]);
+/** Nama dinormalisasi: huruf kecil, tanpa tanda baca, tanpa bentuk badan usaha (PT/CV/…). */
+export const nameTokens = (name: string) =>
+  name
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .split(/\s+/)
+    .filter((t) => t && !LEGAL_FORMS.has(t));
+const nibKey = (nib?: string | null) => (nib ?? '').replace(/\D/g, '');
+
+/** Kemiripan nama: token sama persis, salah satu mengandung yang lain, atau irisan token ≥ 60%. */
+export function similarNames(a: string, b: string): boolean {
+  const ta = nameTokens(a);
+  const tb = nameTokens(b);
+  if (!ta.length || !tb.length) return false;
+  const ja = ta.join(' ');
+  const jb = tb.join(' ');
+  if (ja === jb || ja.includes(jb) || jb.includes(ja)) return true;
+  const inter = ta.filter((t) => tb.includes(t)).length;
+  return inter / new Set([...ta, ...tb]).size >= 0.6;
+}
+
 @Injectable()
 export class ClientsService {
   constructor(
@@ -54,7 +84,57 @@ export class ClientsService {
         },
         tx,
       );
-      return client;
+      const warnings = await this.similarClients(tx, client);
+      return { ...client, warnings };
+    });
+  }
+
+  /**
+   * FR-CL-01: peringatan (bukan penolakan) bila NIB sama atau nama mirip klien lain. Pencarian memakai seluruh klien
+   * tanpa filter akses, karena tujuannya mencegah duplikasi; yang dikembalikan hanya id, kode, dan nama.
+   */
+  private async similarClients(
+    tx: DbTx,
+    c: {
+      id: bigint;
+      legalName: string;
+      brandName: string | null;
+      nib: string | null;
+    },
+  ) {
+    const tokens = nameTokens(c.legalName);
+    const key = nibKey(c.nib);
+    const candidates = await tx.client.findMany({
+      where: {
+        id: { not: c.id },
+        OR: [
+          ...(key ? [{ nib: { not: null } }] : []),
+          ...tokens.map((t) => ({
+            legalName: { contains: t, mode: 'insensitive' as const },
+          })),
+        ],
+      },
+      select: { id: true, clientCode: true, legalName: true, nib: true },
+      take: 500,
+    });
+    return candidates.flatMap((o) => {
+      if (key && nibKey(o.nib) === key)
+        return [
+          {
+            code: 'SIMILAR_CLIENT_NIB',
+            message: `NIB sama dengan klien ${o.legalName} (${o.clientCode}).`,
+            ref: { type: 'clients', id: String(o.id) },
+          },
+        ];
+      if (similarNames(c.legalName, o.legalName))
+        return [
+          {
+            code: 'SIMILAR_CLIENT_NAME',
+            message: `Nama mirip dengan klien ${o.legalName} (${o.clientCode}).`,
+            ref: { type: 'clients', id: String(o.id) },
+          },
+        ];
+      return [];
     });
   }
 

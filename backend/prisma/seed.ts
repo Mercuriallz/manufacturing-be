@@ -52,7 +52,14 @@ const MATRIX: Record<string, string[]> = {
   // BRD §4A: Direktur melihat riwayat aktivitas seluruh pengguna. Peran lain melihat riwayat per entitas (tab Riwayat), bukan log global.
   activity_logs: ['L', '-', '-', '-', '-', '-'],
 };
-const ACTION: Record<string, string> = { K: 'manage', L: 'view', S: 'approve', V: 'verify', U: 'submit', D: 'delegate' };
+const ACTION: Record<string, string> = {
+  K: 'manage',
+  L: 'view',
+  S: 'approve',
+  V: 'verify',
+  U: 'submit',
+  D: 'delegate',
+};
 
 function permissionsFor(cell: string): { action: string; scope: string }[] {
   if (cell === '-') return [];
@@ -61,26 +68,130 @@ function permissionsFor(cell: string): { action: string; scope: string }[] {
     const scope = tok.endsWith('*') ? 'assigned' : 'all';
     const key = tok.replace('*', '');
     out.push({ action: ACTION[key], scope });
-    if (key === 'K') out.push({ action: 'view', scope }); // kelola mencakup lihat
+    // Kelola/Setujui/Verifikasi/Usulkan mencakup Lihat: yang menyetujui atau memeriksa harus bisa melihat recordnya.
+    // Pengusul (U) hanya melihat usulannya sendiri; penyetuju/pemeriksa (S/V) melihat semua yang perlu diputuskan.
+    if (key === 'U') out.push({ action: 'view', scope: 'own' });
+    else if (key !== 'L') out.push({ action: 'view', scope });
   }
-  return out;
+  // dedup (mis. 'L+S' menghasilkan view dua kali)
+  return out.filter(
+    (p, i) =>
+      out.findIndex((q) => q.action === p.action && q.scope === p.scope) === i,
+  );
 }
 
 // ───────────── Deadline kontraktual DL-01..DL-12 (PRD) ─────────────
 const CONTRACTUAL = [
-  { code: 'DL-01', name: 'Produksi pertama', base_event: 'bpom_notice_date', direction: 'setelah', amount: 6, unit: 'bulan', role: 'LEGAL' },
-  { code: 'DL-02', name: 'Selesai Produksi Sekaligus', base_event: 'production_prerequisites_complete', direction: 'setelah', amount: 30, unit: 'hari_kerja', role: 'OPS' },
-  { code: 'DL-03', name: 'Selesai tahap Produksi Parsial', base_event: 'stage_prerequisites_complete', direction: 'setelah', amount: 30, unit: 'hari_kerja', role: 'OPS' },
-  { code: 'DL-04', name: 'Pengembalian Deposit', base_event: 'commitment_completed_and_invoices_paid', direction: 'setelah', amount: 7, unit: 'hari_kerja', role: 'FINANCE' },
-  { code: 'DL-05', name: 'Klaim cacat terlihat / kurang qty', base_event: 'handover_received_date', direction: 'setelah', amount: 7, unit: 'hari_kalender', role: 'CS' },
-  { code: 'DL-06', name: 'Instruksi sisa kemasan khusus', base_event: 'post_termination_inventory_date', direction: 'setelah', amount: 30, unit: 'hari_kalender', role: 'CS' },
-  { code: 'DL-07', name: 'Pemberitahuan pengakhiran', base_event: 'termination_effective_date', direction: 'sebelum', amount: 180, unit: 'hari_kalender', role: 'LEGAL' },
-  { code: 'DL-08', name: 'Pemberitahuan Force Majeure', base_event: 'force_majeure_occurred_date', direction: 'setelah', amount: 14, unit: 'hari_kalender', role: 'LEGAL' },
+  {
+    code: 'DL-01',
+    name: 'Produksi pertama',
+    base_event: 'bpom_notice_date',
+    direction: 'setelah',
+    amount: 6,
+    unit: 'bulan',
+    role: 'LEGAL',
+  },
+  {
+    code: 'DL-02',
+    name: 'Selesai Produksi Sekaligus',
+    base_event: 'production_prerequisites_complete',
+    direction: 'setelah',
+    amount: 30,
+    unit: 'hari_kerja',
+    role: 'OPS',
+  },
+  {
+    code: 'DL-03',
+    name: 'Selesai tahap Produksi Parsial',
+    base_event: 'stage_prerequisites_complete',
+    direction: 'setelah',
+    amount: 30,
+    unit: 'hari_kerja',
+    role: 'OPS',
+  },
+  {
+    code: 'DL-04',
+    name: 'Pengembalian Deposit',
+    base_event: 'commitment_completed_and_invoices_paid',
+    direction: 'setelah',
+    amount: 7,
+    unit: 'hari_kerja',
+    role: 'FINANCE',
+  },
+  {
+    code: 'DL-05',
+    name: 'Klaim cacat terlihat / kurang qty',
+    base_event: 'handover_received_date',
+    direction: 'setelah',
+    amount: 7,
+    unit: 'hari_kalender',
+    role: 'CS',
+  },
+  {
+    code: 'DL-06',
+    name: 'Instruksi sisa kemasan khusus',
+    base_event: 'post_termination_inventory_date',
+    direction: 'setelah',
+    amount: 30,
+    unit: 'hari_kalender',
+    role: 'CS',
+  },
+  {
+    code: 'DL-07',
+    name: 'Pemberitahuan pengakhiran',
+    base_event: 'termination_effective_date',
+    direction: 'sebelum',
+    amount: 180,
+    unit: 'hari_kalender',
+    role: 'LEGAL',
+  },
+  {
+    code: 'DL-08',
+    name: 'Pemberitahuan Force Majeure',
+    base_event: 'force_majeure_occurred_date',
+    direction: 'setelah',
+    amount: 14,
+    unit: 'hari_kalender',
+    role: 'LEGAL',
+  },
   // DL-09 adalah pemicu hak pengakhiran (>60 hari), bukan tenggat: nonaktif agar engine tidak membuat due_date darinya.
-  { code: 'DL-09', name: 'Hak pengakhiran karena Force Majeure berkepanjangan (pemicu, bukan tenggat)', base_event: 'force_majeure_ongoing_start', direction: 'setelah', amount: 60, unit: 'hari_kalender', role: 'LEGAL', active: false },
-  { code: 'DL-10', name: 'Perbaikan kelalaian setelah teguran', base_event: 'warning_letter_received_date', direction: 'setelah', amount: 14, unit: 'hari_kalender', role: 'LEGAL' },
-  { code: 'DL-11', name: 'Musyawarah perselisihan', base_event: 'dispute_negotiation_start_date', direction: 'setelah', amount: 30, unit: 'hari_kalender', role: 'LEGAL' },
-  { code: 'DL-12', name: 'Pemberitahuan perubahan alamat', base_event: 'address_change_effective_date', direction: 'sebelum', amount: 7, unit: 'hari_kalender', role: 'LEGAL' },
+  {
+    code: 'DL-09',
+    name: 'Hak pengakhiran karena Force Majeure berkepanjangan (pemicu, bukan tenggat)',
+    base_event: 'force_majeure_ongoing_start',
+    direction: 'setelah',
+    amount: 60,
+    unit: 'hari_kalender',
+    role: 'LEGAL',
+    active: false,
+  },
+  {
+    code: 'DL-10',
+    name: 'Perbaikan kelalaian setelah teguran',
+    base_event: 'warning_letter_received_date',
+    direction: 'setelah',
+    amount: 14,
+    unit: 'hari_kalender',
+    role: 'LEGAL',
+  },
+  {
+    code: 'DL-11',
+    name: 'Musyawarah perselisihan',
+    base_event: 'dispute_negotiation_start_date',
+    direction: 'setelah',
+    amount: 30,
+    unit: 'hari_kalender',
+    role: 'LEGAL',
+  },
+  {
+    code: 'DL-12',
+    name: 'Pemberitahuan perubahan alamat',
+    base_event: 'address_change_effective_date',
+    direction: 'sebelum',
+    amount: 7,
+    unit: 'hari_kalender',
+    role: 'LEGAL',
+  },
 ];
 
 // 12 SLA internal (BRD XV.2): nonaktif, tanpa angka, sampai perusahaan mengisi.
@@ -89,7 +200,11 @@ const SLA = [
   ['SLA-02', 'Pengembangan formula', 'product_brief_complete_date'],
   ['SLA-03', 'Pembuatan sampel', 'formula_approved_for_work_date'],
   ['SLA-04', 'Pengiriman sampel', 'sample_ready_date'],
-  ['SLA-05', 'Tindak lanjut persetujuan sampel', 'sample_received_by_client_date'],
+  [
+    'SLA-05',
+    'Tindak lanjut persetujuan sampel',
+    'sample_received_by_client_date',
+  ],
   ['SLA-06', 'Revisi sampel', 'revision_instruction_complete_date'],
   ['SLA-07', 'Pembuatan desain kemasan', 'design_spec_complete_date'],
   ['SLA-08', 'Pemeriksaan desain', 'design_received_for_review_date'],
@@ -127,15 +242,60 @@ const DELAY_REASONS: [string, string, boolean][] = [
 ];
 
 // BRD §12: 8 prasyarat produksi
-const CHECKLIST: { code: string; label: string; auto: string | null; evidence: boolean }[] = [
-  { code: 'po_signed', label: 'PO telah disetujui dan ditandatangani', auto: 'po.activated', evidence: true },
-  { code: 'bpom_issued', label: 'Notifikasi BPOM telah diterbitkan', auto: 'bpom.issued', evidence: true },
-  { code: 'sample_approved', label: 'Sampel telah disetujui', auto: 'sample.approved', evidence: true },
-  { code: 'production_docs_complete', label: 'Dokumen produksi telah lengkap', auto: null, evidence: true },
-  { code: 'raw_materials_available', label: 'Bahan awal telah tersedia', auto: 'inventory.raw_material_allocated', evidence: false },
-  { code: 'down_payment_received', label: 'Uang muka produksi telah diterima', auto: 'payment.verified', evidence: false },
-  { code: 'packaging_available', label: 'Kemasan yang diperlukan telah tersedia', auto: 'inventory.packaging_allocated', evidence: false },
-  { code: 'schedule_set', label: 'Jadwal produksi telah ditetapkan', auto: null, evidence: false },
+const CHECKLIST: {
+  code: string;
+  label: string;
+  auto: string | null;
+  evidence: boolean;
+}[] = [
+  {
+    code: 'po_signed',
+    label: 'PO telah disetujui dan ditandatangani',
+    auto: 'po.activated',
+    evidence: true,
+  },
+  {
+    code: 'bpom_issued',
+    label: 'Notifikasi BPOM telah diterbitkan',
+    auto: 'bpom.issued',
+    evidence: true,
+  },
+  {
+    code: 'sample_approved',
+    label: 'Sampel telah disetujui',
+    auto: 'sample.approved',
+    evidence: true,
+  },
+  {
+    code: 'production_docs_complete',
+    label: 'Dokumen produksi telah lengkap',
+    auto: null,
+    evidence: true,
+  },
+  {
+    code: 'raw_materials_available',
+    label: 'Bahan awal telah tersedia',
+    auto: 'inventory.raw_material_allocated',
+    evidence: false,
+  },
+  {
+    code: 'down_payment_received',
+    label: 'Uang muka produksi telah diterima',
+    auto: 'payment.verified',
+    evidence: false,
+  },
+  {
+    code: 'packaging_available',
+    label: 'Kemasan yang diperlukan telah tersedia',
+    auto: 'inventory.packaging_allocated',
+    evidence: false,
+  },
+  {
+    code: 'schedule_set',
+    label: 'Jadwal produksi telah ditetapkan',
+    auto: null,
+    evidence: false,
+  },
 ];
 
 // Libur nasional bertanggal tetap. Yang bergerak (Idul Fitri, Nyepi, Waisak, Idul Adha, dll.) dan
@@ -152,15 +312,56 @@ const FIXED_HOLIDAYS: [string, string][] = [
 const SETTINGS: [string, unknown, string][] = [
   ['app.timezone', 'Asia/Jakarta', 'Zona waktu seluruh perhitungan tanggal'],
   ['scheduler.daily_run_at', '07:00', 'Jam scheduler deadline harian (WIB)'],
-  ['calendar.working_days', [1, 2, 3, 4, 5], 'Hari kerja (1=Senin … 7=Minggu). Asumsi: Senin–Jumat, perlu konfirmasi Legal'],
-  ['calendar.cuti_bersama_is_holiday', true, 'Cuti bersama dihitung libur. Asumsi, perlu konfirmasi Legal'],
-  ['calendar.count_starts_next_day', true, 'Hari ke-1 = hari setelah peristiwa. Asumsi, perlu konfirmasi Legal'],
+  [
+    'calendar.working_days',
+    [1, 2, 3, 4, 5],
+    'Hari kerja (1=Senin … 7=Minggu). Asumsi: Senin–Jumat, perlu konfirmasi Legal',
+  ],
+  [
+    'calendar.cuti_bersama_is_holiday',
+    true,
+    'Cuti bersama dihitung libur. Asumsi, perlu konfirmasi Legal',
+  ],
+  [
+    'calendar.count_starts_next_day',
+    true,
+    'Hari ke-1 = hari setelah peristiwa. Asumsi, perlu konfirmasi Legal',
+  ],
   ['auth.idle_timeout_minutes', 30, 'Idle timeout sesi'],
   ['auth.absolute_timeout_hours', 12, 'Batas absolut sesi'],
-  ['auth.max_failed_logins', 5, 'Percobaan login gagal sebelum lockout sementara'],
+  [
+    'auth.max_failed_logins',
+    5,
+    'Percobaan login gagal sebelum lockout sementara',
+  ],
   ['auth.lockout_minutes', 15, 'Durasi lockout sementara'],
   ['auth.totp_required_roles', ['DIR', 'FINANCE'], 'Role yang wajib 2FA TOTP'],
-  ['invoice.number_format', 'INV/{YYYY}/{SEQ:5}', 'Format nomor invoice (sequence per tahun)'],
+  [
+    'invoice.number_format',
+    'INV/{YYYY}/{SEQ:5}',
+    'Format nomor invoice (sequence per tahun)',
+  ],
+  [
+    'project.intake_followup_tasks',
+    [
+      {
+        role: 'CS',
+        title: 'Kumpulkan dokumen identitas dan NIB klien',
+        activityCode: 'intake_client_docs',
+      },
+      {
+        role: 'LEGAL',
+        title: 'Susun draf perjanjian kerja sama',
+        activityCode: 'intake_agreement_draft',
+      },
+      {
+        role: 'OPS',
+        title: 'Nilai kelayakan produksi dan kebutuhan bahan',
+        activityCode: 'intake_feasibility',
+      },
+    ],
+    'Task lanjutan otomatis saat intake proyek menjadi "Siap Dilanjutkan" (FR-CL-02). Daftar awal adalah asumsi, perlu konfirmasi perusahaan',
+  ],
   ['po.default_deposit_pct', 30, 'Default Deposit PO Induk (%)'],
   ['po.default_dp_pct', 50, 'Default uang muka PO Sekaligus/Parsial (%)'],
   ['po.default_tolerance_pct', 10, 'Default toleransi qty per item PO (%)'],
@@ -170,54 +371,112 @@ async function main() {
   // roles
   const roleId: Record<string, bigint> = {};
   for (const r of ROLES) {
-    const row = await prisma.role.upsert({ where: { code: r.code }, update: { name: r.name }, create: { code: r.code, name: r.name } });
+    const row = await prisma.role.upsert({
+      where: { code: r.code },
+      update: { name: r.name },
+      create: { code: r.code, name: r.name },
+    });
     roleId[r.code] = row.id;
   }
 
   // role_permissions (ganti seluruhnya agar seed konsisten dengan matriks)
   await prisma.rolePermission.deleteMany({});
   const perms = Object.entries(MATRIX).flatMap(([module, cells]) =>
-    cells.flatMap((cell, i) => permissionsFor(cell).map((p) => ({ roleId: roleId[ROLE_ORDER[i]], module, ...p }))),
+    cells.flatMap((cell, i) =>
+      permissionsFor(cell).map((p) => ({
+        roleId: roleId[ROLE_ORDER[i]],
+        module,
+        ...p,
+      })),
+    ),
   );
   await prisma.rolePermission.createMany({ data: perms });
 
   // deadline_rules
   for (const d of CONTRACTUAL) {
     const data = {
-      kind: 'kontraktual', name: d.name, baseEvent: d.base_event, direction: d.direction,
-      amount: d.amount, unit: d.unit, responsibleRoleId: roleId[d.role], isActive: d.active ?? true,
+      kind: 'kontraktual',
+      name: d.name,
+      baseEvent: d.base_event,
+      direction: d.direction,
+      amount: d.amount,
+      unit: d.unit,
+      responsibleRoleId: roleId[d.role],
+      isActive: d.active ?? true,
     };
-    await prisma.deadlineRule.upsert({ where: { code: d.code }, update: data, create: { code: d.code, ...data } });
+    await prisma.deadlineRule.upsert({
+      where: { code: d.code },
+      update: data,
+      create: { code: d.code, ...data },
+    });
   }
   for (const [code, name, baseEvent] of SLA) {
     // update kosong: jangan menimpa angka yang sudah diisi perusahaan
     await prisma.deadlineRule.upsert({
-      where: { code }, update: {},
-      create: { code, kind: 'sla', name, baseEvent, direction: 'setelah', amount: null, unit: 'hari_kerja', isActive: false },
+      where: { code },
+      update: {},
+      create: {
+        code,
+        kind: 'sla',
+        name,
+        baseEvent,
+        direction: 'setelah',
+        amount: null,
+        unit: 'hari_kerja',
+        isActive: false,
+      },
     });
   }
 
   // reminder_schedules default
-  if ((await prisma.reminderSchedule.count({ where: { ruleId: null } })) === 0) {
+  if (
+    (await prisma.reminderSchedule.count({ where: { ruleId: null } })) === 0
+  ) {
     await prisma.reminderSchedule.createMany({
-      data: REMINDERS.map((r) => ({ offsetDays: r.offset_days, level: r.level, recipients: r.recipients })),
+      data: REMINDERS.map((r) => ({
+        offsetDays: r.offset_days,
+        level: r.level,
+        recipients: r.recipients,
+      })),
     });
   }
 
   // delay_reasons
   if ((await prisma.delayReason.count()) === 0) {
-    await prisma.delayReason.createMany({ data: DELAY_REASONS.map(([name, party, requiresNote]) => ({ name, party, requiresNote })) });
+    await prisma.delayReason.createMany({
+      data: DELAY_REASONS.map(([name, party, requiresNote]) => ({
+        name,
+        party,
+        requiresNote,
+      })),
+    });
   }
 
   // checklist template "Produksi standar"
   const tpl = await prisma.checklistTemplate.upsert({
-    where: { code: 'PRODUKSI_STANDAR' }, update: {},
-    create: { code: 'PRODUKSI_STANDAR', name: 'Produksi standar', workType: 'produksi', isActive: true },
+    where: { code: 'PRODUKSI_STANDAR' },
+    update: {},
+    create: {
+      code: 'PRODUKSI_STANDAR',
+      name: 'Produksi standar',
+      workType: 'produksi',
+      isActive: true,
+    },
   });
-  if ((await prisma.checklistTemplateItem.count({ where: { templateId: tpl.id } })) === 0) {
+  if (
+    (await prisma.checklistTemplateItem.count({
+      where: { templateId: tpl.id },
+    })) === 0
+  ) {
     await prisma.checklistTemplateItem.createMany({
       data: CHECKLIST.map((c, i) => ({
-        templateId: tpl.id, sortNo: i + 1, code: c.code, label: c.label, autoEvent: c.auto, evidenceRequired: c.evidence, isRequired: true,
+        templateId: tpl.id,
+        sortNo: i + 1,
+        code: c.code,
+        label: c.label,
+        autoEvent: c.auto,
+        evidenceRequired: c.evidence,
+        isRequired: true,
       })),
     });
   }
@@ -226,29 +485,53 @@ async function main() {
   for (const year of [2026, 2027]) {
     for (const [md, name] of FIXED_HOLIDAYS) {
       const date = new Date(`${year}-${md}T00:00:00Z`);
-      await prisma.holiday.upsert({ where: { holidayDate: date }, update: {}, create: { holidayDate: date, name, type: 'libur_nasional' } });
+      await prisma.holiday.upsert({
+        where: { holidayDate: date },
+        update: {},
+        create: { holidayDate: date, name, type: 'libur_nasional' },
+      });
     }
   }
 
   // system_settings
   for (const [key, value, description] of SETTINGS) {
-    await prisma.systemSetting.upsert({ where: { key }, update: {}, create: { key, value: value as never, description } });
+    await prisma.systemSetting.upsert({
+      where: { key },
+      update: {},
+      create: { key, value: value as never, description },
+    });
   }
 
   // admin awal (opsional)
-  const { SEED_ADMIN_EMAIL: email, SEED_ADMIN_PASSWORD: password } = process.env;
+  const { SEED_ADMIN_EMAIL: email, SEED_ADMIN_PASSWORD: password } =
+    process.env;
   if (email && password) {
     const user = await prisma.user.upsert({
-      where: { email }, update: {},
-      create: { email, name: 'Administrator', userKind: 'pengawasan', isActive: true, passwordHash: await argon2.hash(password) },
+      where: { email },
+      update: {},
+      create: {
+        email,
+        name: 'Administrator',
+        userKind: 'pengawasan',
+        isActive: true,
+        passwordHash: await argon2.hash(password),
+      },
     });
     await prisma.userRole.upsert({
-      where: { userId_roleId: { userId: user.id, roleId: roleId.DIR } }, update: {},
+      where: { userId_roleId: { userId: user.id, roleId: roleId.DIR } },
+      update: {},
       create: { userId: user.id, roleId: roleId.DIR },
     });
   }
 
-  console.log(`seed ok: ${ROLES.length} roles, ${perms.length} permissions, ${CONTRACTUAL.length}+${SLA.length} deadline rules`);
+  console.log(
+    `seed ok: ${ROLES.length} roles, ${perms.length} permissions, ${CONTRACTUAL.length}+${SLA.length} deadline rules`,
+  );
 }
 
-main().catch((e) => { console.error(e); process.exit(1); }).finally(() => prisma.$disconnect());
+main()
+  .catch((e) => {
+    console.error(e);
+    process.exit(1);
+  })
+  .finally(() => prisma.$disconnect());

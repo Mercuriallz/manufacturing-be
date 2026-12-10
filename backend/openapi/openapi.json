@@ -3,7 +3,7 @@
   "paths": {
     "/api/v1/auth/login": {
       "post": {
-        "operationId": "AuthController_login",
+        "operationId": "AuthLogin",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -27,7 +27,7 @@
     },
     "/api/v1/auth/logout": {
       "post": {
-        "operationId": "AuthController_logout",
+        "operationId": "AuthLogout",
         "parameters": [],
         "responses": {
           "204": {
@@ -41,11 +41,18 @@
     },
     "/api/v1/me": {
       "get": {
-        "operationId": "AuthController_me",
+        "operationId": "AuthMe",
         "parameters": [],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeDto"
+                }
+              }
+            }
           }
         },
         "tags": [
@@ -55,7 +62,7 @@
     },
     "/api/v1/health": {
       "get": {
-        "operationId": "HealthController_check",
+        "operationId": "HealthCheck",
         "parameters": [],
         "responses": {
           "200": {
@@ -69,7 +76,7 @@
     },
     "/api/v1/documents/upload-url": {
       "post": {
-        "operationId": "DocumentsController_uploadUrl",
+        "operationId": "DocumentsUploadUrl",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -83,7 +90,14 @@
         },
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadUrlResponseDto"
+                }
+              }
+            }
           }
         },
         "tags": [
@@ -93,7 +107,7 @@
     },
     "/api/v1/documents": {
       "post": {
-        "operationId": "DocumentsController_create",
+        "operationId": "DocumentsCreate",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -107,7 +121,14 @@
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentDetailDto"
+                }
+              }
+            }
           }
         },
         "tags": [
@@ -115,7 +136,7 @@
         ]
       },
       "get": {
-        "operationId": "DocumentsController_list",
+        "operationId": "DocumentsList",
         "parameters": [
           {
             "name": "page",
@@ -179,11 +200,106 @@
                 "operasional"
               ]
             }
+          },
+          {
+            "name": "clientName",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 200,
+              "type": "string"
+            }
+          },
+          {
+            "name": "productName",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 200,
+              "type": "string"
+            }
+          },
+          {
+            "name": "agreementNo",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "name": "poNo",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "name": "batchNo",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "name": "docType",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "name": "dateFrom",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+              "type": "string"
+            }
+          },
+          {
+            "name": "dateTo",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "draft",
+                "aktif",
+                "diganti",
+                "kedaluwarsa"
+              ]
+            }
           }
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentPageDto"
+                }
+              }
+            }
           }
         },
         "tags": [
@@ -193,7 +309,7 @@
     },
     "/api/v1/documents/{id}": {
       "get": {
-        "operationId": "DocumentsController_get",
+        "operationId": "DocumentsGet",
         "parameters": [
           {
             "name": "id",
@@ -206,7 +322,14 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentDetailDto"
+                }
+              }
+            }
           }
         },
         "tags": [
@@ -216,7 +339,7 @@
     },
     "/api/v1/documents/{id}/versions": {
       "post": {
-        "operationId": "DocumentsController_addVersion",
+        "operationId": "DocumentsAddVersion",
         "parameters": [
           {
             "name": "id",
@@ -249,7 +372,7 @@
     },
     "/api/v1/documents/{id}/links": {
       "post": {
-        "operationId": "DocumentsController_addLink",
+        "operationId": "DocumentsAddLink",
         "parameters": [
           {
             "name": "id",
@@ -282,7 +405,7 @@
     },
     "/api/v1/documents/{id}/versions/{v}/download": {
       "get": {
-        "operationId": "DocumentsController_download",
+        "operationId": "DocumentsDownload",
         "parameters": [
           {
             "name": "id",
@@ -313,7 +436,7 @@
     },
     "/api/v1/clients": {
       "post": {
-        "operationId": "ClientsController_create",
+        "operationId": "ClientsCreate",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -327,7 +450,14 @@
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientCreatedDto"
+                }
+              }
+            }
           }
         },
         "tags": [
@@ -335,7 +465,7 @@
         ]
       },
       "get": {
-        "operationId": "ClientsController_list",
+        "operationId": "ClientsList",
         "parameters": [
           {
             "name": "page",
@@ -385,7 +515,14 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientPageDto"
+                }
+              }
+            }
           }
         },
         "tags": [
@@ -395,7 +532,7 @@
     },
     "/api/v1/clients/{id}": {
       "get": {
-        "operationId": "ClientsController_get",
+        "operationId": "ClientsGet",
         "parameters": [
           {
             "name": "id",
@@ -408,7 +545,14 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientDetailDto"
+                }
+              }
+            }
           }
         },
         "tags": [
@@ -416,7 +560,7 @@
         ]
       },
       "patch": {
-        "operationId": "ClientsController_update",
+        "operationId": "ClientsUpdate",
         "parameters": [
           {
             "name": "id",
@@ -439,7 +583,14 @@
         },
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientDto"
+                }
+              }
+            }
           }
         },
         "tags": [
@@ -449,7 +600,7 @@
     },
     "/api/v1/clients/{id}/contacts": {
       "post": {
-        "operationId": "ClientsController_addContact",
+        "operationId": "ClientsAddContact",
         "parameters": [
           {
             "name": "id",
@@ -472,7 +623,14 @@
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientContactDto"
+                }
+              }
+            }
           }
         },
         "tags": [
@@ -482,7 +640,7 @@
     },
     "/api/v1/clients/{id}/contacts/{contactId}": {
       "patch": {
-        "operationId": "ClientsController_updateContact",
+        "operationId": "ClientsUpdateContact",
         "parameters": [
           {
             "name": "id",
@@ -513,7 +671,14 @@
         },
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientContactDto"
+                }
+              }
+            }
           }
         },
         "tags": [
@@ -523,7 +688,7 @@
     },
     "/api/v1/clients/{id}/available-transitions": {
       "get": {
-        "operationId": "ClientsController_availableTransitions",
+        "operationId": "ClientsAvailableTransitions",
         "parameters": [
           {
             "name": "id",
@@ -536,7 +701,14 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AvailableTransitionsDto"
+                }
+              }
+            }
           }
         },
         "tags": [
@@ -546,7 +718,7 @@
     },
     "/api/v1/clients/{id}/transitions": {
       "post": {
-        "operationId": "ClientsController_transition",
+        "operationId": "ClientsTransition",
         "parameters": [
           {
             "name": "id",
@@ -569,7 +741,14 @@
         },
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransitionResultDto"
+                }
+              }
+            }
           }
         },
         "tags": [
@@ -579,7 +758,7 @@
     },
     "/api/v1/products": {
       "post": {
-        "operationId": "ProductsController_create",
+        "operationId": "ProductsCreate",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -593,7 +772,14 @@
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductDto"
+                }
+              }
+            }
           }
         },
         "tags": [
@@ -601,7 +787,7 @@
         ]
       },
       "get": {
-        "operationId": "ProductsController_list",
+        "operationId": "ProductsList",
         "parameters": [
           {
             "name": "page",
@@ -663,7 +849,14 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductPageDto"
+                }
+              }
+            }
           }
         },
         "tags": [
@@ -673,7 +866,7 @@
     },
     "/api/v1/products/{id}": {
       "get": {
-        "operationId": "ProductsController_get",
+        "operationId": "ProductsGet",
         "parameters": [
           {
             "name": "id",
@@ -686,7 +879,14 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductDto"
+                }
+              }
+            }
           }
         },
         "tags": [
@@ -694,7 +894,7 @@
         ]
       },
       "patch": {
-        "operationId": "ProductsController_update",
+        "operationId": "ProductsUpdate",
         "parameters": [
           {
             "name": "id",
@@ -717,7 +917,14 @@
         },
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductDto"
+                }
+              }
+            }
           }
         },
         "tags": [
@@ -725,9 +932,9 @@
         ]
       }
     },
-    "/api/v1/products/{id}/available-transitions": {
+    "/api/v1/products/{id}/samples": {
       "get": {
-        "operationId": "ProductsController_availableTransitions",
+        "operationId": "ProductsSamples",
         "parameters": [
           {
             "name": "id",
@@ -740,7 +947,87 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SampleIterationDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "products"
+        ]
+      }
+    },
+    "/api/v1/products/{id}/samples/response": {
+      "post": {
+        "operationId": "ProductsSampleResponse",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SampleResponseDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SampleIterationDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "products"
+        ]
+      }
+    },
+    "/api/v1/products/{id}/available-transitions": {
+      "get": {
+        "operationId": "ProductsAvailableTransitions",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AvailableTransitionsDto"
+                }
+              }
+            }
           }
         },
         "tags": [
@@ -750,7 +1037,7 @@
     },
     "/api/v1/products/{id}/transitions": {
       "post": {
-        "operationId": "ProductsController_transition",
+        "operationId": "ProductsTransition",
         "parameters": [
           {
             "name": "id",
@@ -773,7 +1060,14 @@
         },
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransitionResultDto"
+                }
+              }
+            }
           }
         },
         "tags": [
@@ -783,7 +1077,7 @@
     },
     "/api/v1/projects": {
       "post": {
-        "operationId": "ProjectsController_create",
+        "operationId": "ProjectsCreate",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -797,7 +1091,14 @@
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectCreatedDto"
+                }
+              }
+            }
           }
         },
         "tags": [
@@ -805,7 +1106,7 @@
         ]
       },
       "get": {
-        "operationId": "ProjectsController_list",
+        "operationId": "ProjectsList",
         "parameters": [
           {
             "name": "page",
@@ -865,7 +1166,14 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectPageDto"
+                }
+              }
+            }
           }
         },
         "tags": [
@@ -875,7 +1183,7 @@
     },
     "/api/v1/projects/{id}": {
       "get": {
-        "operationId": "ProjectsController_get",
+        "operationId": "ProjectsGet",
         "parameters": [
           {
             "name": "id",
@@ -888,7 +1196,14 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectDetailDto"
+                }
+              }
+            }
           }
         },
         "tags": [
@@ -896,7 +1211,7 @@
         ]
       },
       "patch": {
-        "operationId": "ProjectsController_update",
+        "operationId": "ProjectsUpdate",
         "parameters": [
           {
             "name": "id",
@@ -919,7 +1234,14 @@
         },
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectDto"
+                }
+              }
+            }
           }
         },
         "tags": [
@@ -929,7 +1251,7 @@
     },
     "/api/v1/projects/{id}/products": {
       "post": {
-        "operationId": "ProjectsController_addProduct",
+        "operationId": "ProjectsAddProduct",
         "parameters": [
           {
             "name": "id",
@@ -962,7 +1284,7 @@
     },
     "/api/v1/projects/{id}/available-transitions": {
       "get": {
-        "operationId": "ProjectsController_availableTransitions",
+        "operationId": "ProjectsAvailableTransitions",
         "parameters": [
           {
             "name": "id",
@@ -975,7 +1297,14 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AvailableTransitionsDto"
+                }
+              }
+            }
           }
         },
         "tags": [
@@ -985,7 +1314,7 @@
     },
     "/api/v1/projects/{id}/transitions": {
       "post": {
-        "operationId": "ProjectsController_transition",
+        "operationId": "ProjectsTransition",
         "parameters": [
           {
             "name": "id",
@@ -1008,7 +1337,14 @@
         },
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransitionResultDto"
+                }
+              }
+            }
           }
         },
         "tags": [
@@ -1018,7 +1354,7 @@
     },
     "/api/v1/tasks": {
       "post": {
-        "operationId": "TasksController_create",
+        "operationId": "TasksCreate",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -1032,7 +1368,14 @@
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskDto"
+                }
+              }
+            }
           }
         },
         "tags": [
@@ -1040,7 +1383,7 @@
         ]
       },
       "get": {
-        "operationId": "TasksController_list",
+        "operationId": "TasksList",
         "parameters": [
           {
             "name": "page",
@@ -1136,7 +1479,14 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskPageDto"
+                }
+              }
+            }
           }
         },
         "tags": [
@@ -1146,7 +1496,7 @@
     },
     "/api/v1/tasks/{id}": {
       "get": {
-        "operationId": "TasksController_get",
+        "operationId": "TasksGet",
         "parameters": [
           {
             "name": "id",
@@ -1159,7 +1509,14 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskDetailDto"
+                }
+              }
+            }
           }
         },
         "tags": [
@@ -1167,7 +1524,7 @@
         ]
       },
       "patch": {
-        "operationId": "TasksController_update",
+        "operationId": "TasksUpdate",
         "parameters": [
           {
             "name": "id",
@@ -1190,7 +1547,14 @@
         },
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskDto"
+                }
+              }
+            }
           }
         },
         "tags": [
@@ -1200,7 +1564,7 @@
     },
     "/api/v1/tasks/{id}/assign": {
       "post": {
-        "operationId": "TasksController_assign",
+        "operationId": "TasksAssign",
         "parameters": [
           {
             "name": "id",
@@ -1223,7 +1587,14 @@
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskDto"
+                }
+              }
+            }
           }
         },
         "tags": [
@@ -1233,7 +1604,7 @@
     },
     "/api/v1/tasks/{id}/available-transitions": {
       "get": {
-        "operationId": "TasksController_availableTransitions",
+        "operationId": "TasksAvailableTransitions",
         "parameters": [
           {
             "name": "id",
@@ -1246,7 +1617,14 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AvailableTransitionsDto"
+                }
+              }
+            }
           }
         },
         "tags": [
@@ -1256,7 +1634,7 @@
     },
     "/api/v1/tasks/{id}/transitions": {
       "post": {
-        "operationId": "TasksController_transition",
+        "operationId": "TasksTransition",
         "parameters": [
           {
             "name": "id",
@@ -1279,7 +1657,14 @@
         },
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransitionResultDto"
+                }
+              }
+            }
           }
         },
         "tags": [
@@ -1287,9 +1672,659 @@
         ]
       }
     },
+    "/api/v1/agreements": {
+      "post": {
+        "operationId": "AgreementsCreate",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAgreementDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgreementDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "agreements"
+        ]
+      },
+      "get": {
+        "operationId": "AgreementsList",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 9007199254740991,
+              "default": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "pageSize",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 200,
+              "type": "string"
+            }
+          },
+          {
+            "name": "projectId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "pattern": "^\\d+$",
+              "type": "string"
+            }
+          },
+          {
+            "name": "signStatus",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "draft",
+                "review",
+                "menunggu_ttd",
+                "ditandatangani"
+              ]
+            }
+          },
+          {
+            "name": "expiringWithinDays",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 3650,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgreementPageDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "agreements"
+        ]
+      }
+    },
+    "/api/v1/agreements/{id}": {
+      "get": {
+        "operationId": "AgreementsGet",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgreementDetailDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "agreements"
+        ]
+      },
+      "patch": {
+        "operationId": "AgreementsUpdate",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateAgreementDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgreementDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "agreements"
+        ]
+      }
+    },
+    "/api/v1/agreements/{id}/clauses": {
+      "post": {
+        "operationId": "AgreementsAddClause",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateClauseDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "agreements"
+        ]
+      }
+    },
+    "/api/v1/agreements/{id}/amendments": {
+      "post": {
+        "operationId": "AgreementsAddAmendment",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAmendmentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "agreements"
+        ]
+      }
+    },
+    "/api/v1/agreements/{id}/available-transitions": {
+      "get": {
+        "operationId": "AgreementsAvailableTransitions",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AvailableTransitionsDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "agreements"
+        ]
+      }
+    },
+    "/api/v1/agreements/{id}/transitions": {
+      "post": {
+        "operationId": "AgreementsTransition",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TransitionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransitionResultDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "agreements"
+        ]
+      }
+    },
+    "/api/v1/users": {
+      "get": {
+        "operationId": "UsersList",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 9007199254740991,
+              "default": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "pageSize",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 200,
+              "type": "string"
+            }
+          },
+          {
+            "name": "role",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "DIR",
+                "CS",
+                "LEGAL",
+                "OPS",
+                "PIC_TEKNIS",
+                "FINANCE"
+              ]
+            }
+          },
+          {
+            "name": "isActive",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "users"
+        ]
+      },
+      "post": {
+        "operationId": "UsersCreate",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateUserDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "users"
+        ]
+      }
+    },
+    "/api/v1/users/{id}": {
+      "get": {
+        "operationId": "UsersGet",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "users"
+        ]
+      },
+      "patch": {
+        "operationId": "UsersUpdate",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateUserDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "users"
+        ]
+      }
+    },
+    "/api/v1/users/{id}/roles": {
+      "put": {
+        "operationId": "UsersSetRoles",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetUserRolesDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "users"
+        ]
+      }
+    },
+    "/api/v1/roles": {
+      "get": {
+        "operationId": "UsersRoles",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "users"
+        ]
+      }
+    },
+    "/api/v1/roles/{id}/permissions": {
+      "put": {
+        "operationId": "UsersSetPermissions",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetPermissionsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "users"
+        ]
+      }
+    },
+    "/api/v1/holidays": {
+      "get": {
+        "operationId": "HolidaysList",
+        "parameters": [
+          {
+            "name": "year",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 2000,
+              "maximum": 2100,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "holidays"
+        ]
+      },
+      "post": {
+        "operationId": "HolidaysCreate",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateHolidayDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "holidays"
+        ]
+      }
+    },
+    "/api/v1/holidays/{id}": {
+      "patch": {
+        "operationId": "HolidaysUpdate",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateHolidayDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "holidays"
+        ]
+      },
+      "delete": {
+        "operationId": "HolidaysRemove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "holidays"
+        ]
+      }
+    },
     "/api/v1/activity-logs": {
       "get": {
-        "operationId": "ActivityLogsController_list",
+        "operationId": "ActivityLogsList",
         "parameters": [
           {
             "name": "page",
@@ -1381,7 +2416,14 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActivityLogPageDto"
+                }
+              }
+            }
           }
         },
         "tags": [
@@ -1391,7 +2433,7 @@
     },
     "/api/v1/activity-logs/entity/{entityType}/{id}": {
       "get": {
-        "operationId": "ActivityLogsController_history",
+        "operationId": "ActivityLogsHistory",
         "parameters": [
           {
             "name": "entityType",
@@ -1434,7 +2476,14 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActivityLogPageDto"
+                }
+              }
+            }
           }
         },
         "tags": [
@@ -1485,6 +2534,49 @@
           "password"
         ]
       },
+      "MeDto": {
+        "type": "object",
+        "properties": {
+          "user": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "email": {
+                "type": "string"
+              },
+              "userKind": {
+                "type": "string"
+              },
+              "roles": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "email",
+              "userKind",
+              "roles"
+            ]
+          },
+          "abilities": {
+            "type": "array",
+            "items": {}
+          }
+        },
+        "required": [
+          "user",
+          "abilities"
+        ]
+      },
       "UploadUrlDto": {
         "type": "object",
         "properties": {
@@ -1518,6 +2610,41 @@
           "fileName",
           "mimeType",
           "size"
+        ]
+      },
+      "UploadUrlResponseDto": {
+        "type": "object",
+        "properties": {
+          "uploadUrl": {
+            "type": "string"
+          },
+          "storagePath": {
+            "type": "string"
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "PUT"
+            ]
+          },
+          "headers": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "expiresInSeconds": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "uploadUrl",
+          "storagePath",
+          "method",
+          "headers",
+          "expiresInSeconds"
         ]
       },
       "CreateDocumentDto": {
@@ -1615,6 +2742,317 @@
           "name",
           "docType",
           "docCategory"
+        ]
+      },
+      "DocumentDetailDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "docType": {
+            "type": "string",
+            "nullable": true
+          },
+          "docCategory": {
+            "type": "string",
+            "nullable": true
+          },
+          "docNumber": {
+            "type": "string",
+            "nullable": true
+          },
+          "docDate": {
+            "type": "string",
+            "nullable": true
+          },
+          "issuer": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "aktif",
+              "diganti",
+              "kedaluwarsa"
+            ]
+          },
+          "accessLevel": {
+            "type": "string",
+            "nullable": true
+          },
+          "currentVersion": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "createdBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "updatedAt": {
+            "type": "string"
+          },
+          "updatedBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "deletedAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "documentVersionsByDocument": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "versionNo": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "mimeType": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "uploadedBy": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "uploadedAt": {
+                  "type": "string"
+                },
+                "notes": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "storagePath": {
+                  "type": "string"
+                },
+                "createdAt": {
+                  "type": "string"
+                },
+                "createdBy": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "updatedAt": {
+                  "type": "string"
+                },
+                "updatedBy": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "deletedAt": {
+                  "type": "string",
+                  "nullable": true
+                }
+              },
+              "required": [
+                "id",
+                "versionNo",
+                "mimeType",
+                "uploadedBy",
+                "uploadedAt",
+                "notes"
+              ]
+            }
+          },
+          "documentLinksByDocument": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "documentId": {
+                  "type": "string"
+                },
+                "entityType": {
+                  "type": "string"
+                },
+                "entityId": {
+                  "type": "string"
+                },
+                "createdAt": {
+                  "type": "string"
+                },
+                "createdBy": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "updatedAt": {
+                  "type": "string"
+                },
+                "updatedBy": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "deletedAt": {
+                  "type": "string",
+                  "nullable": true
+                }
+              },
+              "required": [
+                "id",
+                "documentId",
+                "entityType",
+                "entityId"
+              ]
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "docType",
+          "docCategory",
+          "docNumber",
+          "docDate",
+          "issuer",
+          "status",
+          "accessLevel",
+          "currentVersion",
+          "createdAt",
+          "createdBy",
+          "updatedAt",
+          "updatedBy",
+          "deletedAt",
+          "documentVersionsByDocument",
+          "documentLinksByDocument"
+        ]
+      },
+      "DocumentPageDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "docType": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "docCategory": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "docNumber": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "docDate": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "issuer": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "draft",
+                    "aktif",
+                    "diganti",
+                    "kedaluwarsa"
+                  ]
+                },
+                "accessLevel": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "currentVersion": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "createdAt": {
+                  "type": "string"
+                },
+                "createdBy": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "updatedAt": {
+                  "type": "string"
+                },
+                "updatedBy": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "deletedAt": {
+                  "type": "string",
+                  "nullable": true
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "docType",
+                "docCategory",
+                "docNumber",
+                "docDate",
+                "issuer",
+                "status",
+                "accessLevel",
+                "currentVersion",
+                "createdAt",
+                "createdBy",
+                "updatedAt",
+                "updatedBy",
+                "deletedAt"
+              ]
+            }
+          },
+          "meta": {
+            "type": "object",
+            "properties": {
+              "page": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "pageSize": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "total": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "page",
+              "pageSize",
+              "total"
+            ]
+          }
+        },
+        "required": [
+          "data",
+          "meta"
         ]
       },
       "CreateVersionDto": {
@@ -1742,6 +3180,462 @@
           "entityType"
         ]
       },
+      "ClientCreatedDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "clientCode": {
+            "type": "string"
+          },
+          "legalName": {
+            "type": "string"
+          },
+          "entityType": {
+            "type": "string",
+            "enum": [
+              "badan_usaha",
+              "perorangan"
+            ]
+          },
+          "brandName": {
+            "type": "string",
+            "nullable": true
+          },
+          "nib": {
+            "type": "string",
+            "nullable": true
+          },
+          "address": {
+            "type": "string",
+            "nullable": true
+          },
+          "phone": {
+            "type": "string",
+            "nullable": true
+          },
+          "email": {
+            "type": "string",
+            "nullable": true
+          },
+          "relationshipStatus": {
+            "type": "string",
+            "enum": [
+              "lead",
+              "aktif",
+              "nonaktif",
+              "diakhiri"
+            ]
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "createdBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "updatedAt": {
+            "type": "string"
+          },
+          "updatedBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "deletedAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "clientContactsByClient": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "clientId": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "position": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "phoneWa": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "email": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "isPrimary": {
+                  "type": "boolean"
+                },
+                "createdAt": {
+                  "type": "string"
+                },
+                "createdBy": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "updatedAt": {
+                  "type": "string"
+                },
+                "updatedBy": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "deletedAt": {
+                  "type": "string",
+                  "nullable": true
+                }
+              },
+              "required": [
+                "id",
+                "clientId",
+                "name",
+                "position",
+                "phoneWa",
+                "email",
+                "isPrimary",
+                "createdAt",
+                "createdBy",
+                "updatedAt",
+                "updatedBy",
+                "deletedAt"
+              ]
+            }
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "type": "string"
+                },
+                "message": {
+                  "type": "string"
+                },
+                "ref": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "id"
+                  ]
+                }
+              },
+              "required": [
+                "code",
+                "message"
+              ]
+            }
+          }
+        },
+        "required": [
+          "id",
+          "clientCode",
+          "legalName",
+          "entityType",
+          "brandName",
+          "nib",
+          "address",
+          "phone",
+          "email",
+          "relationshipStatus",
+          "createdAt",
+          "createdBy",
+          "updatedAt",
+          "updatedBy",
+          "deletedAt",
+          "clientContactsByClient",
+          "warnings"
+        ]
+      },
+      "ClientPageDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "clientCode": {
+                  "type": "string"
+                },
+                "legalName": {
+                  "type": "string"
+                },
+                "entityType": {
+                  "type": "string",
+                  "enum": [
+                    "badan_usaha",
+                    "perorangan"
+                  ]
+                },
+                "brandName": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "nib": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "address": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "phone": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "email": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "relationshipStatus": {
+                  "type": "string",
+                  "enum": [
+                    "lead",
+                    "aktif",
+                    "nonaktif",
+                    "diakhiri"
+                  ]
+                },
+                "createdAt": {
+                  "type": "string"
+                },
+                "createdBy": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "updatedAt": {
+                  "type": "string"
+                },
+                "updatedBy": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "deletedAt": {
+                  "type": "string",
+                  "nullable": true
+                }
+              },
+              "required": [
+                "id",
+                "clientCode",
+                "legalName",
+                "entityType",
+                "brandName",
+                "nib",
+                "address",
+                "phone",
+                "email",
+                "relationshipStatus",
+                "createdAt",
+                "createdBy",
+                "updatedAt",
+                "updatedBy",
+                "deletedAt"
+              ]
+            }
+          },
+          "meta": {
+            "type": "object",
+            "properties": {
+              "page": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "pageSize": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "total": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "page",
+              "pageSize",
+              "total"
+            ]
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
+      },
+      "ClientDetailDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "clientCode": {
+            "type": "string"
+          },
+          "legalName": {
+            "type": "string"
+          },
+          "entityType": {
+            "type": "string",
+            "enum": [
+              "badan_usaha",
+              "perorangan"
+            ]
+          },
+          "brandName": {
+            "type": "string",
+            "nullable": true
+          },
+          "nib": {
+            "type": "string",
+            "nullable": true
+          },
+          "address": {
+            "type": "string",
+            "nullable": true
+          },
+          "phone": {
+            "type": "string",
+            "nullable": true
+          },
+          "email": {
+            "type": "string",
+            "nullable": true
+          },
+          "relationshipStatus": {
+            "type": "string",
+            "enum": [
+              "lead",
+              "aktif",
+              "nonaktif",
+              "diakhiri"
+            ]
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "createdBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "updatedAt": {
+            "type": "string"
+          },
+          "updatedBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "deletedAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "clientContactsByClient": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "clientId": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "position": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "phoneWa": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "email": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "isPrimary": {
+                  "type": "boolean"
+                },
+                "createdAt": {
+                  "type": "string"
+                },
+                "createdBy": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "updatedAt": {
+                  "type": "string"
+                },
+                "updatedBy": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "deletedAt": {
+                  "type": "string",
+                  "nullable": true
+                }
+              },
+              "required": [
+                "id",
+                "clientId",
+                "name",
+                "position",
+                "phoneWa",
+                "email",
+                "isPrimary",
+                "createdAt",
+                "createdBy",
+                "updatedAt",
+                "updatedBy",
+                "deletedAt"
+              ]
+            }
+          }
+        },
+        "required": [
+          "id",
+          "clientCode",
+          "legalName",
+          "entityType",
+          "brandName",
+          "nib",
+          "address",
+          "phone",
+          "email",
+          "relationshipStatus",
+          "createdAt",
+          "createdBy",
+          "updatedAt",
+          "updatedBy",
+          "deletedAt",
+          "clientContactsByClient"
+        ]
+      },
       "UpdateClientDto": {
         "type": "object",
         "properties": {
@@ -1781,6 +3675,91 @@
         },
         "additionalProperties": false
       },
+      "ClientDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "clientCode": {
+            "type": "string"
+          },
+          "legalName": {
+            "type": "string"
+          },
+          "entityType": {
+            "type": "string",
+            "enum": [
+              "badan_usaha",
+              "perorangan"
+            ]
+          },
+          "brandName": {
+            "type": "string",
+            "nullable": true
+          },
+          "nib": {
+            "type": "string",
+            "nullable": true
+          },
+          "address": {
+            "type": "string",
+            "nullable": true
+          },
+          "phone": {
+            "type": "string",
+            "nullable": true
+          },
+          "email": {
+            "type": "string",
+            "nullable": true
+          },
+          "relationshipStatus": {
+            "type": "string",
+            "enum": [
+              "lead",
+              "aktif",
+              "nonaktif",
+              "diakhiri"
+            ]
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "createdBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "updatedAt": {
+            "type": "string"
+          },
+          "updatedBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "deletedAt": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "clientCode",
+          "legalName",
+          "entityType",
+          "brandName",
+          "nib",
+          "address",
+          "phone",
+          "email",
+          "relationshipStatus",
+          "createdAt",
+          "createdBy",
+          "updatedAt",
+          "updatedBy",
+          "deletedAt"
+        ]
+      },
       "CreateContactDto": {
         "type": "object",
         "properties": {
@@ -1811,6 +3790,67 @@
           "name"
         ]
       },
+      "ClientContactDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "clientId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "position": {
+            "type": "string",
+            "nullable": true
+          },
+          "phoneWa": {
+            "type": "string",
+            "nullable": true
+          },
+          "email": {
+            "type": "string",
+            "nullable": true
+          },
+          "isPrimary": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "createdBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "updatedAt": {
+            "type": "string"
+          },
+          "updatedBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "deletedAt": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "clientId",
+          "name",
+          "position",
+          "phoneWa",
+          "email",
+          "isPrimary",
+          "createdAt",
+          "createdBy",
+          "updatedAt",
+          "updatedBy",
+          "deletedAt"
+        ]
+      },
       "UpdateContactDto": {
         "type": "object",
         "properties": {
@@ -1839,6 +3879,74 @@
         },
         "additionalProperties": false
       },
+      "AvailableTransitionsDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string"
+          },
+          "transitions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "action": {
+                  "type": "string"
+                },
+                "to": {
+                  "type": "string"
+                },
+                "allowed": {
+                  "type": "boolean"
+                },
+                "reasons": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "code": {
+                        "type": "string"
+                      },
+                      "message": {
+                        "type": "string"
+                      },
+                      "ref": {
+                        "type": "object",
+                        "properties": {
+                          "type": {
+                            "type": "string"
+                          },
+                          "id": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "type",
+                          "id"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "code",
+                      "message"
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "action",
+                "to",
+                "allowed",
+                "reasons"
+              ]
+            }
+          }
+        },
+        "required": [
+          "status",
+          "transitions"
+        ]
+      },
       "TransitionDto": {
         "type": "object",
         "properties": {
@@ -1854,6 +3962,27 @@
         },
         "required": [
           "action"
+        ]
+      },
+      "TransitionResultDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          },
+          "entity": {}
+        },
+        "required": [
+          "id",
+          "from",
+          "to",
+          "entity"
         ]
       },
       "CreateProductDto": {
@@ -1892,6 +4021,225 @@
           "name"
         ]
       },
+      "ProductDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "productCode": {
+            "type": "string"
+          },
+          "clientId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string",
+            "nullable": true
+          },
+          "specification": {
+            "type": "string",
+            "nullable": true
+          },
+          "formulaRef": {
+            "type": "string",
+            "nullable": true
+          },
+          "sampleStatus": {
+            "type": "string",
+            "enum": [
+              "belum",
+              "pengembangan",
+              "siap",
+              "menunggu",
+              "revisi",
+              "disetujui",
+              "batal"
+            ]
+          },
+          "activeBpomId": {
+            "type": "string",
+            "nullable": true
+          },
+          "shelfLifeMonths": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "nullable": true
+          },
+          "usagePeriodEnd": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "createdBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "updatedAt": {
+            "type": "string"
+          },
+          "updatedBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "deletedAt": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "productCode",
+          "clientId",
+          "name",
+          "category",
+          "specification",
+          "formulaRef",
+          "sampleStatus",
+          "activeBpomId",
+          "shelfLifeMonths",
+          "usagePeriodEnd",
+          "createdAt",
+          "createdBy",
+          "updatedAt",
+          "updatedBy",
+          "deletedAt"
+        ]
+      },
+      "ProductPageDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "productCode": {
+                  "type": "string"
+                },
+                "clientId": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "category": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "specification": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "formulaRef": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "sampleStatus": {
+                  "type": "string",
+                  "enum": [
+                    "belum",
+                    "pengembangan",
+                    "siap",
+                    "menunggu",
+                    "revisi",
+                    "disetujui",
+                    "batal"
+                  ]
+                },
+                "activeBpomId": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "shelfLifeMonths": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "nullable": true
+                },
+                "usagePeriodEnd": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "createdAt": {
+                  "type": "string"
+                },
+                "createdBy": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "updatedAt": {
+                  "type": "string"
+                },
+                "updatedBy": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "deletedAt": {
+                  "type": "string",
+                  "nullable": true
+                }
+              },
+              "required": [
+                "id",
+                "productCode",
+                "clientId",
+                "name",
+                "category",
+                "specification",
+                "formulaRef",
+                "sampleStatus",
+                "activeBpomId",
+                "shelfLifeMonths",
+                "usagePeriodEnd",
+                "createdAt",
+                "createdBy",
+                "updatedAt",
+                "updatedBy",
+                "deletedAt"
+              ]
+            }
+          },
+          "meta": {
+            "type": "object",
+            "properties": {
+              "page": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "pageSize": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "total": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "page",
+              "pageSize",
+              "total"
+            ]
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
+      },
       "UpdateProductDto": {
         "type": "object",
         "properties": {
@@ -1920,6 +4268,112 @@
           }
         },
         "additionalProperties": false
+      },
+      "SampleIterationDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "productId": {
+            "type": "string"
+          },
+          "iterationNo": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "sentDate": {
+            "type": "string",
+            "nullable": true
+          },
+          "clientResponseDate": {
+            "type": "string",
+            "nullable": true
+          },
+          "result": {
+            "type": "string",
+            "enum": [
+              "menunggu",
+              "revisi",
+              "disetujui",
+              "ditolak",
+              null
+            ],
+            "nullable": true
+          },
+          "revisionNotes": {
+            "type": "string",
+            "nullable": true
+          },
+          "approvalDocId": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "createdBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "updatedAt": {
+            "type": "string"
+          },
+          "updatedBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "deletedAt": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "productId",
+          "iterationNo",
+          "sentDate",
+          "clientResponseDate",
+          "result",
+          "revisionNotes",
+          "approvalDocId",
+          "createdAt",
+          "createdBy",
+          "updatedAt",
+          "updatedBy",
+          "deletedAt"
+        ]
+      },
+      "SampleResponseDto": {
+        "type": "object",
+        "properties": {
+          "result": {
+            "type": "string",
+            "enum": [
+              "revisi",
+              "disetujui",
+              "ditolak"
+            ]
+          },
+          "clientResponseDate": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "revisionNotes": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "approvalDocId": {
+            "type": "string",
+            "pattern": "^\\d+$"
+          }
+        },
+        "required": [
+          "result",
+          "clientResponseDate"
+        ]
       },
       "CreateProjectDto": {
         "type": "object",
@@ -1969,6 +4423,504 @@
           "name"
         ]
       },
+      "ProjectCreatedDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "projectCode": {
+            "type": "string"
+          },
+          "clientId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "startDate": {
+            "type": "string",
+            "nullable": true
+          },
+          "picCsId": {
+            "type": "string",
+            "nullable": true
+          },
+          "picLegalId": {
+            "type": "string",
+            "nullable": true
+          },
+          "picOpsId": {
+            "type": "string",
+            "nullable": true
+          },
+          "intakeStatus": {
+            "type": "string",
+            "enum": [
+              "lead_baru",
+              "pemeriksaan",
+              "menunggu_dok",
+              "siap",
+              "tidak_lanjut"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "aktif",
+              "produksi",
+              "menunggu_selesai",
+              "selesai",
+              "monitoring",
+              "khusus",
+              "diakhiri"
+            ]
+          },
+          "notes": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "createdBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "updatedAt": {
+            "type": "string"
+          },
+          "updatedBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "deletedAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "projectProductsByProject": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "projectId": {
+                  "type": "string"
+                },
+                "productId": {
+                  "type": "string"
+                },
+                "createdAt": {
+                  "type": "string"
+                },
+                "createdBy": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "updatedAt": {
+                  "type": "string"
+                },
+                "updatedBy": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "deletedAt": {
+                  "type": "string",
+                  "nullable": true
+                }
+              },
+              "required": [
+                "projectId",
+                "productId",
+                "createdAt",
+                "createdBy",
+                "updatedAt",
+                "updatedBy",
+                "deletedAt"
+              ]
+            }
+          }
+        },
+        "required": [
+          "id",
+          "projectCode",
+          "clientId",
+          "name",
+          "startDate",
+          "picCsId",
+          "picLegalId",
+          "picOpsId",
+          "intakeStatus",
+          "status",
+          "notes",
+          "createdAt",
+          "createdBy",
+          "updatedAt",
+          "updatedBy",
+          "deletedAt",
+          "projectProductsByProject"
+        ]
+      },
+      "ProjectPageDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "projectCode": {
+                  "type": "string"
+                },
+                "clientId": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "startDate": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "picCsId": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "picLegalId": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "picOpsId": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "intakeStatus": {
+                  "type": "string",
+                  "enum": [
+                    "lead_baru",
+                    "pemeriksaan",
+                    "menunggu_dok",
+                    "siap",
+                    "tidak_lanjut"
+                  ]
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "aktif",
+                    "produksi",
+                    "menunggu_selesai",
+                    "selesai",
+                    "monitoring",
+                    "khusus",
+                    "diakhiri"
+                  ]
+                },
+                "notes": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "createdAt": {
+                  "type": "string"
+                },
+                "createdBy": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "updatedAt": {
+                  "type": "string"
+                },
+                "updatedBy": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "deletedAt": {
+                  "type": "string",
+                  "nullable": true
+                }
+              },
+              "required": [
+                "id",
+                "projectCode",
+                "clientId",
+                "name",
+                "startDate",
+                "picCsId",
+                "picLegalId",
+                "picOpsId",
+                "intakeStatus",
+                "status",
+                "notes",
+                "createdAt",
+                "createdBy",
+                "updatedAt",
+                "updatedBy",
+                "deletedAt"
+              ]
+            }
+          },
+          "meta": {
+            "type": "object",
+            "properties": {
+              "page": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "pageSize": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "total": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "page",
+              "pageSize",
+              "total"
+            ]
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
+      },
+      "ProjectDetailDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "projectCode": {
+            "type": "string"
+          },
+          "clientId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "startDate": {
+            "type": "string",
+            "nullable": true
+          },
+          "picCsId": {
+            "type": "string",
+            "nullable": true
+          },
+          "picLegalId": {
+            "type": "string",
+            "nullable": true
+          },
+          "picOpsId": {
+            "type": "string",
+            "nullable": true
+          },
+          "intakeStatus": {
+            "type": "string",
+            "enum": [
+              "lead_baru",
+              "pemeriksaan",
+              "menunggu_dok",
+              "siap",
+              "tidak_lanjut"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "aktif",
+              "produksi",
+              "menunggu_selesai",
+              "selesai",
+              "monitoring",
+              "khusus",
+              "diakhiri"
+            ]
+          },
+          "notes": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "createdBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "updatedAt": {
+            "type": "string"
+          },
+          "updatedBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "deletedAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "projectProductsByProject": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "projectId": {
+                  "type": "string"
+                },
+                "productId": {
+                  "type": "string"
+                },
+                "createdAt": {
+                  "type": "string"
+                },
+                "createdBy": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "updatedAt": {
+                  "type": "string"
+                },
+                "updatedBy": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "deletedAt": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "product": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "productCode": {
+                      "type": "string"
+                    },
+                    "clientId": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "category": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "specification": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "formulaRef": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "sampleStatus": {
+                      "type": "string",
+                      "enum": [
+                        "belum",
+                        "pengembangan",
+                        "siap",
+                        "menunggu",
+                        "revisi",
+                        "disetujui",
+                        "batal"
+                      ]
+                    },
+                    "activeBpomId": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "shelfLifeMonths": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "nullable": true
+                    },
+                    "usagePeriodEnd": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "createdAt": {
+                      "type": "string"
+                    },
+                    "createdBy": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "updatedAt": {
+                      "type": "string"
+                    },
+                    "updatedBy": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "deletedAt": {
+                      "type": "string",
+                      "nullable": true
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "productCode",
+                    "clientId",
+                    "name",
+                    "category",
+                    "specification",
+                    "formulaRef",
+                    "sampleStatus",
+                    "activeBpomId",
+                    "shelfLifeMonths",
+                    "usagePeriodEnd",
+                    "createdAt",
+                    "createdBy",
+                    "updatedAt",
+                    "updatedBy",
+                    "deletedAt"
+                  ]
+                }
+              },
+              "required": [
+                "projectId",
+                "productId",
+                "createdAt",
+                "createdBy",
+                "updatedAt",
+                "updatedBy",
+                "deletedAt",
+                "product"
+              ]
+            }
+          }
+        },
+        "required": [
+          "id",
+          "projectCode",
+          "clientId",
+          "name",
+          "startDate",
+          "picCsId",
+          "picLegalId",
+          "picOpsId",
+          "intakeStatus",
+          "status",
+          "notes",
+          "createdAt",
+          "createdBy",
+          "updatedAt",
+          "updatedBy",
+          "deletedAt",
+          "projectProductsByProject"
+        ]
+      },
       "UpdateProjectDto": {
         "type": "object",
         "properties": {
@@ -2000,6 +4952,101 @@
           }
         },
         "additionalProperties": false
+      },
+      "ProjectDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "projectCode": {
+            "type": "string"
+          },
+          "clientId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "startDate": {
+            "type": "string",
+            "nullable": true
+          },
+          "picCsId": {
+            "type": "string",
+            "nullable": true
+          },
+          "picLegalId": {
+            "type": "string",
+            "nullable": true
+          },
+          "picOpsId": {
+            "type": "string",
+            "nullable": true
+          },
+          "intakeStatus": {
+            "type": "string",
+            "enum": [
+              "lead_baru",
+              "pemeriksaan",
+              "menunggu_dok",
+              "siap",
+              "tidak_lanjut"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "aktif",
+              "produksi",
+              "menunggu_selesai",
+              "selesai",
+              "monitoring",
+              "khusus",
+              "diakhiri"
+            ]
+          },
+          "notes": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "createdBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "updatedAt": {
+            "type": "string"
+          },
+          "updatedBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "deletedAt": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "projectCode",
+          "clientId",
+          "name",
+          "startDate",
+          "picCsId",
+          "picLegalId",
+          "picOpsId",
+          "intakeStatus",
+          "status",
+          "notes",
+          "createdAt",
+          "createdBy",
+          "updatedAt",
+          "updatedBy",
+          "deletedAt"
+        ]
       },
       "AddProjectProductDto": {
         "type": "object",
@@ -2058,6 +5105,430 @@
           "picUserId"
         ]
       },
+      "TaskDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "entityType": {
+            "type": "string"
+          },
+          "entityId": {
+            "type": "string"
+          },
+          "activityCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "title": {
+            "type": "string"
+          },
+          "picUserId": {
+            "type": "string",
+            "nullable": true
+          },
+          "startDate": {
+            "type": "string",
+            "nullable": true
+          },
+          "deadlineId": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "belum",
+              "proses",
+              "menunggu_klien",
+              "menunggu_internal",
+              "revisi",
+              "selesai",
+              "batal"
+            ]
+          },
+          "isOverdue": {
+            "type": "boolean"
+          },
+          "evidenceRequired": {
+            "type": "boolean"
+          },
+          "delayReasonId": {
+            "type": "string",
+            "nullable": true
+          },
+          "delayNote": {
+            "type": "string",
+            "nullable": true
+          },
+          "nextTaskId": {
+            "type": "string",
+            "nullable": true
+          },
+          "completedAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "createdBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "updatedAt": {
+            "type": "string"
+          },
+          "updatedBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "deletedAt": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "entityType",
+          "entityId",
+          "activityCode",
+          "title",
+          "picUserId",
+          "startDate",
+          "deadlineId",
+          "status",
+          "isOverdue",
+          "evidenceRequired",
+          "delayReasonId",
+          "delayNote",
+          "nextTaskId",
+          "completedAt",
+          "createdAt",
+          "createdBy",
+          "updatedAt",
+          "updatedBy",
+          "deletedAt"
+        ]
+      },
+      "TaskPageDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "entityType": {
+                  "type": "string"
+                },
+                "entityId": {
+                  "type": "string"
+                },
+                "activityCode": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "title": {
+                  "type": "string"
+                },
+                "picUserId": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "startDate": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "deadlineId": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "belum",
+                    "proses",
+                    "menunggu_klien",
+                    "menunggu_internal",
+                    "revisi",
+                    "selesai",
+                    "batal"
+                  ]
+                },
+                "isOverdue": {
+                  "type": "boolean"
+                },
+                "evidenceRequired": {
+                  "type": "boolean"
+                },
+                "delayReasonId": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "delayNote": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "nextTaskId": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "completedAt": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "createdAt": {
+                  "type": "string"
+                },
+                "createdBy": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "updatedAt": {
+                  "type": "string"
+                },
+                "updatedBy": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "deletedAt": {
+                  "type": "string",
+                  "nullable": true
+                }
+              },
+              "required": [
+                "id",
+                "entityType",
+                "entityId",
+                "activityCode",
+                "title",
+                "picUserId",
+                "startDate",
+                "deadlineId",
+                "status",
+                "isOverdue",
+                "evidenceRequired",
+                "delayReasonId",
+                "delayNote",
+                "nextTaskId",
+                "completedAt",
+                "createdAt",
+                "createdBy",
+                "updatedAt",
+                "updatedBy",
+                "deletedAt"
+              ]
+            }
+          },
+          "meta": {
+            "type": "object",
+            "properties": {
+              "page": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "pageSize": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "total": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "page",
+              "pageSize",
+              "total"
+            ]
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
+      },
+      "TaskDetailDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "entityType": {
+            "type": "string"
+          },
+          "entityId": {
+            "type": "string"
+          },
+          "activityCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "title": {
+            "type": "string"
+          },
+          "picUserId": {
+            "type": "string",
+            "nullable": true
+          },
+          "startDate": {
+            "type": "string",
+            "nullable": true
+          },
+          "deadlineId": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "belum",
+              "proses",
+              "menunggu_klien",
+              "menunggu_internal",
+              "revisi",
+              "selesai",
+              "batal"
+            ]
+          },
+          "isOverdue": {
+            "type": "boolean"
+          },
+          "evidenceRequired": {
+            "type": "boolean"
+          },
+          "delayReasonId": {
+            "type": "string",
+            "nullable": true
+          },
+          "delayNote": {
+            "type": "string",
+            "nullable": true
+          },
+          "nextTaskId": {
+            "type": "string",
+            "nullable": true
+          },
+          "completedAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "createdBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "updatedAt": {
+            "type": "string"
+          },
+          "updatedBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "deletedAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "evidenceCount": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "taskAssignmentsByTask": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "taskId": {
+                  "type": "string"
+                },
+                "assigneeId": {
+                  "type": "string"
+                },
+                "assignedBy": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "assignedAt": {
+                  "type": "string"
+                },
+                "endedAt": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "createdAt": {
+                  "type": "string"
+                },
+                "createdBy": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "updatedAt": {
+                  "type": "string"
+                },
+                "updatedBy": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "deletedAt": {
+                  "type": "string",
+                  "nullable": true
+                }
+              },
+              "required": [
+                "id",
+                "taskId",
+                "assigneeId",
+                "assignedBy",
+                "assignedAt",
+                "endedAt",
+                "createdAt",
+                "createdBy",
+                "updatedAt",
+                "updatedBy",
+                "deletedAt"
+              ]
+            }
+          }
+        },
+        "required": [
+          "id",
+          "entityType",
+          "entityId",
+          "activityCode",
+          "title",
+          "picUserId",
+          "startDate",
+          "deadlineId",
+          "status",
+          "isOverdue",
+          "evidenceRequired",
+          "delayReasonId",
+          "delayNote",
+          "nextTaskId",
+          "completedAt",
+          "createdAt",
+          "createdBy",
+          "updatedAt",
+          "updatedBy",
+          "deletedAt",
+          "evidenceCount",
+          "taskAssignmentsByTask"
+        ]
+      },
       "UpdateTaskDto": {
         "type": "object",
         "properties": {
@@ -2092,6 +5563,865 @@
         },
         "required": [
           "assigneeId"
+        ]
+      },
+      "CreateAgreementDto": {
+        "type": "object",
+        "properties": {
+          "projectId": {
+            "type": "string",
+            "pattern": "^\\d+$"
+          },
+          "agreementNo": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "startDate": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "endDate": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "signedDate": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "specialTerms": {
+            "type": "string",
+            "maxLength": 5000
+          }
+        },
+        "required": [
+          "projectId",
+          "agreementNo"
+        ]
+      },
+      "AgreementDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "projectId": {
+            "type": "string"
+          },
+          "agreementNo": {
+            "type": "string"
+          },
+          "signedDate": {
+            "type": "string",
+            "nullable": true
+          },
+          "startDate": {
+            "type": "string",
+            "nullable": true
+          },
+          "endDate": {
+            "type": "string",
+            "nullable": true
+          },
+          "signStatus": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "review",
+              "menunggu_ttd",
+              "ditandatangani"
+            ]
+          },
+          "terminationNoticeDate": {
+            "type": "string",
+            "nullable": true
+          },
+          "terminationEffectiveDate": {
+            "type": "string",
+            "nullable": true
+          },
+          "specialTerms": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "createdBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "updatedAt": {
+            "type": "string"
+          },
+          "updatedBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "deletedAt": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "projectId",
+          "agreementNo",
+          "signedDate",
+          "startDate",
+          "endDate",
+          "signStatus",
+          "terminationNoticeDate",
+          "terminationEffectiveDate",
+          "specialTerms",
+          "createdAt",
+          "createdBy",
+          "updatedAt",
+          "updatedBy",
+          "deletedAt"
+        ]
+      },
+      "AgreementPageDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "projectId": {
+                  "type": "string"
+                },
+                "agreementNo": {
+                  "type": "string"
+                },
+                "signedDate": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "startDate": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "endDate": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "signStatus": {
+                  "type": "string",
+                  "enum": [
+                    "draft",
+                    "review",
+                    "menunggu_ttd",
+                    "ditandatangani"
+                  ]
+                },
+                "terminationNoticeDate": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "terminationEffectiveDate": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "specialTerms": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "createdAt": {
+                  "type": "string"
+                },
+                "createdBy": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "updatedAt": {
+                  "type": "string"
+                },
+                "updatedBy": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "deletedAt": {
+                  "type": "string",
+                  "nullable": true
+                }
+              },
+              "required": [
+                "id",
+                "projectId",
+                "agreementNo",
+                "signedDate",
+                "startDate",
+                "endDate",
+                "signStatus",
+                "terminationNoticeDate",
+                "terminationEffectiveDate",
+                "specialTerms",
+                "createdAt",
+                "createdBy",
+                "updatedAt",
+                "updatedBy",
+                "deletedAt"
+              ]
+            }
+          },
+          "meta": {
+            "type": "object",
+            "properties": {
+              "page": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "pageSize": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "total": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "page",
+              "pageSize",
+              "total"
+            ]
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
+      },
+      "AgreementDetailDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "projectId": {
+            "type": "string"
+          },
+          "agreementNo": {
+            "type": "string"
+          },
+          "signedDate": {
+            "type": "string",
+            "nullable": true
+          },
+          "startDate": {
+            "type": "string",
+            "nullable": true
+          },
+          "endDate": {
+            "type": "string",
+            "nullable": true
+          },
+          "signStatus": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "review",
+              "menunggu_ttd",
+              "ditandatangani"
+            ]
+          },
+          "terminationNoticeDate": {
+            "type": "string",
+            "nullable": true
+          },
+          "terminationEffectiveDate": {
+            "type": "string",
+            "nullable": true
+          },
+          "specialTerms": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "createdBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "updatedAt": {
+            "type": "string"
+          },
+          "updatedBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "deletedAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "documentCount": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "agreementClausesByAgreement": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "agreementId": {
+                  "type": "string"
+                },
+                "articleRef": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "obligationType": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "deadlineRuleId": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "daysOverride": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "nullable": true
+                },
+                "unitOverride": {
+                  "type": "string"
+                },
+                "clauseText": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "createdAt": {
+                  "type": "string"
+                },
+                "createdBy": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "updatedAt": {
+                  "type": "string"
+                },
+                "updatedBy": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "deletedAt": {
+                  "type": "string",
+                  "nullable": true
+                }
+              },
+              "required": [
+                "id",
+                "agreementId",
+                "articleRef",
+                "obligationType",
+                "deadlineRuleId",
+                "daysOverride",
+                "unitOverride",
+                "clauseText",
+                "createdAt",
+                "createdBy",
+                "updatedAt",
+                "updatedBy",
+                "deletedAt"
+              ]
+            }
+          },
+          "agreementAmendmentsByAgreement": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "agreementId": {
+                  "type": "string"
+                },
+                "amendmentNo": {
+                  "type": "string"
+                },
+                "effectiveDate": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "summary": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "createdAt": {
+                  "type": "string"
+                },
+                "createdBy": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "updatedAt": {
+                  "type": "string"
+                },
+                "updatedBy": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "deletedAt": {
+                  "type": "string",
+                  "nullable": true
+                }
+              },
+              "required": [
+                "id",
+                "agreementId",
+                "amendmentNo",
+                "effectiveDate",
+                "summary",
+                "createdAt",
+                "createdBy",
+                "updatedAt",
+                "updatedBy",
+                "deletedAt"
+              ]
+            }
+          }
+        },
+        "required": [
+          "id",
+          "projectId",
+          "agreementNo",
+          "signedDate",
+          "startDate",
+          "endDate",
+          "signStatus",
+          "terminationNoticeDate",
+          "terminationEffectiveDate",
+          "specialTerms",
+          "createdAt",
+          "createdBy",
+          "updatedAt",
+          "updatedBy",
+          "deletedAt",
+          "documentCount",
+          "agreementClausesByAgreement",
+          "agreementAmendmentsByAgreement"
+        ]
+      },
+      "UpdateAgreementDto": {
+        "type": "object",
+        "properties": {
+          "agreementNo": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "startDate": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "endDate": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "signedDate": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "specialTerms": {
+            "type": "string",
+            "maxLength": 5000
+          }
+        },
+        "additionalProperties": false
+      },
+      "CreateClauseDto": {
+        "type": "object",
+        "properties": {
+          "articleRef": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "obligationType": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "deadlineRuleId": {
+            "type": "string",
+            "pattern": "^\\d+$"
+          },
+          "daysOverride": {
+            "type": "integer",
+            "exclusiveMinimum": true,
+            "maximum": 3650,
+            "minimum": 0
+          },
+          "unitOverride": {
+            "default": "HK",
+            "type": "string",
+            "enum": [
+              "HK",
+              "HKal",
+              "bulan"
+            ]
+          },
+          "clauseText": {
+            "type": "string",
+            "maxLength": 5000
+          }
+        }
+      },
+      "CreateAmendmentDto": {
+        "type": "object",
+        "properties": {
+          "effectiveDate": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "summary": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 5000
+          },
+          "documentId": {
+            "type": "string",
+            "pattern": "^\\d+$"
+          }
+        },
+        "required": [
+          "summary"
+        ]
+      },
+      "CreateUserDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+          },
+          "phoneWa": {
+            "type": "string",
+            "maxLength": 30
+          },
+          "supervisorId": {
+            "type": "string",
+            "pattern": "^\\d+$"
+          },
+          "roleCodes": {
+            "minItems": 1,
+            "maxItems": 6,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "DIR",
+                "CS",
+                "LEGAL",
+                "OPS",
+                "PIC_TEKNIS",
+                "FINANCE"
+              ]
+            }
+          },
+          "password": {
+            "minLength": 10,
+            "maxLength": 128,
+            "allOf": [
+              {
+                "pattern": "[A-Za-z]"
+              },
+              {
+                "pattern": "\\d"
+              }
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "email",
+          "roleCodes",
+          "password"
+        ]
+      },
+      "UpdateUserDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "phoneWa": {
+            "type": "string",
+            "maxLength": 30,
+            "nullable": true
+          },
+          "supervisorId": {
+            "type": "string",
+            "pattern": "^\\d+$",
+            "nullable": true
+          },
+          "isActive": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "SetUserRolesDto": {
+        "type": "object",
+        "properties": {
+          "roleCodes": {
+            "minItems": 1,
+            "maxItems": 6,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "DIR",
+                "CS",
+                "LEGAL",
+                "OPS",
+                "PIC_TEKNIS",
+                "FINANCE"
+              ]
+            }
+          }
+        },
+        "required": [
+          "roleCodes"
+        ]
+      },
+      "SetPermissionsDto": {
+        "type": "object",
+        "properties": {
+          "permissions": {
+            "maxItems": 500,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "module": {
+                  "type": "string",
+                  "enum": [
+                    "dashboard",
+                    "clients",
+                    "products",
+                    "projects_agreements",
+                    "bpom",
+                    "purchase_orders",
+                    "approvals",
+                    "production",
+                    "inventory",
+                    "qc",
+                    "invoices_payments",
+                    "deposits_reconciliation",
+                    "delivery",
+                    "documents",
+                    "tasks_deadlines",
+                    "communications",
+                    "complaints",
+                    "termination_letters",
+                    "reports",
+                    "activity_logs",
+                    "users_config"
+                  ]
+                },
+                "action": {
+                  "type": "string",
+                  "enum": [
+                    "view",
+                    "manage",
+                    "verify",
+                    "approve",
+                    "submit",
+                    "delegate"
+                  ]
+                },
+                "scope": {
+                  "type": "string",
+                  "enum": [
+                    "all",
+                    "own",
+                    "assigned"
+                  ]
+                }
+              },
+              "required": [
+                "module",
+                "action",
+                "scope"
+              ]
+            }
+          }
+        },
+        "required": [
+          "permissions"
+        ]
+      },
+      "CreateHolidayDto": {
+        "type": "object",
+        "properties": {
+          "holidayDate": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "libur_nasional",
+              "cuti_bersama",
+              "libur_perusahaan"
+            ]
+          }
+        },
+        "required": [
+          "holidayDate",
+          "name",
+          "type"
+        ]
+      },
+      "UpdateHolidayDto": {
+        "type": "object",
+        "properties": {
+          "holidayDate": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "libur_nasional",
+              "cuti_bersama",
+              "libur_perusahaan"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "ActivityLogPageDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "occurredAt": {
+                  "type": "string"
+                },
+                "userId": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "entityType": {
+                  "type": "string"
+                },
+                "entityId": {
+                  "type": "string"
+                },
+                "action": {
+                  "type": "string"
+                },
+                "beforeData": {
+                  "nullable": true
+                },
+                "afterData": {
+                  "nullable": true
+                },
+                "requestId": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "note": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "correctsLogId": {
+                  "type": "string",
+                  "nullable": true
+                }
+              },
+              "required": [
+                "id",
+                "occurredAt",
+                "userId",
+                "entityType",
+                "entityId",
+                "action",
+                "beforeData",
+                "afterData",
+                "requestId",
+                "note",
+                "correctsLogId"
+              ]
+            }
+          },
+          "meta": {
+            "type": "object",
+            "properties": {
+              "page": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "pageSize": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "total": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "page",
+              "pageSize",
+              "total"
+            ]
+          }
+        },
+        "required": [
+          "data",
+          "meta"
         ]
       }
     }

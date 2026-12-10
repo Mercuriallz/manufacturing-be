@@ -1,4 +1,9 @@
 import {
+  DocumentDetailDto,
+  DocumentPageDto,
+  UploadUrlResponseDto,
+} from '../../contracts/responses';
+import {
   Body,
   Controller,
   Get,
@@ -9,7 +14,7 @@ import {
   Query,
   Redirect,
 } from '@nestjs/common';
-import { ApiTags } from '@nestjs/swagger';
+import { ApiCreatedResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { SkipAudit } from '../../common/audit/audit.decorators';
 import type { AuthUser } from '../../common/auth/auth.types';
 import { CurrentUser } from '../../common/auth/current-user.decorator';
@@ -37,18 +42,21 @@ export class DocumentsController {
   @HttpCode(200)
   @SkipAudit()
   @CheckAbility('create', 'Document')
+  @ApiOkResponse({ type: UploadUrlResponseDto })
   uploadUrl(@Body() dto: UploadUrlDto, @CurrentUser() user: AuthUser) {
     return this.documents.createUploadUrl(dto, user);
   }
 
   @Post()
   @CheckAbility('create', 'Document')
+  @ApiCreatedResponse({ type: DocumentDetailDto })
   create(@Body() dto: CreateDocumentDto, @CurrentUser() user: AuthUser) {
     return this.documents.create(dto, user);
   }
 
   @Get()
   @CheckAbility('read', 'Document')
+  @ApiOkResponse({ type: DocumentPageDto })
   list(
     @Query() q: ListDocumentsDto,
     @CurrentUser() user: AuthUser,
@@ -59,6 +67,7 @@ export class DocumentsController {
 
   @Get(':id')
   @CheckAbility('read', 'Document')
+  @ApiOkResponse({ type: DocumentDetailDto })
   get(
     @Param('id') docId: string,
     @CurrentUser() user: AuthUser,

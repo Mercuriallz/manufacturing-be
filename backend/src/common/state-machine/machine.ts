@@ -37,6 +37,11 @@ export class Machine<S extends string, C> {
     private readonly def: MachineDef<S, C>,
   ) {}
 
+  /** Izin yang diminta transisi (untuk pemeriksaan scope pada record). Undefined bila aksi tidak ada atau tanpa izin. */
+  permissionOf(state: S, action: string) {
+    return this.def[state]?.[action]?.permission;
+  }
+
   /** Semua aksi yang terdefinisi pada state ini (tanpa memeriksa izin/guard). */
   actionsFor(state: S): string[] {
     return Object.keys(this.def[state] ?? {});

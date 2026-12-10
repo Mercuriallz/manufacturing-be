@@ -3,6 +3,9 @@ import { CommonModule } from './common/common.module';
 import { AppConfigModule } from './config/app-config.module';
 import { HealthModule } from './health/health.module';
 import { ActivityLogsModule } from './modules/activity-logs/activity-logs.module';
+import { AgreementsModule } from './modules/agreements/agreements.module';
+import { HolidaysModule } from './modules/holidays/holidays.module';
+import { UsersModule } from './modules/users/users.module';
 import { ClientsModule } from './modules/clients/clients.module';
 import { ProductsModule } from './modules/products/products.module';
 import { ProjectsModule } from './modules/projects/projects.module';
@@ -19,6 +22,9 @@ import { DocumentsModule } from './modules/documents/documents.module';
     ProductsModule,
     ProjectsModule,
     TasksModule,
+    AgreementsModule,
+    UsersModule,
+    HolidaysModule,
     ActivityLogsModule,
   ],
 })

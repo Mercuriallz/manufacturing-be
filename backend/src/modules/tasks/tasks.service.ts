@@ -176,7 +176,10 @@ export class TasksService {
     const task = await this.prisma.client.task.findFirst({
       where: { AND: [{ id }, this.where(ability, 'read')] },
       include: {
-        taskAssignmentsByTask: { orderBy: { id: 'asc' } },
+        taskAssignmentsByTask: {
+          where: { deletedAt: null },
+          orderBy: { id: 'asc' },
+        },
       },
     });
     if (!task) return notFound('Task');

@@ -35,3 +35,14 @@ export class ListProductsDto extends createZodDto(
       .optional(),
   }),
 ) {}
+
+const SAMPLE_RESULTS = ['revisi', 'disetujui', 'ditolak'] as const;
+/** Tanggapan klien atas iterasi sampel. `disetujui` wajib menyertakan Berita Acara (dokumen yang tertaut ke produk). */
+export class SampleResponseDto extends createZodDto(
+  z.object({
+    result: z.enum(SAMPLE_RESULTS),
+    clientResponseDate: z.iso.date(),
+    revisionNotes: z.string().trim().max(2000).optional(),
+    approvalDocId: idString.optional(),
+  }),
+) {}

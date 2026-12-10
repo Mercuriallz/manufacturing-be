@@ -1,4 +1,11 @@
 import {
+  ClientContactDto,
+  ClientCreatedDto,
+  ClientDetailDto,
+  ClientDto,
+  ClientPageDto,
+} from '../../contracts/responses';
+import {
   Body,
   Controller,
   Get,
@@ -7,7 +14,7 @@ import {
   Post,
   Query,
 } from '@nestjs/common';
-import { ApiTags } from '@nestjs/swagger';
+import { ApiCreatedResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { SkipAudit } from '../../common/audit/audit.decorators';
 import type { AppAbility } from '../../common/authz/ability.factory';
 import { CheckAbility } from '../../common/authz/check-ability.decorator';
@@ -61,24 +68,28 @@ export class ClientsController extends StateMachineController<
 
   @Post()
   @CheckAbility('create', 'Client')
+  @ApiCreatedResponse({ type: ClientCreatedDto })
   create(@Body() dto: CreateClientDto) {
     return this.clients.create(dto);
   }
 
   @Get()
   @CheckAbility('read', 'Client')
+  @ApiOkResponse({ type: ClientPageDto })
   list(@Query() q: ListClientsDto, @CurrentAbility() ability: AppAbility) {
     return this.clients.list(q, ability);
   }
 
   @Get(':id')
   @CheckAbility('read', 'Client')
+  @ApiOkResponse({ type: ClientDetailDto })
   get(@Param('id') id: string, @CurrentAbility() ability: AppAbility) {
     return this.clients.get(parseId(id), ability);
   }
 
   @Patch(':id')
   @CheckAbility('update', 'Client')
+  @ApiOkResponse({ type: ClientDto })
   update(
     @Param('id') id: string,
     @Body() dto: UpdateClientDto,
@@ -89,6 +100,7 @@ export class ClientsController extends StateMachineController<
 
   @Post(':id/contacts')
   @CheckAbility('update', 'Client')
+  @ApiCreatedResponse({ type: ClientContactDto })
   addContact(
     @Param('id') id: string,
     @Body() dto: CreateContactDto,
@@ -99,6 +111,7 @@ export class ClientsController extends StateMachineController<
 
   @Patch(':id/contacts/:contactId')
   @CheckAbility('update', 'Client')
+  @ApiOkResponse({ type: ClientContactDto })
   updateContact(
     @Param('id') id: string,
     @Param('contactId') contactId: string,

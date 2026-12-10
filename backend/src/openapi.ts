@@ -12,6 +12,11 @@ export function buildOpenApiDocument(app: INestApplication): OpenAPIObject {
       .addCookieAuth('sid', { type: 'apiKey', in: 'cookie', name: 'sid' })
       .addApiKey({ type: 'apiKey', in: 'header', name: 'x-csrf-token' }, 'csrf')
       .build(),
+    {
+      // nama operasi yang ramah dibaca di klien hasil generate: ClientsController.list → clientsList
+      operationIdFactory: (controllerKey: string, methodKey: string) =>
+        `${controllerKey.replace(/Controller$/, '')}${methodKey[0].toUpperCase()}${methodKey.slice(1)}`,
+    },
   );
   return cleanupOpenApiDoc(document);
 }

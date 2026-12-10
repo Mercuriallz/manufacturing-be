@@ -1,3 +1,4 @@
+import { TaskDetailDto, TaskDto, TaskPageDto } from '../../contracts/responses';
 import {
   Body,
   Controller,
@@ -7,7 +8,7 @@ import {
   Post,
   Query,
 } from '@nestjs/common';
-import { ApiTags } from '@nestjs/swagger';
+import { ApiCreatedResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { SkipAudit } from '../../common/audit/audit.decorators';
 import type { AuthUser } from '../../common/auth/auth.types';
 import { CurrentUser } from '../../common/auth/current-user.decorator';
@@ -62,6 +63,7 @@ export class TasksController extends StateMachineController<
 
   @Post()
   @CheckAbility('create', 'Task')
+  @ApiCreatedResponse({ type: TaskDto })
   create(
     @Body() dto: CreateTaskDto,
     @CurrentAbility() ability: AppAbility,
@@ -72,18 +74,21 @@ export class TasksController extends StateMachineController<
 
   @Get()
   @CheckAbility('read', 'Task')
+  @ApiOkResponse({ type: TaskPageDto })
   list(@Query() q: ListTasksDto, @CurrentAbility() ability: AppAbility) {
     return this.tasks.list(q, ability);
   }
 
   @Get(':id')
   @CheckAbility('read', 'Task')
+  @ApiOkResponse({ type: TaskDetailDto })
   get(@Param('id') id: string, @CurrentAbility() ability: AppAbility) {
     return this.tasks.get(parseId(id), ability);
   }
 
   @Patch(':id')
   @CheckAbility('update', 'Task')
+  @ApiOkResponse({ type: TaskDto })
   update(
     @Param('id') id: string,
     @Body() dto: UpdateTaskDto,
@@ -94,6 +99,7 @@ export class TasksController extends StateMachineController<
 
   @Post(':id/assign')
   @CheckAbility('delegate', 'Task')
+  @ApiCreatedResponse({ type: TaskDto })
   assign(
     @Param('id') id: string,
     @Body() dto: AssignTaskDto,

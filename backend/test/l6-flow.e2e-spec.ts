@@ -205,7 +205,7 @@ describe('Alur end-to-end L6', () => {
       expect(forged.body.sampleStatus).toBe('belum');
     });
 
-    it('transisi sampel berjalan; "disetujui" tidak tersedia sampai BA persetujuan ada (FR-PR-02)', async () => {
+    it('transisi sampel berjalan; "disetujui" ditolak sampai tanggapan + BA persetujuan ada (FR-PR-02)', async () => {
       const { session } = await actor('CS');
       const c = await mkClient(session);
       const p = await mkProduct(session, c.id);
@@ -220,8 +220,9 @@ describe('Alur end-to-end L6', () => {
         .expect(422);
       expect(bad.body).toMatchObject({
         error: 'BUSINESS_RULE_VIOLATION',
-        code: 'INVALID_TRANSITION',
+        code: 'SAMPLE_APPROVAL_BLOCKED',
       });
+      expect(bad.body.reasons[0].code).toBe('CLIENT_APPROVAL_MISSING');
     });
 
     it('DITOLAK: produk untuk klien yang tidak ada → 404; Finance tanpa akses produk → 403', async () => {
@@ -305,8 +306,15 @@ describe('Alur end-to-end L6', () => {
     it('intake: lead_baru → pemeriksaan → siap; status akhir tidak bisa dilanjutkan', async () => {
       const cs = await actor('CS');
       const legal = await actor('LEGAL');
+      const ops = await actor('OPS');
       const c = await mkClient(cs.session);
-      const p = (await mkProject(legal.session, c.id)).body as { id: string };
+      const p = (
+        await mkProject(legal.session, c.id, {
+          picCsId: String(cs.user.id),
+          picLegalId: String(legal.user.id),
+          picOpsId: String(ops.user.id),
+        })
+      ).body as { id: string };
       for (const a of ['start_review', 'mark_ready'])
         await as(app, legal.session)
           .post(`${V}/projects/${p.id}/transitions`)
