@@ -7,6 +7,7 @@ import { MODEL_TABLES } from './model-tables';
 import {
   ACTION_MAP,
   MODULE_SUBJECTS,
+  NO_CREATE_WHEN_ASSIGNED,
   REFERENCE_READ_SUBJECTS,
 } from './modules';
 
@@ -43,6 +44,8 @@ export class AbilityFactory {
           else if (p.scope === 'own')
             can(action, subject, { createdBy: user.id } as never);
           else if (p.scope === 'assigned') {
+            if (action === 'create' && NO_CREATE_WHEN_ASSIGNED.has(subject))
+              continue;
             if (subject === 'Task')
               can(action, subject, { picUserId: user.id } as never);
             else if (MODEL_TABLES[subject])

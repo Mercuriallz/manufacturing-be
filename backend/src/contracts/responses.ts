@@ -321,3 +321,37 @@ export class AvailableTransitionsDto extends createZodDto(
 ) {}
 export class TransitionResultDto extends createZodDto(transitionResult) {}
 export class MeDto extends createZodDto(me) {}
+
+// ───────── Dashboard
+export const DASHBOARD_ATTENTION_KINDS = [
+  'task_overdue',
+  'agreement_review',
+  'agreement_expiring',
+] as const;
+export const dashboardDirector = z.object({
+  generatedAt: ts,
+  expiringWithinDays: z.number().int(),
+  counts: z.object({
+    activeClients: z.number().int(),
+    leadClients: z.number().int(),
+    activeProducts: z.number().int(),
+    productsAwaitingClient: z.number().int(),
+    activeProjects: z.number().int(),
+    projectsInIntake: z.number().int(),
+    openTasks: z.number().int(),
+    overdueTasks: z.number().int(),
+    agreementsAwaitingApproval: z.number().int(),
+    agreementsExpiring: z.number().int(),
+  }),
+  /** "Critical Attention": persoalan yang perlu perhatian atau keputusan Direktur, terdesak lebih dulu. */
+  attention: z.array(
+    z.object({
+      kind: z.enum(DASHBOARD_ATTENTION_KINDS),
+      title: z.string(),
+      detail: ns,
+      date: ns,
+      ref: z.object({ type: z.string(), id: z.string() }),
+    }),
+  ),
+});
+export class DashboardDirectorDto extends createZodDto(dashboardDirector) {}

@@ -2221,6 +2221,27 @@
         ]
       }
     },
+    "/api/v1/dashboard/director": {
+      "get": {
+        "operationId": "DashboardDirector",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardDirectorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "dashboard"
+        ]
+      }
+    },
     "/api/v1/holidays": {
       "get": {
         "operationId": "HolidaysList",
@@ -6278,6 +6299,141 @@
         },
         "required": [
           "permissions"
+        ]
+      },
+      "DashboardDirectorDto": {
+        "type": "object",
+        "properties": {
+          "generatedAt": {
+            "type": "string"
+          },
+          "expiringWithinDays": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "counts": {
+            "type": "object",
+            "properties": {
+              "activeClients": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "leadClients": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "activeProducts": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "productsAwaitingClient": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "activeProjects": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "projectsInIntake": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "openTasks": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "overdueTasks": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "agreementsAwaitingApproval": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "agreementsExpiring": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "activeClients",
+              "leadClients",
+              "activeProducts",
+              "productsAwaitingClient",
+              "activeProjects",
+              "projectsInIntake",
+              "openTasks",
+              "overdueTasks",
+              "agreementsAwaitingApproval",
+              "agreementsExpiring"
+            ]
+          },
+          "attention": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "task_overdue",
+                    "agreement_review",
+                    "agreement_expiring"
+                  ]
+                },
+                "title": {
+                  "type": "string"
+                },
+                "detail": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "date": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "ref": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "id"
+                  ]
+                }
+              },
+              "required": [
+                "kind",
+                "title",
+                "detail",
+                "date",
+                "ref"
+              ]
+            }
+          }
+        },
+        "required": [
+          "generatedAt",
+          "expiringWithinDays",
+          "counts",
+          "attention"
         ]
       },
       "CreateHolidayDto": {

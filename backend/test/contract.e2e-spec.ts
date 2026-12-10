@@ -36,6 +36,12 @@ describe('Kontrak response API (e2e)', () => {
     // /me
     conforms(R.me, await get(cs.session, '/me'));
 
+    // dashboard Direktur
+    conforms(
+      R.dashboardDirector,
+      await get(dir.session, '/dashboard/director'),
+    );
+
     // klien
     const created = (
       await as(app, cs.session)

@@ -94,3 +94,23 @@ export const VIRTUAL_SUBJECTS = new Set([
   'TerminationLetter',
   'Report',
 ]);
+
+/**
+ * Subject yang tidak boleh DIBUAT oleh peran ber-scope `assigned`. Scope `assigned` berarti "mengerjakan record yang
+ * ditugaskan": record baru belum punya tugas, jadi aturan bersyarat `id in [...]` lolos pemeriksaan tipe (tanpa record)
+ * dan seolah mengizinkan pembuatan. Membuat data induk hanya untuk peran yang scope-nya `all`/`own`.
+ * Dokumen dan Task sengaja tidak masuk daftar ini (unggah bukti oleh PIC; service memeriksa tautannya).
+ */
+export const NO_CREATE_WHEN_ASSIGNED = new Set([
+  'Client',
+  'ClientContact',
+  'Product',
+  'SampleIteration',
+  'PackagingDesign',
+  'ProductBom',
+  'Project',
+  'ProjectProduct',
+  'Agreement',
+  'AgreementClause',
+  'AgreementAmendment',
+]);

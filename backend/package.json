@@ -23,6 +23,7 @@
     "start:worker:prod": "node dist/worker",
     "typecheck": "tsc --noEmit",
     "db:seed": "prisma db seed",
+    "db:seed:demo": "tsx --env-file=.env prisma/seed-demo.ts",
     "test:int": "jest --config ./test/jest-int.json --runInBand",
     "openapi:export": "nest build && node dist/openapi-export.js"
   },
