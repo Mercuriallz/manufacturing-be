@@ -415,21 +415,21 @@ NEXT_PUBLIC_SENTRY_DSN=
 
 Perbarui checklist ini setiap kali satu langkah selesai.
 
-- [ ] **L1 — Kerangka Next.js.** Proyek dibuat di `frontend/` (TypeScript, App Router, Tailwind).
-  - [ ] shadcn/ui di-init + komponen §6 terpasang.
-  - [ ] Paket §2 terpasang.
-- [ ] **L2 — Kontrak API.**
-  - [ ] `orval.config.ts` membaca spec backend.
-  - [ ] `src/lib/api/fetcher.ts` (credentials, If-Match, Idempotency-Key, error mapper §8).
-  - [ ] `npm run api:generate` menghasilkan `src/lib/api/generated/`.
-  - [ ] `rewrites` `/api/*` → backend.
-- [ ] **L3 — Shell aplikasi.**
-  - [ ] Login + `middleware.ts`.
-  - [ ] Provider TanStack Query, Session, Ability (dari `/me`).
-  - [ ] Layout sidebar (menu disaring ability), header, Toaster.
-  - [ ] Mobile bottom nav.
-  - [ ] `lib/format` (rupiah, tanggal, status).
-- [ ] **L4 — Komponen dasar** §6: `DataTable`, `ResponsiveList`, `StatusBadge`, `TransitionActions` + `BlockedReasons`, `EvidenceUploader`, `DocumentList`, `ActivityTimeline`, `EmptyState` / `ErrorState` / `PageSkeleton`.
+- [x] **L1 — Kerangka Next.js.** Proyek dibuat di `frontend/` (TypeScript, App Router, Tailwind).
+  - [x] shadcn/ui di-init (preset base-nova: Base UI, pakai prop `render`, bukan `asChild`) + komponen §6 terpasang.
+  - [x] Paket §2 terpasang. TanStack Table v9 terpasang tetapi **sengaja tidak dipakai** (API baru, risiko); daftar memakai tabel/kartu ringan.
+- [x] **L2 — Kontrak API.**
+  - [x] `orval.config.ts` membaca spec backend (`npm run api:sync` menyalin `openapi.json` dari backend).
+  - [x] `src/lib/api/fetcher.ts` (credentials, CSRF, Idempotency-Key, error mapper §8). `If-Match` menunggu optimistic lock di backend.
+  - [x] `npm run api:generate` menghasilkan `src/lib/api/generated/`.
+  - [x] `rewrites` `/api/*` → backend.
+- [x] **L3 — Shell aplikasi.**
+  - [x] Login + `proxy.ts` (Next 16 mengganti nama `middleware.ts` menjadi `proxy.ts`).
+  - [x] Provider TanStack Query, Session, Ability (dari `/me`).
+  - [x] Layout sidebar (menu disaring ability), header, Toaster.
+  - [ ] Mobile bottom nav (saat ini sidebar menjadi sheet di ponsel).
+  - [x] `lib/format` (rupiah, tanggal, status) + test Vitest.
+- [ ] **L4 — Komponen dasar** §6: sudah `StatusBadge`, `TransitionActions` + `BlockedReasons`, `EvidenceUploader`, `DocumentList`, `ActivityTimeline`, `EmptyState` / `ErrorState` / `PageSkeleton`, `ClientSelect`. **Belum** `DataTable`/`ResponsiveList` sebagai komponen bersama (tiap halaman daftar masih menulis tabel/kartu sendiri).
 - [ ] **L5 — CI & staging** (§15).
-- [ ] **L6 — Alur end-to-end pertama.** Layar Klien (daftar, detail, form), Produk, Proyek, tab Dokumen, Tugas Saya dengan unggah bukti, tab Riwayat. Lengkap dengan test Playwright.
-- [ ] **L7 — Sisa Fase 1** (§16), lalu Skenario Uji 1.
+- [ ] **L6 — Alur end-to-end pertama.** Layar Klien (daftar, detail, form baru), Produk (+ iterasi sampel & tanggapan klien), Proyek, tab Dokumen, Tugas Saya dengan unggah bukti, tab Riwayat: **selesai dan lolos `tsc`, `eslint`, `vitest`, `next build`; smoke test API lewat proxy (login → buat klien → transisi → riwayat) berhasil**. Belum: test Playwright, uji unggah ke S3/MinIO nyata (MinIO belum bisa di-pull), form edit klien/kontak/produk/proyek, aksi tambah produk ke proyek.
+- [ ] **L7 — Sisa Fase 1** (§16), lalu Skenario Uji 1. Sudah ada layar baca: Dokumen (8 kriteria pencarian BRD §29), Perjanjian (daftar, detail, klausul, addendum, transisi), Pengguna dan Hari Libur (hanya daftar; belum ada form kelola).
