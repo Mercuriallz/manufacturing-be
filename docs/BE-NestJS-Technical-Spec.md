@@ -1,0 +1,568 @@
+# Backend Technical Spec — NestJS
+
+**Proyek:** Manufacturing Commercial & Operations Monitoring System
+**Lapisan:** Backend API
+**Acuan:** BRD v1.0 + v1.1, PRD v1.0, dokumen Desain Sistem (ERD, LRS, state & sequence diagram)
+
+---
+
+## 1. Ringkasan
+
+Backend adalah **modular monolith** NestJS + PostgreSQL. Ada satu aplikasi API yang dipecah per domain bisnis, ditambah satu proses **worker** terpisah untuk job latar belakang: pengingat, eskalasi, kirim WhatsApp/email, dan ekspor.
+
+Prinsip yang harus dijaga di backend, bukan hanya di UI:
+
+1. **Aturan bisnis ada di service layer.** Semua BR-01 s.d. BR-21 di PRD divalidasi di backend. Frontend hanya menampilkan.
+2. **Transisi status lewat state machine.** Tidak ada endpoint yang menerima `status` mentah dari klien.
+3. **Deadline dibuat oleh event**, bukan oleh input manual, dan selalu dari tanggal peristiwa.
+4. **Konfigurasi, bukan kode.** Matriks approval, SLA, checklist, jadwal pengingat, dan kalender libur disimpan di database.
+5. **Append-only untuk riwayat.** `activity_logs` dan `inventory_transactions` tidak pernah di-UPDATE/DELETE.
+
+---
+
+## 2. Tech stack
+
+| Kebutuhan | Pilihan | Catatan |
+| --- | --- | --- |
+| Runtime | Node.js LTS | Versi LTS terbaru saat proyek dimulai |
+| Framework | NestJS (TypeScript strict) | Modular, DI, guard/interceptor |
+| Database | PostgreSQL | CHECK constraint, JSONB, partial index |
+| ORM | Prisma | Migrasi tambahan pakai SQL mentah untuk CHECK/trigger/view |
+| Validasi | Zod (`nestjs-zod`) | Skema ikut terbit di OpenAPI, frontend men-generate ulang dari sana |
+| Auth | Session cookie httpOnly + refresh, atau JWT di cookie httpOnly | Argon2 untuk hash password, 2FA TOTP opsional (Direktur, Finance) |
+| Otorisasi | CASL (`@casl/ability`) | Izin per modul, aksi, dan cakupan dari tabel `role_permissions` |
+| Queue & job | BullMQ + Redis (`@nestjs/bullmq`) | Repeatable job untuk scheduler harian |
+| Event internal | `@nestjs/event-emitter` + pola transactional outbox | Event domain dipublish setelah transaksi commit |
+| File | S3-compatible object storage + presigned URL | Region Indonesia disarankan (UU PDP) |
+| PDF | Gotenberg (container) | Invoice, BA, surat teguran dari template HTML |
+| Excel | `exceljs` | Ekspor laporan |
+| Email | Nodemailer (SMTP email bisnis) atau SES/Mailgun | Template di DB (`message_templates`) |
+| WhatsApp | WhatsApp Cloud API / BSP resmi via adapter | Lihat §11 |
+| Tanggal | `date-fns` + `date-fns-tz` | Semua kalkulasi di `Asia/Jakarta` |
+| Uang | `Prisma.Decimal` / `decimal.js`, kolom `numeric(18,2)` | Jangan pakai `number` untuk nilai rupiah |
+| API docs | `@nestjs/swagger` | OpenAPI dipakai FE untuk generate client |
+| Logging | `pino` (`nestjs-pino`) | JSON log dengan request id |
+| Monitoring | Sentry | Error + performance |
+| Testing | Jest + Testcontainers (Postgres, Redis) | Unit, integrasi, e2e API |
+
+---
+
+## 3. Struktur folder
+
+Backend dan frontend adalah **dua proyek terpisah**: dua folder dalam satu repository, atau dua repository. Keduanya tidak berbagi kode. Satu-satunya kontrak di antara keduanya adalah **spesifikasi OpenAPI** yang diterbitkan backend (lihat §3.1).
+
+```
+project/
+├─ backend/                      # proyek ini
+└─ frontend/                     # Next.js (lihat FE spec)
+```
+
+Isi folder `backend/`:
+
+```
+backend/
+├─ src/
+│  ├─ main.ts                    # entry HTTP API
+│  ├─ worker.ts                  # entry worker: BullMQ processors + scheduler (codebase sama)
+│  ├─ app.module.ts
+│  ├─ worker.module.ts
+│  └─ …                          # lihat struktur src di bawah
+├─ prisma/
+│  ├─ schema.prisma
+│  ├─ migrations/                # termasuk migrasi SQL mentah (CHECK, index, REVOKE)
+│  └─ seed.ts
+├─ openapi/
+│  └─ openapi.json               # dihasilkan saat build, dikonsumsi frontend
+├─ test/                         # e2e API + Testcontainers
+├─ docker-compose.yml            # postgres, redis, minio, gotenberg, mailpit (dev lokal)
+├─ Dockerfile                    # satu image, dijalankan sebagai api atau worker
+├─ .env.example
+└─ .github/workflows/ci.yml      # bila repository terpisah
+```
+
+Satu image Docker dipakai untuk dua proses. Proses API dijalankan dengan `node dist/main.js`, dan worker dengan `node dist/worker.js`.
+
+### 3.1 Kontrak dengan frontend
+
+- Semua DTO request dan response didefinisikan dengan Zod (`nestjs-zod` / `createZodDto`) dan terdaftar di Swagger. Enum status, kode alasan blokir (`reasons[].code`), dan kode izin juga diekspos di skema OpenAPI.
+- Script `npm run openapi:export` menulis `openapi/openapi.json` tanpa menjalankan server. Script ini dijalankan di CI pada setiap build.
+- Spesifikasi juga disajikan di `/api/docs-json` pada staging, sehingga frontend bisa mengambil versi terbaru.
+- **Perubahan yang merusak kontrak** (menghapus field, mengganti nama, mengubah tipe) wajib melalui versi API baru atau masa transisi. CI membandingkan spec dengan versi sebelumnya (`oasdiff`) dan gagal bila ada breaking change yang tidak disengaja.
+- Dokumentasi daftar enum dan arti status ditulis di deskripsi skema OpenAPI, agar frontend bisa menampilkan label dengan benar.
+
+### Struktur `src`
+
+```
+src/
+├─ main.ts
+├─ worker.ts
+├─ app.module.ts
+├─ worker.module.ts
+├─ common/
+│  ├─ enums/              # enum status, kode alasan, kode izin
+│  ├─ auth/               # login, session, 2FA, guards
+│  ├─ authz/              # CASL ability factory, @CheckAbility decorator
+│  ├─ audit/              # ActivityLogInterceptor, Prisma extension
+│  ├─ errors/             # BusinessRuleError, filter → format error standar
+│  ├─ pagination/
+│  ├─ state-machine/      # helper transisi + guard
+│  └─ time/               # WorkingDayCalculator, clock (injectable, bisa di-mock)
+├─ modules/
+│  ├─ users/              # users, roles, permissions, delegasi PIC
+│  ├─ config/             # SLA, checklist template, delay reasons, settings, holidays
+│  ├─ clients/
+│  ├─ products/           # products, sample_iterations, packaging_designs, product_boms
+│  ├─ projects/
+│  ├─ agreements/         # agreements, clauses, amendments
+│  ├─ bpom/
+│  ├─ purchase-orders/    # PO, items, production_stages
+│  ├─ approvals/          # workflows, requests, records
+│  ├─ production/         # production_records, readiness_checks, batches
+│  ├─ qc/                 # qc_records, retained_samples
+│  ├─ inventory/          # master, lots, transactions, allocations, opname, PR
+│  ├─ finance/            # invoice_requests, invoices, payments, deposits, reconciliations
+│  ├─ delivery/           # deliveries, items, handover
+│  ├─ complaints/
+│  ├─ documents/          # documents, versions, links, presigned URL
+│  ├─ tasks/              # tasks, assignments, evidence check
+│  ├─ deadlines/          # rules, deadlines, reminder schedules (engine)
+│  ├─ notifications/      # in-app, email, wa, web push
+│  ├─ communications/     # communication logs, channels, templates
+│  ├─ dashboards/         # query agregasi per peran
+│  └─ reports/            # laporan + ekspor
+└─ events/                # definisi event domain + outbox publisher
+```
+
+Setiap modul punya `controller`, `service`, `repository` (opsional), `dto` (skema Zod di modul itu sendiri), `policies` (aturan transisi), dan `events`.
+
+**Aturan dependensi.** Modul domain tidak saling import service secara melingkar. Komunikasi lintas domain lewat event domain atau lewat service publik yang diekspor eksplisit. Contoh: `finance` meng-emit `payment.verified`, lalu `production` mendengarkan untuk mencentang prasyarat "uang muka diterima".
+
+---
+
+## 4. Database
+
+### 4.1 Konvensi
+
+- Nama tabel dan kolom `snake_case` sesuai ERD (`@@map`/`@map` di Prisma).
+- PK `bigint` identity. Ekspos ke API sebagai string untuk menghindari presisi JS.
+- Kolom audit di semua tabel: `created_at`, `created_by`, `updated_at`, `updated_by`, `deleted_at`.
+- Soft delete global lewat Prisma client extension (filter `deleted_at IS NULL`). Hard delete hanya lewat endpoint admin dengan approval Direktur (BR-21).
+- Semua timestamp `timestamptz`. Tanggal peristiwa bisnis (`notice_date`, `received_date`, dan lain-lain) pakai tipe `date`.
+- Nilai uang `numeric(18,2)`. Qty `numeric(18,3)`.
+- Enum status disimpan sebagai `text` + CHECK constraint (lebih mudah dimigrasi daripada enum Postgres). Daftar nilainya didefinisikan di `src/common/enums` dan diekspos lewat OpenAPI.
+
+### 4.2 Constraint wajib (migrasi SQL mentah)
+
+```sql
+-- BR-06: PO Parsial wajib punya PO Induk
+ALTER TABLE purchase_orders
+  ADD CONSTRAINT po_partial_requires_parent
+  CHECK (po_type <> 'parsial' OR parent_po_id IS NOT NULL);
+
+-- Nomor Batch unik (abaikan yang soft-deleted)
+CREATE UNIQUE INDEX uq_batch_no ON production_batches (batch_no) WHERE deleted_at IS NULL;
+
+-- BPOM selalu per produk
+ALTER TABLE bpom_notifications ALTER COLUMN product_id SET NOT NULL;
+
+-- Activity log append-only
+REVOKE UPDATE, DELETE ON activity_logs FROM app_user;
+REVOKE UPDATE, DELETE ON inventory_transactions FROM app_user;
+
+-- Satu notifikasi per (deadline, offset, user) → idempotensi scheduler
+CREATE UNIQUE INDEX uq_notif_once ON notifications (deadline_id, offset_days, user_id)
+  WHERE deadline_id IS NOT NULL;
+```
+
+Validasi yang butuh lintas tabel ada di service, dan diuji dengan test integrasi. Contoh: induk dari PO Parsial harus ber-`po_type = 'induk'`, dan total qty Parsial ≤ komitmen.
+
+### 4.3 Saldo stok
+
+`inventory_batches.qty_on_hand` diperbarui **di transaksi yang sama** saat baris `inventory_transactions` dibuat, dengan `SELECT … FOR UPDATE` pada lot terkait. Job rekonsiliasi malam mencocokkan saldo dengan `SUM(qty)` transaksi dan mengirim alert ke Sentry jika berbeda.
+
+### 4.4 Seed
+
+- 6 role + matriks `role_permissions` default (PRD §Persona, Desain §Peran).
+- 12 `deadline_rules` kontraktual (PRD DL-01 s.d. DL-12) + 12 aturan SLA dalam keadaan **nonaktif tanpa angka**.
+- `reminder_schedules` default: −14, −7, −3, −1, 0, +1, +3, +7.
+- 11 `delay_reasons` (BRD §23) dengan `party` (klien/perusahaan/eksternal).
+- `checklist_templates` default "Produksi standar" dengan 8 prasyarat BRD §12.
+- Libur nasional + cuti bersama tahun berjalan (diinput manual dari SKB).
+
+---
+
+## 5. Autentikasi & otorisasi
+
+### 5.1 Auth
+
+- `POST /auth/login` → set cookie httpOnly, `Secure`, `SameSite=Lax`.
+- Idle timeout dan absolute timeout bisa dikonfigurasi di `system_settings`.
+- 2FA TOTP wajib untuk role yang ditandai di settings (disarankan DIR, FINANCE).
+- Rate limit login (`@nestjs/throttler`) + lockout sementara.
+- CSRF: double-submit token untuk method non-GET bila memakai cookie.
+
+### 5.2 Otorisasi (CASL)
+
+Ability dibangun per request dari `role_permissions` (module, action, scope):
+
+| scope | Arti | Implementasi |
+| --- | --- | --- |
+| `all` | Semua record modul | Tanpa filter |
+| `assigned` | Record yang terkait tugas user | Filter lewat `tasks.pic_user_id` / `task_assignments` |
+| `own` | Record yang dibuat user | `created_by = user.id` |
+
+- Decorator `@CheckAbility('approve', 'Invoice')` di controller.
+- **Filter level query**: repository memakai `accessibleBy(ability)` (`@casl/prisma`), sehingga daftar data otomatis terbatas. Ini wajib untuk PIC Teknis (skenario UAT 12: akses lewat URL/API langsung harus ditolak).
+- `GET /me` mengembalikan user, role, dan **aturan ability yang sudah di-pack** agar FE bisa menyembunyikan tombol dengan aturan yang sama.
+
+### 5.3 Pemisahan tugas (BR-16)
+
+`ApprovalService.decide()` menolak bila `actor_id` = `proposer_id` atau sudah tercatat sebagai pemeriksa pada request yang sama.
+
+---
+
+## 6. State machine & aturan bisnis
+
+### 6.1 Pola
+
+Setiap entitas berstatus punya definisi transisi di `modules/<x>/<x>.state.ts`:
+
+```ts
+export const poMachine = defineMachine<PoStatus, PoContext>({
+  draft:               { submit: { to: 'verifikasi' } },
+  verifikasi:          { verify_ok: { to: 'menunggu_approval', guard: allVerificationsDone },
+                         request_revision: { to: 'draft' } },
+  menunggu_approval:   { approved: { to: 'menunggu_ttd_klien' },
+                         rejected: { to: 'batal' },
+                         revision: { to: 'draft' } },
+  menunggu_ttd_klien:  { client_signed: { to: 'aktif', guard: hasSignedDocument } },
+  aktif:               { complete: { to: 'selesai', guard: allItemsDelivered },
+                         request_cancel: { to: 'dalam_pembatalan' } },
+  dalam_pembatalan:    { director_decided: { to: 'batal', guard: hasDirectorApproval } },
+});
+```
+
+- Endpoint transisi: `POST /purchase-orders/:id/transitions` dengan body `{ action: 'submit', note? }`.
+- Guard mengembalikan **daftar alasan** bila gagal. API membalas `422` dengan format §6.3.
+- `GET /<resource>/:id/available-transitions` mengembalikan aksi yang boleh dijalankan user saat ini beserta alasan blokir. FE memakai ini untuk tombol aksi.
+
+Entitas dengan state machine: `projects`, `sample_iterations`, `packaging_designs`, `bpom_notifications`, `purchase_orders`, `purchase_order_items`, `production_records`, `production_batches`, `qc_records`, `invoices`, `payments`, `deposits`, `reconciliations`, `approval_requests`, `deliveries`, `complaints`, `tasks`, `purchase_requests`, `stock_opname`.
+
+### 6.2 Pemetaan aturan → guard
+
+| Aturan | Guard / lokasi |
+| --- | --- |
+| BR-01 bukti wajib | `TaskService.complete()` cek `evidence_required` vs `document_links` |
+| BR-02 Terlambat otomatis | Kolom turunan `is_overdue` diisi worker. Tidak ada di DTO input |
+| BR-03 BPOM butuh sampel disetujui | `bpomMachine.mark_ready.guard` |
+| BR-04 kemasan khusus | `readiness` item "kemasan tersedia" hanya `true` bila desain + biaya disetujui |
+| BR-05 deadline 6 bulan | `DeadlineEngine.onBpomIssued()` keluar tanpa membuat deadline jika `notice_date` null |
+| BR-06 Parsial → Induk | CHECK SQL + validasi service |
+| BR-07 Siap Produksi | `productionMachine.mark_ready.guard` = semua `readiness_checks.is_met` |
+| BR-08 kelebihan produksi | `DeliveryService` membatasi qty ≤ qty_ordered kecuali `excess_client_approved` |
+| BR-09/10 penyerahan | `deliveryMachine.ready.guard` cek QC, pelunasan terverifikasi, qty aktual, dokumen |
+| BR-11/12/13 Deposit | `depositMachine`. Tidak ada transisi `ditahan → hak_perusahaan` |
+| BR-14 pembatalan Parsial | Flag `frozen` di PO Induk memblokir pembuatan PO Parsial baru |
+| BR-15 SLA ≠ kontraktual | `deadline_rules.kind` dipisah. Update SLA tidak menyentuh deadline `kontraktual` |
+| BR-17 stok via transaksi | Tidak ada endpoint PATCH qty. Hanya `POST /inventory/transactions` |
+| BR-19 status invoice | Dihitung ulang dari `payments` terverifikasi setiap `payment.verified` |
+| BR-20 CS tidak ubah verifikasi | Ability CS tidak punya `verify` pada `PurchaseOrder`/`Agreement` |
+
+### 6.3 Format error standar
+
+```json
+{
+  "error": "BUSINESS_RULE_VIOLATION",
+  "code": "PRODUCTION_NOT_READY",
+  "message": "Produksi belum bisa ditandai Siap Produksi.",
+  "reasons": [
+    { "code": "DOWN_PAYMENT_NOT_VERIFIED", "message": "Uang muka belum diverifikasi Finance", "ref": { "type": "invoice", "id": "812" } },
+    { "code": "PACKAGING_INSUFFICIENT", "message": "Label kurang 1.000 pcs", "ref": { "type": "packaging_item", "id": "33" } }
+  ],
+  "requestId": "f3c1…"
+}
+```
+
+HTTP: `400` validasi input, `401` belum login, `403` tidak berizin, `404`, `409` konflik versi (optimistic lock via kolom `version`), `422` pelanggaran aturan bisnis.
+
+---
+
+## 7. Deadline Engine
+
+Ini komponen paling kritis. Diuji dengan test terluas.
+
+### 7.1 Komponen
+
+| Komponen | Tanggung jawab |
+| --- | --- |
+| `WorkingDayCalculator` | `addWorkingDays(date, n)`, `addCalendarDays`, `addMonths` (clamp ke akhir bulan), `isWorkingDay`. Membaca `holidays` (cache Redis, invalidasi saat libur diubah) |
+| `DeadlineRuleResolver` | Ambil `deadline_rules` + override dari `agreement_clauses` yang berlaku untuk entity |
+| `DeadlineEngine` | Listener event domain. Membuat, menghitung ulang, menutup `deadlines`, dan membuat/menautkan `tasks` |
+| `ReminderJob` (worker) | Repeatable job harian 07:00 WIB. Mengirim pengingat dan eskalasi sesuai `reminder_schedules` |
+| `OverdueJob` (worker) | Set `tasks.is_overdue` dan `deadlines.status = terlewat` |
+
+### 7.2 Event pemicu
+
+| Event | Rule | Tanggal peristiwa |
+| --- | --- | --- |
+| `bpom.issued` | DL-01 produksi pertama (6 bulan) | `bpom_notifications.notice_date` |
+| `production.ready` | DL-02/DL-03 (30 HK) | `production_records.ready_at` = `max(readiness_checks.met_at)` |
+| `deposit.conditions_met` | DL-04 (7 HK) | tanggal komitmen selesai **dan** invoice terakhir lunas, ambil yang lebih akhir |
+| `handover.recorded` | DL-05 klaim (7 hari kalender) | `handover_records.received_date` |
+| `termination.inventory_done` | DL-06 (30 hari kalender) | tanggal inventarisasi |
+| `termination.noticed` | DL-07 | dihitung mundur dari tanggal efektif |
+| `force_majeure.occurred` | DL-08, DL-09 | tanggal kejadian |
+| `warning_letter.received` | DL-10 | tanggal teguran diterima |
+| `dispute.started` | DL-11 | tanggal musyawarah dimulai |
+| `invoice.issued` | jatuh tempo invoice | `invoices.due_date` (langsung) |
+| SLA events | 12 SLA (bila aktif) | tanggal peristiwa per SLA |
+
+Penutup otomatis: `production.started` (pertama kali untuk produk) menutup DL-01, `deposit.refunded` menutup DL-04, dan seterusnya.
+
+### 7.3 Aturan hitung
+
+- **Hari Kerja:** Senin–Jumat, kecuali tanggal di `holidays`. Hari ke-1 = hari kerja **setelah** tanggal peristiwa. Konfirmasi konvensi ini dengan Legal (pertanyaan terbuka PRD).
+- **Bulan:** tanggal yang sama N bulan kemudian. Bila tidak ada, pakai hari terakhir bulan itu (31 Agu + 6 bulan → 28/29 Feb).
+- **Koreksi tanggal peristiwa:** deadline dihitung ulang, notifikasi yang belum terkirim dijadwal ulang, dan nilai lama dicatat di `activity_logs`.
+- **Tanpa tanggal peristiwa → tanpa deadline.** Tidak ada estimasi.
+
+### 7.4 Idempotensi pengingat
+
+`ReminderJob` untuk setiap deadline `berjalan`:
+
+1. Hitung `offset = today - due_date` dalam hari kalender (WIB).
+2. Ambil `reminder_schedules` rule tersebut dengan `offset_days = offset`.
+3. Tentukan penerima: `pic` dan `atasan` (`users.supervisor_id`), plus `direktur` bila level eskalasi atau rule berisiko tinggi.
+4. Insert ke `notifications` dengan unique index `(deadline_id, offset_days, user_id)`. Bila konflik, lewati. Job aman dijalankan ulang.
+5. Enqueue pengiriman per kanal (`in_app` langsung, `email`/`wa`/`push` lewat queue dengan retry backoff).
+
+### 7.5 Test wajib
+
+- Tabel kasus `addWorkingDays` melewati akhir pekan, libur nasional, cuti bersama, dan pergantian tahun.
+- `addMonths` untuk 29–31 di bulan pendek.
+- Skenario UAT 4: `notice_date = 10 Jan` → `due_date = 10 Jul`, plus notifikasi H-14 … H+7 dengan clock yang di-mock.
+- Job dijalankan dua kali di hari yang sama tidak menghasilkan notifikasi ganda.
+
+---
+
+## 8. Approval Workflow
+
+- `approval_workflows` dicocokkan dengan `transaction_type` + `min_value ≤ amount ≤ max_value` + `is_active`.
+- `mode`: `salah_satu` (keputusan approver pertama berlaku) atau `semua_berurutan`.
+- Langkah `periksa` harus selesai sebelum langkah `setujui` dibuka.
+- Snapshot workflow disimpan di `approval_requests` saat pengajuan. Perubahan matriks tidak memengaruhi request yang sedang berjalan.
+- Entitas sumber (PO, rekonsiliasi, refund, Deposit, teguran, penyesuaian opname, PR) mendengarkan `approval.decided` untuk melanjutkan state machine-nya.
+- Approval yang menunggu lebih dari N hari (konfigurasi) ikut dieskalasi oleh `ReminderJob`.
+
+Jenis transaksi awal: `po_production`, `po_partial`, `po_master`, `extra_cost`, `overproduction_billing`, `reconciliation`, `refund`, `deposit_refund`, `deposit_forfeit`, `warning_letter`, `termination`, `stock_adjustment`, `purchase_request`, `hard_delete`.
+
+---
+
+## 9. Keuangan
+
+- Invoice dibuat **hanya** dari `invoice_requests` yang disetujui Finance (`issued_by` wajib role FINANCE).
+- Nomor invoice: sequence per tahun dari `system_settings` (format bisa dikonfigurasi), dibuat dalam transaksi dengan advisory lock.
+- `payments.status = terverifikasi` memicu `InvoiceService.recalculate()` untuk `paid_amount`, `outstanding`, dan `status`.
+- Event yang dipancarkan: `payment.verified` (dengan `invoice_type`), lalu didengar oleh `production` (prasyarat uang muka), `delivery` (pelunasan), dan `deposits`.
+- `deposits` tidak pernah dibuat sebagai `payments` untuk tahap produksi (BR-11).
+- `DepositService.evaluate(masterPoId)`: komitmen selesai (Σ qty delivered item Parsial ≥ qty Induk, atau tahap ditutup dengan keputusan) **dan** tidak ada invoice berstatus selain `lunas`/`batal`. Jika terpenuhi, emit `deposit.conditions_met`.
+
+---
+
+## 10. Inventory
+
+- Satu endpoint penulisan: `POST /inventory/transactions` (bulk), dengan `txn_type` dari 10 jenis BRD.
+- `stock_allocations` mengurangi `available = on_hand − allocated`, bukan `on_hand`.
+- Endpoint `GET /purchase-order-items/:id/material-check` mengembalikan kebutuhan (qty × BOM) vs stok tersedia per bahan/kemasan, dengan status `tersedia | tidak_cukup | perlu_pembelian | menunggu_penerimaan | siap_digunakan`.
+- Lot `karantina`/`ditolak`/`kedaluwarsa` dikecualikan dari alokasi.
+- Job harian: peringatan minimum stok, mendekati kedaluwarsa (H-30 bisa dikonfigurasi), dan kemasan khusus belum terpakai.
+- Stock opname: `draft → dihitung → disetujui`. Saat disetujui, sistem membuat transaksi `opname` untuk setiap selisih.
+
+---
+
+## 11. Integrasi komunikasi
+
+### 11.1 Pola adapter
+
+```ts
+interface MessagingProvider {
+  sendTemplate(to: string, template: string, params: Record<string, string>, attachments?: FileRef[]): Promise<SendResult>;
+  parseWebhook(req: RawRequest): InboundMessage[] | StatusUpdate[];
+}
+```
+
+- `WhatsAppCloudApiProvider` / `BspProvider` dipilih lewat env. Email: `SmtpProvider`.
+- Semua pengiriman lewat queue `outbound-messages` dengan retry eksponensial. Bila gagal permanen, `communication_logs.delivery_status = gagal` dan CS diberi notifikasi (PRD: integrasi gagal tidak menghentikan alur).
+- Webhook `POST /webhooks/whatsapp` dan `POST /webhooks/email-inbound` diverifikasi signature-nya, disimpan dulu ke tabel inbox mentah, lalu diproses async.
+- Pencocokan pesan masuk ke klien memakai nomor/alamat di `client_contacts`.
+
+### 11.2 Notifikasi internal
+
+- In-app: tabel `notifications` + endpoint `GET /notifications?unread=1`. Realtime opsional via SSE (`GET /notifications/stream`). SSE lebih sederhana daripada websocket untuk satu arah.
+- Web push (PWA): simpan `push_subscriptions` per user/device, kirim via `web-push` (VAPID).
+
+---
+
+## 12. Dokumen
+
+- Upload dua langkah:
+  1. `POST /documents/upload-url` → presigned PUT URL (validasi MIME + ukuran ≤ 25 MB).
+  2. `POST /documents` atau `POST /documents/:id/versions` → simpan metadata + `document_links`.
+- Unduh: `GET /documents/:id/versions/:v/download` → cek ability, lalu redirect ke presigned GET (kedaluwarsa ≤ 15 menit). Setiap unduhan tercatat.
+- `documents.access_level` dipetakan ke ability (contoh: `legal_confidential` hanya untuk DIR dan LEGAL).
+- Pencarian: Postgres full-text (`tsvector` pada nama, nomor, jenis) + filter 8 kriteria BRD §29. Meilisearch hanya bila volume membesar.
+- Antivirus scan opsional (ClamAV) di worker sebelum status dokumen `aktif`.
+
+---
+
+## 13. Activity Log
+
+- `ActivityLogInterceptor` mencatat setiap request tulis: user, entity, action, `before_data`/`after_data` (diff), dan request id.
+- Prisma client extension menangkap perubahan pada model yang ditandai `@audited` bila terjadi di luar request, misalnya dari worker.
+- Transisi state dan keputusan approval dicatat dengan `action` semantik (`po.approved`, `deposit.forfeited`), bukan hanya `update`.
+- Koreksi data membuat entri baru dengan `corrects_log_id`.
+
+---
+
+## 14. Konvensi API
+
+- REST, prefix `/api/v1`, JSON `camelCase` di API (mapping dari kolom `snake_case`).
+- Daftar: `?page=1&pageSize=25&sort=-createdAt&filter[status]=aktif&q=…`, respon `{ data, meta: { page, pageSize, total } }`.
+- Sub-resource untuk hubungan kuat: `/purchase-orders/:id/items`, `/purchase-orders/:id/stages`, `/production-batches/:id/qc`.
+- Aksi status: `POST /<resource>/:id/transitions`.
+- Optimistic locking: kolom `version`. Klien mengirim `If-Match`, dan bila tidak cocok API membalas `409`.
+- Idempotency-Key header untuk aksi keuangan (`POST /payments`, `POST /deposits/:id/refund`).
+- OpenAPI UI di `/api/docs` dan JSON di `/api/docs-json` (non-production), plus file `openapi/openapi.json` hasil build. Frontend men-generate client dari spec ini (lihat §3.1).
+
+### Endpoint utama (ringkas)
+
+| Domain | Endpoint |
+| --- | --- |
+| Auth | `POST /auth/login`, `POST /auth/logout`, `POST /auth/2fa/verify`, `GET /me` |
+| Dashboard | `GET /dashboards/director`, `/cs`, `/legal`, `/operations`, `/my-tasks`, `/finance` |
+| Klien | `GET/POST /clients`, `GET/PATCH /clients/:id`, `/clients/:id/contacts`, `/clients/:id/timeline` |
+| Produk | `/products`, `/products/:id/samples`, `/products/:id/packaging-designs`, `/products/:id/bom` |
+| Proyek & kontrak | `/projects`, `/agreements`, `/agreements/:id/clauses`, `/agreements/:id/amendments` |
+| BPOM | `/bpom-notifications`, `/bpom-notifications/:id/transitions` |
+| PO | `/purchase-orders`, `/purchase-orders/:id/items`, `/purchase-orders/:id/stages`, `/purchase-orders/:id/commitment` |
+| Approval | `/approval-requests?inbox=me`, `/approval-requests/:id/decisions`, `/config/approval-workflows` |
+| Produksi | `/production-records/:id/readiness`, `/production-batches`, `/production-batches/:id/qc`, `/retained-samples` |
+| Inventory | `/raw-materials`, `/packaging-items`, `/inventory/lots`, `/inventory/transactions`, `/inventory/allocations`, `/stock-opnames`, `/purchase-requests` |
+| Keuangan | `/invoice-requests`, `/invoices`, `/payments`, `/payments/:id/verify`, `/deposits`, `/reconciliations` |
+| Penyerahan | `/deliveries`, `/deliveries/:id/handover`, `/complaints` |
+| Inti | `/tasks?assignee=me`, `/tasks/:id/complete`, `/deadlines`, `/documents`, `/activity-logs`, `/notifications` |
+| Komunikasi | `/communications`, `/communications/send`, `/message-templates`, `/webhooks/*` |
+| Konfigurasi | `/config/sla`, `/config/holidays`, `/config/checklists`, `/config/delay-reasons`, `/config/settings`, `/users`, `/roles` |
+| Laporan | `GET /reports/:code?…`, `POST /reports/:code/export` (job async → link unduhan) |
+
+---
+
+## 15. Worker & job
+
+| Queue / job | Jadwal | Fungsi |
+| --- | --- | --- |
+| `deadline-reminders` | Harian 07:00 WIB | Pengingat + eskalasi (§7.4) |
+| `overdue-sweep` | Harian 00:05 WIB | Tandai `is_overdue`, `deadlines.terlewat`, invoice terlambat |
+| `inventory-alerts` | Harian 06:00 WIB | Minimum stok, kedaluwarsa, kemasan khusus belum terpakai |
+| `stock-reconcile` | Harian 02:00 WIB | Cocokkan saldo lot vs Σ transaksi |
+| `outbound-messages` | Event | Kirim WA / email / push dengan retry |
+| `inbound-messages` | Event | Proses webhook masuk |
+| `outbox-dispatcher` | Tiap beberapa detik | Publish event domain dari tabel outbox |
+| `report-export` | Event | Bangun file Excel/PDF, simpan ke S3, notifikasi user |
+| `pdf-render` | Event | Render invoice / BA / surat via Gotenberg |
+
+Worker berjalan sebagai proses terpisah (`src/worker.ts`) dengan codebase modul yang sama. Repeatable job memakai `jobId` tetap agar tidak terduplikasi saat ada beberapa instance.
+
+---
+
+## 16. Testing
+
+| Level | Cakupan | Alat |
+| --- | --- | --- |
+| Unit | `WorkingDayCalculator`, state machine guard, kalkulasi Deposit/rekonsiliasi, resolver approval | Jest |
+| Integrasi | Service + Postgres asli (constraint, transaksi, ability filter) | Jest + Testcontainers |
+| API e2e | 12 skenario UAT PRD, termasuk **uji negatif** (aksi yang harus ditolak) | Jest + Supertest |
+| Kontrak | OpenAPI tidak berubah tanpa disengaja | Snapshot spec di CI |
+
+Target: setiap BR-xx punya minimal satu test negatif. Setiap DL-xx punya test hitung tanggal.
+
+---
+
+## 17. Environment & deployment
+
+```
+DATABASE_URL=postgres://…
+REDIS_URL=redis://…
+S3_ENDPOINT= S3_BUCKET= S3_ACCESS_KEY= S3_SECRET_KEY= S3_REGION=
+SESSION_SECRET= TOTP_ISSUER=
+APP_TIMEZONE=Asia/Jakarta
+SMTP_HOST= SMTP_USER= SMTP_PASS= MAIL_FROM=
+WA_PROVIDER=cloud_api|bsp  WA_TOKEN= WA_PHONE_ID= WA_WEBHOOK_SECRET=
+VAPID_PUBLIC_KEY= VAPID_PRIVATE_KEY=
+GOTENBERG_URL=
+SENTRY_DSN=
+```
+
+- Satu Docker image dari folder `backend/`, dijalankan sebagai dua service: `api` (`dist/main.js`) dan `worker` (`dist/worker.js`). Gotenberg sebagai container pendamping.
+- Lingkungan: `local` (docker-compose: postgres, redis, minio, gotenberg, mailpit), `staging`, `production`.
+- CI backend (GitHub Actions, dipicu oleh perubahan di `backend/`): lint → typecheck → unit → integrasi (Testcontainers) → `openapi:export` + cek breaking change (`oasdiff`) → build image → migrasi staging → e2e API. Artefak `openapi.json` diunggah agar bisa diambil pipeline frontend.
+- Migrasi production dijalankan sebagai job terpisah sebelum rollout. Tidak ada migrasi destruktif tanpa langkah expand/contract.
+- Backup: snapshot DB harian (retensi 30 hari) + versioning bucket S3. Uji restore per kuartal.
+- Hosting di region Indonesia disarankan (UU PDP).
+
+---
+
+## 18. Urutan pengerjaan per fase (selaras PRD)
+
+| Fase | Fokus backend |
+| --- | --- |
+| Gerbang 0 | Skema Prisma seluruh ERD + constraint, seed, auth, CASL, audit, Document service, state-machine helper, pipeline `openapi:export` agar frontend bisa mulai generate client |
+| F1 | users/roles, clients, products, samples, projects, agreements, documents, tasks (bukti wajib), activity log |
+| F2 | purchase-orders (3 jenis + stages + commitment), approvals, invoice requests, invoices, payments, deposits, reconciliations, communication log manual |
+| F3 | WorkingDayCalculator, deadline rules/engine, reminder & overdue jobs, notifications (in-app, email, push), BPOM, SLA config, WhatsApp/email keluar |
+| F4 | production records + readiness, batches, QC, retained samples, inventory (lot, transaksi, alokasi, opname, PR), deliveries, handover, complaints |
+| F5 | dashboard endpoints (agregasi + cache singkat), reports + ekspor, inbound WA/email |
+
+---
+
+## 19. Keputusan yang masih menunggu (memengaruhi backend)
+
+- Batas nilai di matriks approval → isi `approval_workflows` (struktur sudah siap).
+- Konvensi hitung Hari Kerja (hari ke-1, cuti bersama, Sabtu) → parameter di `system_settings`.
+- Perlakuan selisih produksi > 10% dan dasar pelunasan (qty PO vs aktual) → memengaruhi `ReconciliationService`.
+- Penyedia WhatsApp → menentukan implementasi `MessagingProvider`.
+- Cakupan pengadaan → apakah perlu modul supplier PO + goods receipt.
+
+---
+
+## 20. Langkah implementasi & status
+
+Perbarui checklist ini setiap kali satu langkah selesai. Langkah dikerjakan berurutan, karena setiap langkah menjadi dasar langkah berikutnya.
+
+- [ ] **L1 — Lingkungan lokal.** `docker-compose.yml` berisi postgres, redis, minio, gotenberg, mailpit. Selesai bila `docker compose up -d` sehat. *(Periksa apakah sudah ada.)*
+- [x] **L2 — Kerangka NestJS.** Proyek dibuat di `backend/`.
+  - [ ] Paket inti terpasang (§2).
+  - [ ] `ConfigModule` + validasi env dengan Zod.
+  - [ ] `nestjs-pino`, prefix `/api/v1`, `TZ=Asia/Jakarta`.
+  - [ ] Entry `main.ts` dan `worker.ts`.
+  - [ ] `GET /api/v1/health` dan `/api/docs` jalan.
+- [x] **L3 — Skema database.**
+  - [x] `prisma/schema.prisma` mencakup **kelima ERD** di `docs/Desain-Sistem-UserFlow-ERD-LRS.md`.
+  - [x] Migrasi `init`.
+  - [x] Migrasi SQL mentah (§4.2).
+  - [x] `seed.ts` (§4.4).
+  - [x] `prisma migrate reset` berjalan bersih.
+  - Catatan: Prisma 7 tidak menjalankan seed otomatis saat `migrate reset`; jalankan `npx prisma db seed` sesudahnya. Kolom `notifications.offset_days` ditambahkan karena dibutuhkan `uq_notif_once` (§4.2) tapi tidak ada di ERD 5.
+- [ ] **L4 — Infrastruktur bersama `src/common`.** Kerjakan sesuai urutan:
+  - [ ] Prisma service + soft delete.
+  - [ ] Auth + `GET /me`.
+  - [ ] CASL + `accessibleBy`.
+  - [ ] Error filter standar (§6.3).
+  - [ ] ActivityLogInterceptor.
+  - [ ] Helper state machine + endpoint transitions / available-transitions.
+  - [ ] DocumentsModule (presigned upload, versi, links).
+  - [ ] `WorkingDayCalculator` + unit test (§7.3, §7.5).
+  - [ ] Script `openapi:export`.
+- [ ] **L5 — CI & staging.** Pipeline §17 jalan, staging ter-deploy.
+- [ ] **L6 — Alur end-to-end pertama.** Klien → Produk → Proyek → upload dokumen → task dengan bukti wajib (ditolak tanpa bukti, sukses dengan bukti) → Activity Log. Lengkap dengan test e2e API.
+- [ ] **L7 — Sisa Fase 1** (§18), lalu Skenario Uji 1.

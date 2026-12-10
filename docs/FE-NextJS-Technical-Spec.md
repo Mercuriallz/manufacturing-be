@@ -1,0 +1,435 @@
+# Frontend Technical Spec — Next.js + shadcn/ui
+
+**Proyek:** Manufacturing Commercial & Operations Monitoring System
+**Lapisan:** Web app (desktop + mobile, PWA)
+**Acuan:** BRD v1.0 + v1.1, PRD v1.0, dokumen Desain Sistem (user flow per peran), Backend Technical Spec (NestJS)
+
+---
+
+## 1. Ringkasan
+
+Frontend adalah aplikasi Next.js (App Router, TypeScript) yang mengonsumsi API NestJS. UI memakai **shadcn/ui** di atas **Tailwind CSS**. Aplikasi bisa di-install sebagai **PWA** di ponsel, sehingga tidak perlu aplikasi mobile native.
+
+Prinsip yang dipegang frontend:
+
+1. **Backend adalah sumber kebenaran aturan.** FE tidak menghitung deadline, status, atau kelayakan transisi sendiri. FE menampilkan hasil dari API (`available-transitions`, `reasons`).
+2. **Setiap layar menjawab satu pertanyaan peran** (PRD §Persona). Dashboard dan "Tugas Saya" adalah pintu masuk utama.
+3. **Alasan blokir selalu terlihat.** Tombol yang tidak bisa dijalankan tetap tampil dalam keadaan nonaktif, dengan daftar syarat yang kurang.
+4. **Mobile-first untuk layar lapangan:** Tugas Saya, Approval Inbox, unggah bukti, notifikasi. Desktop-first untuk tabel dan laporan.
+5. **Bahasa Indonesia**, format tanggal `dd MMM yyyy`, mata uang `Rp1.234.567`, zona waktu WIB.
+
+---
+
+## 2. Tech stack
+
+| Kebutuhan | Pilihan | Catatan |
+| --- | --- | --- |
+| Framework | Next.js (App Router) + React + TypeScript strict | Versi stabil terbaru saat proyek dimulai |
+| Styling | Tailwind CSS | Token warna lewat CSS variable shadcn |
+| Komponen | shadcn/ui (Radix UI) | Disalin ke `components/ui`, bisa dikustom |
+| Ikon | lucide-react | Bawaan shadcn |
+| Data fetching | TanStack Query | Cache, refetch, optimistic update, invalidasi |
+| API client | Orval, di-generate dari OpenAPI backend: tipe + hook TanStack Query + skema Zod | Tipe selalu sinkron dengan BE (lihat §4.1) |
+| Skema & form | Zod (hasil generate Orval) + react-hook-form + `@hookform/resolvers` | Skema validasi sama dengan BE |
+| Tabel | TanStack Table + komponen DataTable shadcn | Sort, filter, paginasi server-side |
+| State URL | `nuqs` | Filter, tab, dan paginasi tersimpan di URL dan bisa dibagikan |
+| Otorisasi UI | `@casl/ability` + `@casl/react` | Aturan dari `GET /me`, sama dengan BE |
+| Tanggal | `date-fns` + locale `id` + `date-fns-tz` | Tampil WIB |
+| Grafik | shadcn Charts (Recharts) | Dashboard |
+| Toast | `sonner` | Bawaan shadcn |
+| Command palette | shadcn `Command` (cmdk) | Cari cepat klien, PO, Batch |
+| Upload | Komponen sendiri + presigned URL S3 | Progres, kompres gambar dari kamera |
+| PWA | Serwist (`@serwist/next`) | Manifest, service worker, web push |
+| Testing | Vitest + Testing Library, Playwright (e2e) | E2E = 12 skenario UAT |
+| Kualitas | ESLint, Prettier, TypeScript strict, Storybook (opsional) | |
+| Monitoring | Sentry (`@sentry/nextjs`) | Error + web vitals |
+
+---
+
+## 3. Arsitektur rendering & auth
+
+- **Login berbasis cookie httpOnly** yang di-set oleh NestJS. FE tidak pernah menyimpan token di `localStorage`.
+- API diakses lewat **satu domain** (reverse proxy `/api/*` → NestJS) supaya cookie tetap first-party dan CORS sederhana. Alternatifnya Next.js `rewrites`.
+- `middleware.ts` memeriksa keberadaan cookie sesi dan me-redirect ke `/login` bila tidak ada. Validasi sebenarnya tetap di BE.
+- **Server Components** untuk shell layout (sidebar, header). **Client Components + TanStack Query** untuk data interaktif, karena hampir semua layar adalah form dan tabel yang sering berubah.
+- `GET /me` diambil sekali di layout. Hasilnya (user, role, aturan ability) dimasukkan ke `AbilityProvider` dan `SessionProvider`.
+- Halaman yang tidak berizin menampilkan `403` dari `app/(app)/forbidden`. Menu sidebar disaring dengan ability.
+
+---
+
+## 4. Struktur folder
+
+Frontend adalah **proyek terpisah** dari backend, dalam folder sendiri (`frontend/`) atau repository sendiri. Tidak ada kode yang dibagi langsung. Kontraknya adalah **spesifikasi OpenAPI** yang diterbitkan backend.
+
+```
+project/
+├─ backend/                      # NestJS (lihat BE spec)
+└─ frontend/                     # proyek ini
+```
+
+Isi folder `frontend/`:
+
+```
+frontend/
+├─ src/
+│  ├─ app/                       # routing (lihat di bawah)
+│  ├─ components/
+│  ├─ features/
+│  └─ lib/
+│     └─ api/
+│        ├─ generated/           # HASIL GENERATE Orval — jangan diedit manual
+│        ├─ fetcher.ts           # mutator: credentials, If-Match, Idempotency-Key, error mapper
+│        └─ errors.ts
+├─ public/                       # ikon PWA
+├─ orval.config.ts
+├─ components.json               # konfigurasi shadcn/ui
+├─ tailwind.config.ts
+├─ next.config.ts
+├─ Dockerfile
+├─ .env.example
+└─ .github/workflows/ci.yml      # bila repository terpisah
+```
+
+### 4.1 Kontrak dengan backend (OpenAPI → Orval)
+
+- **Orval** membaca `openapi.json` dari backend dan menghasilkan tiga hal di `src/lib/api/generated/`: tipe TypeScript, hook TanStack Query (`useGetPurchaseOrder`, `usePostPurchaseOrdersIdTransitions`, …), dan **skema Zod** untuk validasi form.
+- Sumber spec diatur lewat env `OPENAPI_URL`:
+  - Lokal: `../backend/openapi/openapi.json` bila dua folder berdampingan, atau `http://localhost:3000/api/docs-json`.
+  - CI: artefak `openapi.json` dari pipeline backend, atau `https://staging…/api/docs-json`.
+- Script: `npm run api:generate`. Folder `generated/` di-commit agar build tidak bergantung pada backend yang sedang jalan, dan perubahan kontrak terlihat jelas saat review.
+- Semua request lewat `fetcher.ts` (custom mutator Orval) yang mengatur `credentials: 'include'`, header `If-Match` dan `Idempotency-Key`, serta memetakan error ke format §8.
+- **Label dan warna status** tidak datang dari backend. Nilai enum datang dari tipe hasil generate, sedangkan label bahasa Indonesia dan warnanya dipetakan di `src/lib/format/status.ts`. TypeScript memaksa setiap nilai enum punya label (`Record<PoStatus, StatusMeta>`), sehingga status baru dari backend langsung ketahuan saat build.
+- Kode alasan blokir (`reasons[].code`) ditampilkan dari `message` yang dikirim backend. Frontend hanya memetakan `ref` ke URL halaman terkait.
+
+### Struktur `src`
+
+```
+app/
+├─ (auth)/
+│  ├─ login/page.tsx
+│  └─ 2fa/page.tsx
+├─ (app)/
+│  ├─ layout.tsx                 # Sidebar, header, notifikasi, command palette
+│  ├─ page.tsx                   # redirect ke dashboard sesuai peran
+│  ├─ dashboard/
+│  │  ├─ direktur/page.tsx
+│  │  ├─ cs/page.tsx
+│  │  ├─ legal/page.tsx
+│  │  ├─ operasional/page.tsx
+│  │  └─ finance/page.tsx
+│  ├─ tugas-saya/page.tsx        # PIC Teknis + semua peran
+│  ├─ approval/page.tsx          # Approval Inbox
+│  ├─ klien/ [id]/ …             # list, detail (tab), form
+│  ├─ produk/ [id]/ …
+│  ├─ proyek/ [id]/ …
+│  ├─ perjanjian/ [id]/ …
+│  ├─ bpom/ [id]/ …
+│  ├─ po/ [id]/ …
+│  ├─ produksi/ [id]/ …          # production records + kesiapan
+│  ├─ batch/ [id]/ …             # batch + QC + retained sample
+│  ├─ inventory/
+│  │  ├─ bahan-baku/ …
+│  │  ├─ kemasan/ …
+│  │  ├─ lot/ …
+│  │  ├─ transaksi/ …
+│  │  ├─ opname/ …
+│  │  └─ permintaan-pembelian/ …
+│  ├─ keuangan/
+│  │  ├─ permintaan-invoice/ …
+│  │  ├─ invoice/ [id]/ …
+│  │  ├─ pembayaran/ …
+│  │  ├─ deposit/ [id]/ …
+│  │  └─ rekonsiliasi/ [id]/ …
+│  ├─ penyerahan/ [id]/ …
+│  ├─ komplain/ [id]/ …
+│  ├─ dokumen/page.tsx           # Document Center
+│  ├─ deadline/page.tsx          # kalender + daftar deadline
+│  ├─ komunikasi/page.tsx
+│  ├─ laporan/[code]/page.tsx
+│  └─ pengaturan/
+│     ├─ pengguna/ …
+│     ├─ peran-izin/ …
+│     ├─ approval/ …
+│     ├─ sla/ …
+│     ├─ hari-libur/ …
+│     ├─ checklist/ …
+│     ├─ template/ …
+│     └─ sistem/ …
+├─ manifest.ts
+└─ sw.ts                         # service worker (Serwist)
+components/
+├─ ui/                           # komponen shadcn (button, dialog, table, …)
+├─ app/                          # komponen bisnis bersama (lihat §6)
+└─ layout/                       # sidebar, header, mobile bottom nav
+features/
+├─ clients/  (hooks.ts = pembungkus hook hasil generate, columns.tsx, form.tsx, schemas.ts)
+├─ purchase-orders/
+├─ …                             # satu folder per domain, sejajar modul BE
+lib/
+├─ api/                          # generated/ (Orval), fetcher.ts, errors.ts
+├─ auth/                         # session, ability provider
+├─ format/                       # rupiah, tanggal, qty, status label
+├─ query-keys.ts
+└─ utils.ts                      # cn(), dll.
+```
+
+Aturan: `app/` hanya berisi routing dan komposisi. Logika data ada di `features/<domain>`. Komponen yang dipakai lebih dari satu domain dipindah ke `components/app`.
+
+---
+
+## 5. Navigasi & layout
+
+### 5.1 Desktop
+
+- **Sidebar** (shadcn `Sidebar`), dikelompokkan sesuai domain:
+  - Utama: Dashboard, Tugas Saya, Approval
+  - Komersial: Klien, Produk, Proyek, PO, Komunikasi, Komplain
+  - Legal: Perjanjian, BPOM, Deadline
+  - Operasional: Produksi, Batch & QC, Inventory, Penyerahan
+  - Keuangan: Permintaan Invoice, Invoice, Pembayaran, Deposit, Rekonsiliasi
+  - Lainnya: Dokumen, Laporan, Pengaturan
+
+  Menu disaring dengan ability.
+- **Header**: breadcrumb, command palette (`Ctrl/⌘ K`), lonceng notifikasi (badge jumlah belum dibaca), menu user.
+- **Halaman detail** memakai pola: header record (kode, nama, `StatusBadge`, `DeadlineChip`, tombol aksi dari `available-transitions`) → `Tabs` (Ringkasan, Item/Detail, Dokumen, Tugas, Komunikasi, Riwayat).
+
+### 5.2 Mobile (< 768 px)
+
+- Sidebar menjadi `Sheet`. **Bottom navigation** 4 item: Dashboard, Tugas Saya, Approval, Notifikasi.
+- Tabel berubah menjadi **daftar kartu** (komponen `ResponsiveList`). Kolom prioritas ditentukan per tabel.
+- Form panjang memakai `Drawer` (vaul) dari bawah. Tombol aksi utama sticky di bawah layar.
+- Unggah bukti memakai `accept="image/*,application/pdf"` dan `capture="environment"` untuk langsung membuka kamera. Gambar dikompres di klien sebelum upload.
+
+---
+
+## 6. Komponen bisnis bersama (`components/app`)
+
+| Komponen | Fungsi | Dipakai di |
+| --- | --- | --- |
+| `DataTable` | TanStack Table + shadcn Table, server-side sort/filter/paginasi, state di URL (`nuqs`), pilih kolom, ekspor | Semua daftar |
+| `ResponsiveList` | Versi kartu dari DataTable untuk mobile | Semua daftar di mobile |
+| `StatusBadge` | Label + warna per status dari `lib/format/status.ts` (enum dari tipe hasil generate) | Semua record berstatus |
+| `DeadlineChip` | Sisa hari / terlambat N hari, warna per tingkat (H-14 netral, H-3 kuning, terlambat merah), tooltip pasal sumber | Header record, daftar tugas |
+| `TransitionActions` | Render tombol dari `GET /:id/available-transitions`. Tombol nonaktif menampilkan popover alasan blokir. Konfirmasi via `AlertDialog`. Catatan wajib bila diminta | Semua halaman detail |
+| `BlockedReasons` | Daftar alasan dari error `422` (`reasons[]`), tiap alasan bisa diklik ke record terkait | Dialog transisi, toast |
+| `ReadinessChecklist` | Checklist kesiapan produksi. Item otomatis (terkunci, dengan sumber) vs manual (bisa dicentang + bukti) | Produksi |
+| `MaterialCheckTable` | Kebutuhan vs stok per bahan/kemasan dengan status | Produksi, PO item |
+| `EvidenceUploader` | Unggah ke presigned URL, progres, pilih jenis dokumen, tautkan ke record | Tugas, QC, penyerahan, pembayaran |
+| `DocumentList` | Daftar dokumen tertaut + versi + unduh (lewat endpoint BE) | Tab Dokumen |
+| `ActivityTimeline` | Riwayat dari `activity_logs`, diff sebelum/sesudah dalam `Collapsible` | Tab Riwayat |
+| `TaskList` / `TaskCard` | Tugas dengan PIC, deadline, status, tombol "Selesai" (validasi bukti dari BE) | Tugas Saya, tab Tugas |
+| `DelayReasonDialog` | Pilih kategori penyebab keterlambatan. Wajib catatan bila "Lainnya" | Saat tugas tertunda/terlambat |
+| `ApprovalPanel` | Ringkasan permintaan, nilai, dokumen, langkah & keputusan sebelumnya, tombol Setujui/Tolak/Revisi | Approval Inbox, detail entitas |
+| `CommitmentProgress` | Progres PO Induk: komitmen, terealisasi per tahap, sisa | PO Induk |
+| `MoneyField` / `QtyField` | Input angka berformat Indonesia, simpan sebagai string desimal | Form PO, invoice, rekonsiliasi |
+| `EntityPicker` | Combobox async (shadcn `Command` + `Popover`) untuk klien, produk, PO, Batch, user | Form |
+| `DatePickerID` | Calendar shadcn, locale `id`, menandai hari libur dari `/config/holidays` | Form tanggal peristiwa |
+| `CommunicationComposer` | Pilih kanal (WA/email/manual) + template + lampiran dari Document Center | Klien, proyek, invoice |
+| `EmptyState`, `ErrorState`, `PageSkeleton` | Status kosong, galat, dan pemuatan yang konsisten | Semua halaman |
+
+Komponen shadcn yang perlu di-install sejak awal: `button`, `input`, `textarea`, `select`, `checkbox`, `radio-group`, `switch`, `form`, `label`, `dialog`, `alert-dialog`, `sheet`, `drawer`, `popover`, `tooltip`, `dropdown-menu`, `command`, `calendar`, `tabs`, `table`, `badge`, `card`, `separator`, `skeleton`, `progress`, `avatar`, `breadcrumb`, `sidebar`, `pagination`, `scroll-area`, `collapsible`, `accordion`, `chart`, `sonner`, `alert`, `hover-card`.
+
+---
+
+## 7. Layar per peran
+
+### 7.1 Dashboard
+
+| Dashboard | Isi (BRD §25–28) | Komponen utama |
+| --- | --- | --- |
+| Direktur | Kartu angka: klien aktif, produk aktif, proyek berjalan, PO aktif, produksi berjalan, pekerjaan terlambat, BPOM mendekati tenggat, invoice belum lunas, total Deposit dikuasai, komplain. **Critical Attention** di posisi teratas. Daftar keputusan Direktur. Grafik keterlambatan per pihak (klien/perusahaan/eksternal) | `Card`, `Chart`, `DataTable` ringkas |
+| CS | Follow-up hari ini (prioritas), klien baru, menunggu dokumen/sampel/PO, BPOM berjalan, jadwal produksi untuk diinformasikan, invoice perlu ditindaklanjuti, jadwal kirim/ambil, komplain terbuka | Daftar berbasis tugas |
+| Legal | Perjanjian akan berakhir / belum TTD, PO perlu pemeriksaan, deadline kontraktual (kalender + daftar), produk mendekati 6 bulan BPOM, teguran berjalan, pengakhiran, status Deposit & kemasan pasca-pengakhiran | Kalender deadline, daftar |
+| Mgr Operasional | Siap / belum siap produksi (dengan alasan), jadwal hari ini, produksi berjalan/terlambat, kebutuhan bahan & kemasan, Batch menunggu/gagal QC, siap diserahkan, stok & kemasan khusus | Papan kesiapan, daftar |
+| Finance | Antrean permintaan invoice, pembayaran menunggu verifikasi, invoice jatuh tempo/terlambat, Deposit siap dikembalikan | Antrean |
+| Tugas Saya (semua, utama PIC Teknis) | Tugas dikelompokkan: Terlambat, Hari ini, Minggu ini, Nanti. Filter status | `TaskCard` |
+
+Setiap kartu angka bisa diklik dan membuka daftar dengan filter yang sama, sehingga angka dashboard = hasil filter di modul (kriteria FR-DB-01).
+
+### 7.2 Alur layar kunci
+
+| Alur | Layar & interaksi |
+| --- | --- |
+| Lead baru (CS) | Wizard 4 langkah di `Dialog`/halaman: Klien + kontak → Produk (bisa banyak) → Proyek + 3 PIC → Dokumen awal. Selesai → halaman proyek dengan daftar tugas lanjutan |
+| Iterasi sampel | Tab "Sampel" di produk: timeline iterasi. Tombol "Catat tanggapan klien" → Disetujui (wajib unggah BA) / Revisi (catatan → iterasi baru) |
+| BPOM | Detail BPOM: field tanggal pengajuan, **tanggal pemberitahuan** dan **tanggal terbit** dipisah dan diberi label jelas. Transisi "Diterbitkan" menolak bila nomor/tanggal pemberitahuan kosong. Setelah terbit, `DeadlineChip` produksi pertama muncul |
+| Buat PO | Pilih jenis → (Parsial: pilih PO Induk + tahap, sisa komitmen terlihat) → tabel item editable (produk, qty, harga, subtotal otomatis, jadwal) → ringkasan nilai → simpan draft / ajukan |
+| PO Induk | Tab "Tahap": rencana tahap, tombol "Buat PO Parsial" per tahap, `CommitmentProgress`, Deposit dan statusnya terpisah dari pembayaran tahap |
+| Approval | Inbox (tabs: Menunggu saya, Saya ajukan, Riwayat) → `ApprovalPanel`. Di mobile: kartu + aksi sticky |
+| Kesiapan produksi | `ReadinessChecklist` + `MaterialCheckTable` → tombol "Siap Produksi" (nonaktif + alasan bila kurang) → setelah siap, `DeadlineChip` 30 HK |
+| Batch & QC | Form Batch (qty rencana/aktual). Bila selisih di luar toleransi, sistem menampilkan banner rekonsiliasi atau persetujuan klien → tab QC: form + unggah hasil, riwayat percobaan, retained sample |
+| Invoice | CS: "Minta invoice" dari PO → Finance: antrean → periksa → terbitkan (nomor, jatuh tempo, PDF) → CS: kirim via `CommunicationComposer` |
+| Pembayaran | CS/Finance unggah bukti → Finance: "Verifikasi" (cocok/sebagian/tolak). Status invoice berubah otomatis |
+| Penyerahan | Pilih item + Batch + qty → checklist syarat (QC, pelunasan, qty aktual, dokumen) → unggah BA → tanggal terima → `DeadlineChip` klaim 7 hari |
+| Pembatalan / pengakhiran | Banner merah di PO Induk/proyek. Langkah berurutan terlihat (Legal periksa → Ops inventarisasi → keputusan Direktur), setiap langkah dengan PIC dan status |
+
+---
+
+## 8. Data fetching & state
+
+- Query key memakai yang dihasilkan Orval (`getGetPurchaseOrderQueryKey(id)`, dan seterusnya). `lib/query-keys.ts` hanya berisi helper invalidasi per domain, misalnya `invalidatePo(id)` untuk detail, daftar, transitions, dan dashboard terkait.
+- Setelah transisi atau mutasi, invalidasi detail entitas, daftar, `transitions`, dashboard terkait, dan `notifications`.
+- `staleTime` pendek (30–60 detik) untuk dashboard. Daftar dan detail di-refetch saat fokus jendela.
+- Optimistic update hanya untuk aksi ringan (tandai notifikasi dibaca, centang checklist manual). Aksi keuangan dan transisi status **menunggu respon server**.
+- Header `If-Match` dikirim dari kolom `version`. Respon `409` menampilkan dialog "Data telah diubah pengguna lain" dengan tombol muat ulang.
+- Aksi keuangan mengirim `Idempotency-Key` (UUID per submit) untuk mencegah klik ganda.
+
+### Peta error API → UI
+
+| HTTP | UI |
+| --- | --- |
+| 400 | Error per field di form (dari Zod / respon BE) |
+| 401 | Redirect ke `/login?next=…` |
+| 403 | Toast "Anda tidak memiliki akses" atau halaman 403 |
+| 404 | Halaman not found |
+| 409 | Dialog konflik versi |
+| 422 | `BlockedReasons` dalam dialog atau alert di atas form |
+| 5xx / jaringan | Toast + tombol coba lagi. Sentry menangkap detail |
+
+---
+
+## 9. Form
+
+- Skema Zod hasil generate Orval dipakai di form (`zodResolver`). Skema itu berasal dari DTO backend, sehingga aturan validasinya sama. Bila perlu aturan tambahan khusus UI, perluas dengan `.extend()` / `.refine()` di `features/<domain>/schemas.ts`, jangan ubah file generate.
+- Pesan error dalam bahasa Indonesia (custom error map Zod).
+- Field tanggal peristiwa diberi helper text, contoh: "Isi sesuai tanggal di surat pemberitahuan BPOM, bukan tanggal hari ini."
+- Uang dan qty diketik dengan format lokal (`1.250.000,50`), lalu dikirim sebagai string desimal (`"1250000.50"`).
+- Form panjang (PO, perjanjian) disimpan otomatis sebagai draft ke backend, tidak ke `localStorage`.
+- Peringatan saat meninggalkan halaman dengan perubahan belum disimpan.
+
+---
+
+## 10. Notifikasi & realtime
+
+- Lonceng di header: `Popover` daftar notifikasi, tandai dibaca, klik membuka record.
+- Pembaruan: polling `GET /notifications?unread=1` tiap 30–60 detik, atau SSE `/notifications/stream` bila BE mengaktifkannya.
+- **Web push (PWA):** minta izin setelah login pertama lewat dialog penjelasan (bukan pop-up browser mentah). Langganan dikirim ke `POST /push-subscriptions`.
+- iPhone: tampilkan panduan "Tambahkan ke Layar Utama" karena push di iOS hanya aktif untuk PWA yang ter-install.
+
+---
+
+## 11. PWA
+
+- `app/manifest.ts`: nama, ikon (192/512, maskable), `display: standalone`, `theme_color` sesuai brand, `start_url: /tugas-saya`.
+- Service worker (Serwist):
+  - Precache shell aplikasi dan aset statis.
+  - API **tidak** di-cache untuk data keuangan dan status (network-only). Halaman offline sederhana: "Tidak ada koneksi".
+  - Handler `push` dan `notificationclick` untuk membuka URL record.
+- Tidak ada mode offline penuh di tahap ini (sesuai PRD).
+
+---
+
+## 12. Tema & desain
+
+- shadcn dengan CSS variables. Tentukan `--primary` sesuai warna brand perusahaan. Mode terang wajib, mode gelap opsional.
+- Peta warna status konsisten di seluruh aplikasi:
+
+| Arti | Token | Contoh status |
+| --- | --- | --- |
+| Netral / belum mulai | `muted` | Draft, Belum Dimulai |
+| Berjalan | `primary` / biru | Dalam Proses, Dalam Produksi, Dalam Pengajuan |
+| Menunggu pihak lain | kuning/amber | Menunggu Klien, Menunggu Approval, Menunggu QC |
+| Berhasil | hijau | Selesai, Lulus QC, Lunas, Disetujui, Diterbitkan |
+| Bermasalah | merah/`destructive` | Terlambat, Tidak Lulus QC, Ditolak |
+| Dihentikan | abu-abu gelap | Dibatalkan, Tidak Dilanjutkan, Diakhiri |
+
+- Warna tidak boleh menjadi satu-satunya penanda. `StatusBadge` selalu menampilkan teks, dan `DeadlineChip` selalu menampilkan angka hari.
+- Font: Inter atau Geist. Ukuran teks tubuh minimum 14 px (16 px di input mobile, supaya iOS tidak zoom otomatis).
+- Aksesibilitas: komponen Radix sudah menangani fokus dan ARIA. Kontras warna minimal WCAG AA.
+
+---
+
+## 13. Format & lokal
+
+`lib/format`:
+
+```ts
+formatRupiah("1250000.5")      // "Rp1.250.000,50"
+formatQty("5000", "pcs")       // "5.000 pcs"
+formatDate("2026-01-10")       // "10 Jan 2026"
+formatDateTime(iso)            // "10 Jan 2026, 14.30 WIB"
+formatRelativeDeadline(due)    // "H-3", "Hari ini", "Terlambat 2 hari"
+statusLabel("menunggu_ttd_klien") // "Menunggu TTD Klien"
+```
+
+Semua tampilan waktu dikonversi ke `Asia/Jakarta`, terlepas dari zona waktu perangkat.
+
+---
+
+## 14. Testing
+
+| Level | Cakupan | Alat |
+| --- | --- | --- |
+| Unit | `lib/format`, mapper error, helper ability | Vitest |
+| Komponen | `TransitionActions`, `ReadinessChecklist`, `MoneyField`, `DataTable` | Vitest + Testing Library + MSW |
+| E2E | 12 skenario UAT PRD, termasuk uji negatif (tombol nonaktif + alasan, akses URL terlarang → 403) | Playwright terhadap staging dengan seed data |
+| Visual | Halaman kunci di lebar 375 px dan 1440 px | Playwright screenshot |
+| Aksesibilitas | Halaman utama | `@axe-core/playwright` |
+
+---
+
+## 15. Environment & deployment
+
+```
+NEXT_PUBLIC_APP_NAME=
+NEXT_PUBLIC_API_BASE=/api/v1
+API_INTERNAL_URL=http://api:3000      # untuk server components / rewrites
+OPENAPI_URL=../backend/openapi/openapi.json   # sumber spec untuk Orval (build time)
+NEXT_PUBLIC_VAPID_PUBLIC_KEY=
+NEXT_PUBLIC_SENTRY_DSN=
+```
+
+- Build `output: 'standalone'` → Docker image dari folder `frontend/`, di-deploy terpisah dari backend. Disajikan di belakang reverse proxy yang sama dengan API (`/` → web, `/api` → NestJS) supaya cookie tetap satu domain.
+- CI frontend (dipicu oleh perubahan di `frontend/`): ambil `openapi.json` terbaru dari backend → `api:generate` → cek `git diff` di `generated/` (gagal bila ada perubahan yang belum di-commit) → lint → typecheck → unit → build → Playwright e2e di staging.
+- Saat backend merilis perubahan kontrak, developer frontend menjalankan `api:generate`. Error TypeScript langsung menunjukkan bagian yang harus disesuaikan.
+
+---
+
+## 16. Urutan pengerjaan per fase (selaras PRD)
+
+| Fase | Fokus frontend |
+| --- | --- |
+| Gerbang 0 | Setup Next.js + shadcn + Tailwind, layout & sidebar, auth, AbilityProvider, Orval + `fetcher.ts` dari spec awal backend, komponen dasar (`DataTable`, `StatusBadge`, `TransitionActions`, `EvidenceUploader`, `ActivityTimeline`), wireframe dari user flow |
+| F1 | Klien, produk (sampel, kemasan), proyek, perjanjian, Document Center, Tugas Saya, pengaturan pengguna & peran, dashboard sederhana per peran |
+| F2 | PO (3 jenis, item, tahap, komitmen), Approval Inbox + konfigurasi matriks, permintaan invoice, invoice, pembayaran, Deposit, rekonsiliasi, log komunikasi manual |
+| F3 | BPOM, halaman Deadline (kalender + daftar), `DeadlineChip`, notifikasi + web push + PWA, `DelayReasonDialog`, pengaturan SLA / libur / template, `CommunicationComposer` (WA/email) |
+| F4 | Produksi + `ReadinessChecklist` + `MaterialCheckTable`, Batch, QC, retained sample, inventory (master, lot, transaksi, opname, PR), penyerahan, komplain |
+| F5 | Dashboard lengkap 5 peran + Critical Attention + grafik, laporan + ekspor, timeline komunikasi masuk |
+
+---
+
+## 17. Definition of Done per layar
+
+- [ ] Data dari API asli (bukan mock) dengan tipe hasil generate
+- [ ] Tombol aksi dari `available-transitions`, alasan blokir terlihat
+- [ ] Menu dan aksi tersaring ability. Akses URL langsung ke data terlarang menampilkan 403
+- [ ] State loading, kosong, dan error tertangani
+- [ ] Nyaman di lebar 375 px (untuk layar lapangan) dan 1440 px
+- [ ] Format rupiah, tanggal, dan qty sesuai lokal Indonesia
+- [ ] Tab Dokumen dan Riwayat tersedia di halaman detail
+- [ ] Test e2e skenario terkait lulus
+
+---
+
+## 18. Langkah implementasi & status
+
+Perbarui checklist ini setiap kali satu langkah selesai.
+
+- [x] **L1 — Kerangka Next.js.** Proyek dibuat di `frontend/` (TypeScript, App Router, Tailwind).
+  - [ ] shadcn/ui di-init + komponen §6 terpasang.
+  - [ ] Paket §2 terpasang.
+- [ ] **L2 — Kontrak API.**
+  - [ ] `orval.config.ts` membaca spec backend.
+  - [ ] `src/lib/api/fetcher.ts` (credentials, If-Match, Idempotency-Key, error mapper §8).
+  - [ ] `npm run api:generate` menghasilkan `src/lib/api/generated/`.
+  - [ ] `rewrites` `/api/*` → backend.
+- [ ] **L3 — Shell aplikasi.**
+  - [ ] Login + `middleware.ts`.
+  - [ ] Provider TanStack Query, Session, Ability (dari `/me`).
+  - [ ] Layout sidebar (menu disaring ability), header, Toaster.
+  - [ ] Mobile bottom nav.
+  - [ ] `lib/format` (rupiah, tanggal, status).
+- [ ] **L4 — Komponen dasar** §6: `DataTable`, `ResponsiveList`, `StatusBadge`, `TransitionActions` + `BlockedReasons`, `EvidenceUploader`, `DocumentList`, `ActivityTimeline`, `EmptyState` / `ErrorState` / `PageSkeleton`.
+- [ ] **L5 — CI & staging** (§15).
+- [ ] **L6 — Alur end-to-end pertama.** Layar Klien (daftar, detail, form), Produk, Proyek, tab Dokumen, Tugas Saya dengan unggah bukti, tab Riwayat. Lengkap dengan test Playwright.
+- [ ] **L7 — Sisa Fase 1** (§16), lalu Skenario Uji 1.

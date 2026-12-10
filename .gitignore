@@ -1,0 +1,12 @@
+node_modules
+dist
+.next
+.env
+.env.*
+!.env.example
+/backend/generated/
+coverage
+.DS_Store
+.agents
+.claude
+.windsurf

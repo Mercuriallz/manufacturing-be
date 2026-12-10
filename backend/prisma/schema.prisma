@@ -1,0 +1,1839 @@
+// Generated from docs/Desain-Sistem-UserFlow-ERD-LRS.md (ERD 1–5) + tabel konfigurasi (BE spec §4, §5).
+// Status/enum disimpan sebagai String; CHECK constraint ada di migrasi SQL mentah (spec §4.2).
+// created_by / updated_by sengaja tanpa FK (diisi lewat Prisma extension dari user sesi).
+
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Client {
+  id                 BigInt  @id @default(autoincrement())
+  clientCode         String  @unique @map("client_code")
+  legalName          String  @map("legal_name")
+  entityType         String  @map("entity_type")
+  brandName          String? @map("brand_name")
+  nib                String?
+  address            String? @db.Text
+  phone              String?
+  email              String?
+  relationshipStatus String  @default("lead") @map("relationship_status")
+
+  clientContactsByClient    ClientContact[]    @relation("client_contacts_client_id")
+  productsByClient          Product[]          @relation("products_client_id")
+  projectsByClient          Project[]          @relation("projects_client_id")
+  purchaseOrdersByClient    PurchaseOrder[]    @relation("purchase_orders_client_id")
+  complaintsByClient        Complaint[]        @relation("complaints_client_id")
+  packagingItemsByClient    PackagingItem[]    @relation("packaging_items_client_id")
+  invoicesByClient          Invoice[]          @relation("invoices_client_id")
+  communicationLogsByClient CommunicationLog[] @relation("communication_logs_client_id")
+
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  createdBy BigInt?   @map("created_by")
+  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  updatedBy BigInt?   @map("updated_by")
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz
+
+  @@map("clients")
+}
+
+model ClientContact {
+  id        BigInt  @id @default(autoincrement())
+  clientId  BigInt  @map("client_id")
+  name      String
+  position  String?
+  phoneWa   String? @map("phone_wa")
+  email     String?
+  isPrimary Boolean @default(false) @map("is_primary")
+
+  client Client @relation("client_contacts_client_id", fields: [clientId], references: [id])
+
+  communicationLogsByContact CommunicationLog[] @relation("communication_logs_contact_id")
+
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  createdBy BigInt?   @map("created_by")
+  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  updatedBy BigInt?   @map("updated_by")
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz
+
+  @@index([clientId])
+  @@map("client_contacts")
+}
+
+model Product {
+  id              BigInt    @id @default(autoincrement())
+  productCode     String    @unique @map("product_code")
+  clientId        BigInt    @map("client_id")
+  name            String
+  category        String?
+  specification   String?   @db.Text
+  formulaRef      String?   @map("formula_ref")
+  sampleStatus    String    @default("belum") @map("sample_status")
+  activeBpomId    BigInt?   @map("active_bpom_id")
+  shelfLifeMonths Int?      @map("shelf_life_months")
+  usagePeriodEnd  DateTime? @map("usage_period_end") @db.Date
+
+  client     Client            @relation("products_client_id", fields: [clientId], references: [id])
+  activeBpom BpomNotification? @relation("products_active_bpom_id", fields: [activeBpomId], references: [id])
+
+  sampleIterationsByProduct   SampleIteration[]   @relation("sample_iterations_product_id")
+  packagingDesignsByProduct   PackagingDesign[]   @relation("packaging_designs_product_id")
+  bpomNotificationsByProduct  BpomNotification[]  @relation("bpom_notifications_product_id")
+  projectProductsByProduct    ProjectProduct[]    @relation("project_products_product_id")
+  productBomsByProduct        ProductBom[]        @relation("product_boms_product_id")
+  purchaseOrderItemsByProduct PurchaseOrderItem[] @relation("purchase_order_items_product_id")
+  productionBatchesByProduct  ProductionBatche[]  @relation("production_batches_product_id")
+  packagingItemsByProduct     PackagingItem[]     @relation("packaging_items_product_id")
+
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  createdBy BigInt?   @map("created_by")
+  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  updatedBy BigInt?   @map("updated_by")
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz
+
+  @@index([clientId])
+  @@index([activeBpomId])
+  @@map("products")
+}
+
+model SampleIteration {
+  id                 BigInt    @id @default(autoincrement())
+  productId          BigInt    @map("product_id")
+  iterationNo        Int       @map("iteration_no")
+  sentDate           DateTime? @map("sent_date") @db.Date
+  clientResponseDate DateTime? @map("client_response_date") @db.Date
+  result             String?   @default("menunggu")
+  revisionNotes      String?   @map("revision_notes") @db.Text
+  approvalDocId      BigInt?   @map("approval_doc_id")
+
+  product     Product   @relation("sample_iterations_product_id", fields: [productId], references: [id])
+  approvalDoc Document? @relation("sample_iterations_approval_doc_id", fields: [approvalDocId], references: [id])
+
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  createdBy BigInt?   @map("created_by")
+  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  updatedBy BigInt?   @map("updated_by")
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz
+
+  @@index([productId])
+  @@index([approvalDocId])
+  @@map("sample_iterations")
+}
+
+model PackagingDesign {
+  id            BigInt  @id @default(autoincrement())
+  productId     BigInt  @map("product_id")
+  versionNo     Int     @map("version_no")
+  isCustom      Boolean @default(false) @map("is_custom")
+  status        String  @default("draft")
+  costApproved  Boolean @default(false) @map("cost_approved")
+  approvalDocId BigInt? @map("approval_doc_id")
+  designPoId    BigInt? @map("design_po_id")
+
+  product     Product        @relation("packaging_designs_product_id", fields: [productId], references: [id])
+  approvalDoc Document?      @relation("packaging_designs_approval_doc_id", fields: [approvalDocId], references: [id])
+  designPo    PurchaseOrder? @relation("packaging_designs_design_po_id", fields: [designPoId], references: [id])
+
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  createdBy BigInt?   @map("created_by")
+  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  updatedBy BigInt?   @map("updated_by")
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz
+
+  @@index([productId])
+  @@index([approvalDocId])
+  @@index([designPoId])
+  @@map("packaging_designs")
+}
+
+model BpomNotification {
+  id             BigInt    @id @default(autoincrement())
+  productId      BigInt    @map("product_id")
+  picUserId      BigInt?   @map("pic_user_id")
+  bpomPoId       BigInt?   @map("bpom_po_id")
+  notificationNo String?   @map("notification_no")
+  submittedDate  DateTime? @map("submitted_date") @db.Date
+  noticeDate     DateTime? @map("notice_date") @db.Date
+  issuedDate     DateTime? @map("issued_date") @db.Date
+  expiryDate     DateTime? @map("expiry_date") @db.Date
+  status         String    @default("persiapan")
+
+  product Product        @relation("bpom_notifications_product_id", fields: [productId], references: [id])
+  picUser User?          @relation("bpom_notifications_pic_user_id", fields: [picUserId], references: [id])
+  bpomPo  PurchaseOrder? @relation("bpom_notifications_bpom_po_id", fields: [bpomPoId], references: [id])
+
+  productsByActiveBpom Product[] @relation("products_active_bpom_id")
+
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  createdBy BigInt?   @map("created_by")
+  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  updatedBy BigInt?   @map("updated_by")
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz
+
+  @@index([productId])
+  @@index([picUserId])
+  @@index([bpomPoId])
+  @@map("bpom_notifications")
+}
+
+model Project {
+  id           BigInt    @id @default(autoincrement())
+  projectCode  String    @unique @map("project_code")
+  clientId     BigInt    @map("client_id")
+  name         String
+  startDate    DateTime? @map("start_date") @db.Date
+  picCsId      BigInt?   @map("pic_cs_id")
+  picLegalId   BigInt?   @map("pic_legal_id")
+  picOpsId     BigInt?   @map("pic_ops_id")
+  intakeStatus String    @default("lead_baru") @map("intake_status")
+  status       String    @default("aktif")
+  notes        String?   @db.Text
+
+  client   Client @relation("projects_client_id", fields: [clientId], references: [id])
+  picCs    User?  @relation("projects_pic_cs_id", fields: [picCsId], references: [id])
+  picLegal User?  @relation("projects_pic_legal_id", fields: [picLegalId], references: [id])
+  picOps   User?  @relation("projects_pic_ops_id", fields: [picOpsId], references: [id])
+
+  projectProductsByProject ProjectProduct[] @relation("project_products_project_id")
+  agreementsByProject      Agreement[]      @relation("agreements_project_id")
+  purchaseOrdersByProject  PurchaseOrder[]  @relation("purchase_orders_project_id")
+
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  createdBy BigInt?   @map("created_by")
+  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  updatedBy BigInt?   @map("updated_by")
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz
+
+  @@index([clientId])
+  @@index([picCsId])
+  @@index([picLegalId])
+  @@index([picOpsId])
+  @@map("projects")
+}
+
+model ProjectProduct {
+  projectId BigInt @map("project_id")
+  productId BigInt @map("product_id")
+
+  project Project @relation("project_products_project_id", fields: [projectId], references: [id])
+  product Product @relation("project_products_product_id", fields: [productId], references: [id])
+
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  createdBy BigInt?   @map("created_by")
+  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  updatedBy BigInt?   @map("updated_by")
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz
+
+  @@id([projectId, productId])
+  @@index([projectId])
+  @@index([productId])
+  @@map("project_products")
+}
+
+model Agreement {
+  id                       BigInt    @id @default(autoincrement())
+  projectId                BigInt    @map("project_id")
+  agreementNo              String    @unique @map("agreement_no")
+  signedDate               DateTime? @map("signed_date") @db.Date
+  startDate                DateTime? @map("start_date") @db.Date
+  endDate                  DateTime? @map("end_date") @db.Date
+  signStatus               String    @default("draft") @map("sign_status")
+  terminationNoticeDate    DateTime? @map("termination_notice_date") @db.Date
+  terminationEffectiveDate DateTime? @map("termination_effective_date") @db.Date
+  specialTerms             String?   @map("special_terms") @db.Text
+
+  project Project @relation("agreements_project_id", fields: [projectId], references: [id])
+
+  agreementClausesByAgreement    AgreementClause[]    @relation("agreement_clauses_agreement_id")
+  agreementAmendmentsByAgreement AgreementAmendment[] @relation("agreement_amendments_agreement_id")
+  purchaseOrdersByAgreement      PurchaseOrder[]      @relation("purchase_orders_agreement_id")
+
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  createdBy BigInt?   @map("created_by")
+  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  updatedBy BigInt?   @map("updated_by")
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz
+
+  @@index([projectId])
+  @@map("agreements")
+}
+
+model AgreementClause {
+  id             BigInt  @id @default(autoincrement())
+  agreementId    BigInt  @map("agreement_id")
+  articleRef     String? @map("article_ref")
+  obligationType String? @map("obligation_type")
+  deadlineRuleId BigInt? @map("deadline_rule_id")
+  daysOverride   Int?    @map("days_override")
+  unitOverride   String  @map("unit_override")
+  clauseText     String? @map("clause_text") @db.Text
+
+  agreement    Agreement     @relation("agreement_clauses_agreement_id", fields: [agreementId], references: [id])
+  deadlineRule DeadlineRule? @relation("agreement_clauses_deadline_rule_id", fields: [deadlineRuleId], references: [id])
+
+  deadlinesByClause Deadline[] @relation("deadlines_clause_id")
+
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  createdBy BigInt?   @map("created_by")
+  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  updatedBy BigInt?   @map("updated_by")
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz
+
+  @@index([agreementId])
+  @@index([deadlineRuleId])
+  @@map("agreement_clauses")
+}
+
+model AgreementAmendment {
+  id            BigInt    @id @default(autoincrement())
+  agreementId   BigInt    @map("agreement_id")
+  amendmentNo   String    @map("amendment_no")
+  effectiveDate DateTime? @map("effective_date") @db.Date
+  summary       String?   @db.Text
+
+  agreement Agreement @relation("agreement_amendments_agreement_id", fields: [agreementId], references: [id])
+
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  createdBy BigInt?   @map("created_by")
+  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  updatedBy BigInt?   @map("updated_by")
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz
+
+  @@index([agreementId])
+  @@map("agreement_amendments")
+}
+
+model ProductBom {
+  id         BigInt  @id @default(autoincrement())
+  productId  BigInt  @map("product_id")
+  itemType   String  @map("item_type")
+  itemId     BigInt  @map("item_id")
+  qtyPerUnit Decimal @map("qty_per_unit") @db.Decimal(18, 3)
+  uom        String
+
+  product Product @relation("product_boms_product_id", fields: [productId], references: [id])
+
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  createdBy BigInt?   @map("created_by")
+  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  updatedBy BigInt?   @map("updated_by")
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz
+
+  @@index([productId])
+  @@map("product_boms")
+}
+
+model PurchaseOrder {
+  id                BigInt    @id @default(autoincrement())
+  poNo              String    @unique @map("po_no")
+  poType            String    @default("sekaligus") @map("po_type")
+  parentPoId        BigInt?   @map("parent_po_id")
+  clientId          BigInt    @map("client_id")
+  projectId         BigInt?   @map("project_id")
+  agreementId       BigInt?   @map("agreement_id")
+  stageNo           Int?      @map("stage_no")
+  totalValue        Decimal   @map("total_value") @db.Decimal(18, 2)
+  depositPct        Decimal?  @map("deposit_pct") @db.Decimal(5, 2)
+  dpPct             Decimal?  @map("dp_pct") @db.Decimal(5, 2)
+  paymentTerms      String?   @map("payment_terms") @db.Text
+  clientSignedDate  DateTime? @map("client_signed_date") @db.Date
+  approvedDate      DateTime? @map("approved_date") @db.Date
+  approvalRequestId BigInt?   @map("approval_request_id")
+  status            String    @default("draft")
+
+  parentPo        PurchaseOrder?   @relation("purchase_orders_parent_po_id", fields: [parentPoId], references: [id])
+  client          Client           @relation("purchase_orders_client_id", fields: [clientId], references: [id])
+  project         Project?         @relation("purchase_orders_project_id", fields: [projectId], references: [id])
+  agreement       Agreement?       @relation("purchase_orders_agreement_id", fields: [agreementId], references: [id])
+  approvalRequest ApprovalRequest? @relation("purchase_orders_approval_request_id", fields: [approvalRequestId], references: [id])
+
+  packagingDesignsByDesignPo  PackagingDesign[]      @relation("packaging_designs_design_po_id")
+  bpomNotificationsByBpomPo   BpomNotification[]     @relation("bpom_notifications_bpom_po_id")
+  purchaseOrdersByParentPo    PurchaseOrder[]        @relation("purchase_orders_parent_po_id")
+  purchaseOrderItemsByPo      PurchaseOrderItem[]    @relation("purchase_order_items_po_id")
+  productionStagesByMasterPo  ProductionStage[]      @relation("production_stages_master_po_id")
+  productionStagesByPartialPo ProductionStage[]      @relation("production_stages_partial_po_id")
+  deliveriesByPo              Delivery[]             @relation("deliveries_po_id")
+  complaintsByPo              Complaint[]            @relation("complaints_po_id")
+  inventoryTransactionsByPo   InventoryTransaction[] @relation("inventory_transactions_po_id")
+  invoiceRequestsByPo         InvoiceRequest[]       @relation("invoice_requests_po_id")
+  invoicesByPo                Invoice[]              @relation("invoices_po_id")
+  depositsByMasterPo          Deposit[]              @relation("deposits_master_po_id")
+  reconciliationsByPo         Reconciliation[]       @relation("reconciliations_po_id")
+
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  createdBy BigInt?   @map("created_by")
+  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  updatedBy BigInt?   @map("updated_by")
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz
+
+  @@index([parentPoId])
+  @@index([clientId])
+  @@index([projectId])
+  @@index([agreementId])
+  @@index([approvalRequestId])
+  @@map("purchase_orders")
+}
+
+model PurchaseOrderItem {
+  id                    BigInt    @id @default(autoincrement())
+  poId                  BigInt    @map("po_id")
+  productId             BigInt    @map("product_id")
+  parentItemId          BigInt?   @map("parent_item_id")
+  qtyOrdered            Decimal   @map("qty_ordered") @db.Decimal(18, 3)
+  uom                   String
+  unitPrice             Decimal?  @map("unit_price") @db.Decimal(18, 2)
+  subtotal              Decimal?  @db.Decimal(18, 2)
+  tolerancePct          Decimal   @default(10) @map("tolerance_pct") @db.Decimal(5, 2)
+  plannedProductionDate DateTime? @map("planned_production_date") @db.Date
+  plannedDeliveryDate   DateTime? @map("planned_delivery_date") @db.Date
+  qtyDelivered          Decimal   @default(0) @map("qty_delivered") @db.Decimal(18, 3)
+  status                String    @default("menunggu")
+
+  po         PurchaseOrder      @relation("purchase_order_items_po_id", fields: [poId], references: [id])
+  product    Product            @relation("purchase_order_items_product_id", fields: [productId], references: [id])
+  parentItem PurchaseOrderItem? @relation("purchase_order_items_parent_item_id", fields: [parentItemId], references: [id])
+
+  purchaseOrderItemsByParentItem PurchaseOrderItem[] @relation("purchase_order_items_parent_item_id")
+  productionRecordsByPoItem      ProductionRecord[]  @relation("production_records_po_item_id")
+  deliveryItemsByPoItem          DeliveryItem[]      @relation("delivery_items_po_item_id")
+  stockAllocationsByPoItem       StockAllocation[]   @relation("stock_allocations_po_item_id")
+  purchaseRequestsByPoItem       PurchaseRequest[]   @relation("purchase_requests_po_item_id")
+
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  createdBy BigInt?   @map("created_by")
+  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  updatedBy BigInt?   @map("updated_by")
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz
+
+  @@index([poId])
+  @@index([productId])
+  @@index([parentItemId])
+  @@map("purchase_order_items")
+}
+
+model ProductionStage {
+  id          BigInt    @id @default(autoincrement())
+  masterPoId  BigInt    @map("master_po_id")
+  stageNo     Int       @map("stage_no")
+  plannedQty  Decimal   @map("planned_qty") @db.Decimal(18, 3)
+  plannedDate DateTime? @map("planned_date") @db.Date
+  partialPoId BigInt?   @map("partial_po_id")
+  status      String    @default("rencana")
+
+  masterPo  PurchaseOrder  @relation("production_stages_master_po_id", fields: [masterPoId], references: [id])
+  partialPo PurchaseOrder? @relation("production_stages_partial_po_id", fields: [partialPoId], references: [id])
+
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  createdBy BigInt?   @map("created_by")
+  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  updatedBy BigInt?   @map("updated_by")
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz
+
+  @@index([masterPoId])
+  @@index([partialPoId])
+  @@map("production_stages")
+}
+
+model ProductionRecord {
+  id                  BigInt    @id @default(autoincrement())
+  poItemId            BigInt    @map("po_item_id")
+  checklistTemplateId BigInt?   @map("checklist_template_id")
+  readiness           String    @default("belum_siap")
+  readyAt             DateTime? @map("ready_at") @db.Timestamptz
+  targetFinish        DateTime? @map("target_finish") @db.Date
+  actualFinish        DateTime? @map("actual_finish") @db.Date
+  status              String    @default("menunggu")
+  delayReasonId       BigInt?   @map("delay_reason_id")
+
+  poItem            PurchaseOrderItem  @relation("production_records_po_item_id", fields: [poItemId], references: [id])
+  checklistTemplate ChecklistTemplate? @relation("production_records_checklist_template_id", fields: [checklistTemplateId], references: [id])
+  delayReason       DelayReason?       @relation("production_records_delay_reason_id", fields: [delayReasonId], references: [id])
+
+  readinessChecksByProductionRecord   ReadinessCheck[]   @relation("readiness_checks_production_record_id")
+  productionBatchesByProductionRecord ProductionBatche[] @relation("production_batches_production_record_id")
+
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  createdBy BigInt?   @map("created_by")
+  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  updatedBy BigInt?   @map("updated_by")
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz
+
+  @@index([poItemId])
+  @@index([checklistTemplateId])
+  @@index([delayReasonId])
+  @@map("production_records")
+}
+
+model ReadinessCheck {
+  id                 BigInt    @id @default(autoincrement())
+  productionRecordId BigInt    @map("production_record_id")
+  templateItemId     BigInt    @map("template_item_id")
+  isMet              Boolean   @default(false) @map("is_met")
+  source             String
+  metAt              DateTime? @map("met_at") @db.Timestamptz
+  evidenceDocId      BigInt?   @map("evidence_doc_id")
+
+  productionRecord ProductionRecord      @relation("readiness_checks_production_record_id", fields: [productionRecordId], references: [id])
+  templateItem     ChecklistTemplateItem @relation("readiness_checks_template_item_id", fields: [templateItemId], references: [id])
+  evidenceDoc      Document?             @relation("readiness_checks_evidence_doc_id", fields: [evidenceDocId], references: [id])
+
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  createdBy BigInt?   @map("created_by")
+  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  updatedBy BigInt?   @map("updated_by")
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz
+
+  @@index([productionRecordId])
+  @@index([templateItemId])
+  @@index([evidenceDocId])
+  @@map("readiness_checks")
+}
+
+model ProductionBatche {
+  id                   BigInt    @id @default(autoincrement())
+  batchNo              String    @map("batch_no")
+  productionRecordId   BigInt    @map("production_record_id")
+  productId            BigInt    @map("product_id")
+  qtyPlanned           Decimal   @map("qty_planned") @db.Decimal(18, 3)
+  qtyActual            Decimal?  @map("qty_actual") @db.Decimal(18, 3)
+  productionDate       DateTime? @map("production_date") @db.Date
+  status               String    @default("menunggu")
+  deviationNotes       String?   @map("deviation_notes") @db.Text
+  excessClientApproved Boolean   @default(false) @map("excess_client_approved")
+
+  productionRecord ProductionRecord @relation("production_batches_production_record_id", fields: [productionRecordId], references: [id])
+  product          Product          @relation("production_batches_product_id", fields: [productId], references: [id])
+
+  qcRecordsByBatch                       QcRecord[]             @relation("qc_records_batch_id")
+  retainedSamplesByBatch                 RetainedSample[]       @relation("retained_samples_batch_id")
+  deliveryItemsByBatch                   DeliveryItem[]         @relation("delivery_items_batch_id")
+  complaintsByBatch                      Complaint[]            @relation("complaints_batch_id")
+  inventoryTransactionsByProductionBatch InventoryTransaction[] @relation("inventory_transactions_production_batch_id")
+  reconciliationsByBatch                 Reconciliation[]       @relation("reconciliations_batch_id")
+
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  createdBy BigInt?   @map("created_by")
+  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  updatedBy BigInt?   @map("updated_by")
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz
+
+  @@index([productionRecordId])
+  @@index([productId])
+  @@map("production_batches")
+}
+
+model QcRecord {
+  id          BigInt    @id @default(autoincrement())
+  batchId     BigInt    @map("batch_id")
+  attemptNo   Int       @map("attempt_no")
+  qcDate      DateTime? @map("qc_date") @db.Date
+  result      String?   @db.Text
+  status      String    @default("menunggu")
+  resultDocId BigInt?   @map("result_doc_id")
+
+  batch     ProductionBatche @relation("qc_records_batch_id", fields: [batchId], references: [id])
+  resultDoc Document?        @relation("qc_records_result_doc_id", fields: [resultDocId], references: [id])
+
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  createdBy BigInt?   @map("created_by")
+  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  updatedBy BigInt?   @map("updated_by")
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz
+
+  @@index([batchId])
+  @@index([resultDocId])
+  @@map("qc_records")
+}
+
+model RetainedSample {
+  id          BigInt    @id @default(autoincrement())
+  batchId     BigInt    @map("batch_id")
+  qty         Decimal   @db.Decimal(18, 3)
+  locationId  BigInt?   @map("location_id")
+  retainUntil DateTime? @map("retain_until") @db.Date
+
+  batch    ProductionBatche   @relation("retained_samples_batch_id", fields: [batchId], references: [id])
+  location InventoryLocation? @relation("retained_samples_location_id", fields: [locationId], references: [id])
+
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  createdBy BigInt?   @map("created_by")
+  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  updatedBy BigInt?   @map("updated_by")
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz
+
+  @@index([batchId])
+  @@index([locationId])
+  @@map("retained_samples")
+}
+
+model Delivery {
+  id          BigInt    @id @default(autoincrement())
+  poId        BigInt    @map("po_id")
+  method      String
+  plannedDate DateTime? @map("planned_date") @db.Date
+  location    String?
+  status      String    @default("disiapkan")
+
+  po PurchaseOrder @relation("deliveries_po_id", fields: [poId], references: [id])
+
+  deliveryItemsByDelivery   DeliveryItem[]   @relation("delivery_items_delivery_id")
+  handoverRecordsByDelivery HandoverRecord[] @relation("handover_records_delivery_id")
+  complaintsByDelivery      Complaint[]      @relation("complaints_delivery_id")
+
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  createdBy BigInt?   @map("created_by")
+  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  updatedBy BigInt?   @map("updated_by")
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz
+
+  @@index([poId])
+  @@map("deliveries")
+}
+
+model DeliveryItem {
+  id         BigInt  @id @default(autoincrement())
+  deliveryId BigInt  @map("delivery_id")
+  poItemId   BigInt  @map("po_item_id")
+  batchId    BigInt  @map("batch_id")
+  qty        Decimal @db.Decimal(18, 3)
+
+  delivery Delivery          @relation("delivery_items_delivery_id", fields: [deliveryId], references: [id])
+  poItem   PurchaseOrderItem @relation("delivery_items_po_item_id", fields: [poItemId], references: [id])
+  batch    ProductionBatche  @relation("delivery_items_batch_id", fields: [batchId], references: [id])
+
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  createdBy BigInt?   @map("created_by")
+  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  updatedBy BigInt?   @map("updated_by")
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz
+
+  @@index([deliveryId])
+  @@index([poItemId])
+  @@index([batchId])
+  @@map("delivery_items")
+}
+
+model HandoverRecord {
+  id           BigInt   @id @default(autoincrement())
+  deliveryId   BigInt   @map("delivery_id")
+  receivedDate DateTime @map("received_date") @db.Date
+  receiverName String?  @map("receiver_name")
+  baDocId      BigInt?  @map("ba_doc_id")
+
+  delivery Delivery  @relation("handover_records_delivery_id", fields: [deliveryId], references: [id])
+  baDoc    Document? @relation("handover_records_ba_doc_id", fields: [baDocId], references: [id])
+
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  createdBy BigInt?   @map("created_by")
+  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  updatedBy BigInt?   @map("updated_by")
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz
+
+  @@index([deliveryId])
+  @@index([baDocId])
+  @@map("handover_records")
+}
+
+model Complaint {
+  id                BigInt   @id @default(autoincrement())
+  ticketNo          String   @unique @map("ticket_no")
+  clientId          BigInt   @map("client_id")
+  poId              BigInt?  @map("po_id")
+  batchId           BigInt?  @map("batch_id")
+  deliveryId        BigInt?  @map("delivery_id")
+  type              String
+  reportedDate      DateTime @map("reported_date") @db.Date
+  withinClaimWindow Boolean  @default(false) @map("within_claim_window")
+  status            String   @default("baru")
+  resolution        String?  @db.Text
+
+  client   Client            @relation("complaints_client_id", fields: [clientId], references: [id])
+  po       PurchaseOrder?    @relation("complaints_po_id", fields: [poId], references: [id])
+  batch    ProductionBatche? @relation("complaints_batch_id", fields: [batchId], references: [id])
+  delivery Delivery?         @relation("complaints_delivery_id", fields: [deliveryId], references: [id])
+
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  createdBy BigInt?   @map("created_by")
+  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  updatedBy BigInt?   @map("updated_by")
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz
+
+  @@index([clientId])
+  @@index([poId])
+  @@index([batchId])
+  @@index([deliveryId])
+  @@map("complaints")
+}
+
+model Supplier {
+  id      BigInt  @id @default(autoincrement())
+  name    String
+  contact String?
+
+  rawMaterialsByDefaultSupplier RawMaterial[]   @relation("raw_materials_default_supplier_id")
+  packagingItemsBySupplier      PackagingItem[] @relation("packaging_items_supplier_id")
+
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  createdBy BigInt?   @map("created_by")
+  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  updatedBy BigInt?   @map("updated_by")
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz
+
+  @@map("suppliers")
+}
+
+model RawMaterial {
+  id                BigInt   @id @default(autoincrement())
+  code              String   @unique
+  name              String
+  category          String?
+  specification     String?  @db.Text
+  uom               String
+  defaultSupplierId BigInt?  @map("default_supplier_id")
+  minStock          Decimal? @map("min_stock") @db.Decimal(18, 3)
+
+  defaultSupplier Supplier? @relation("raw_materials_default_supplier_id", fields: [defaultSupplierId], references: [id])
+
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  createdBy BigInt?   @map("created_by")
+  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  updatedBy BigInt?   @map("updated_by")
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz
+
+  @@index([defaultSupplierId])
+  @@map("raw_materials")
+}
+
+model PackagingItem {
+  id               BigInt   @id @default(autoincrement())
+  code             String   @unique
+  name             String
+  packagingType    String?  @map("packaging_type")
+  size             String?
+  supplierId       BigInt?  @map("supplier_id")
+  isClientSpecific Boolean  @default(false) @map("is_client_specific")
+  clientId         BigInt?  @map("client_id")
+  productId        BigInt?  @map("product_id")
+  minStock         Decimal? @map("min_stock") @db.Decimal(18, 3)
+
+  supplier Supplier? @relation("packaging_items_supplier_id", fields: [supplierId], references: [id])
+  client   Client?   @relation("packaging_items_client_id", fields: [clientId], references: [id])
+  product  Product?  @relation("packaging_items_product_id", fields: [productId], references: [id])
+
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  createdBy BigInt?   @map("created_by")
+  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  updatedBy BigInt?   @map("updated_by")
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz
+
+  @@index([supplierId])
+  @@index([clientId])
+  @@index([productId])
+  @@map("packaging_items")
+}
+
+model InventoryLocation {
+  id   BigInt @id @default(autoincrement())
+  code String @unique
+  name String
+
+  retainedSamplesByLocation  RetainedSample[]  @relation("retained_samples_location_id")
+  inventoryBatchesByLocation InventoryBatche[] @relation("inventory_batches_location_id")
+  stockOpnameByLocation      StockOpname[]     @relation("stock_opname_location_id")
+
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  createdBy BigInt?   @map("created_by")
+  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  updatedBy BigInt?   @map("updated_by")
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz
+
+  @@map("inventory_locations")
+}
+
+model InventoryBatche {
+  id            BigInt    @id @default(autoincrement())
+  itemType      String    @map("item_type")
+  itemId        BigInt    @map("item_id")
+  supplierLotNo String?   @map("supplier_lot_no")
+  receivedDate  DateTime  @map("received_date") @db.Date
+  expiryDate    DateTime? @map("expiry_date") @db.Date
+  locationId    BigInt?   @map("location_id")
+  qtyOnHand     Decimal   @default(0) @map("qty_on_hand") @db.Decimal(18, 3)
+  qtyAllocated  Decimal   @default(0) @map("qty_allocated") @db.Decimal(18, 3)
+  qualityStatus String    @default("karantina") @map("quality_status")
+
+  location InventoryLocation? @relation("inventory_batches_location_id", fields: [locationId], references: [id])
+
+  inventoryTransactionsByInventoryBatch InventoryTransaction[] @relation("inventory_transactions_inventory_batch_id")
+  stockAllocationsByInventoryBatch      StockAllocation[]      @relation("stock_allocations_inventory_batch_id")
+  stockOpnameLinesByInventoryBatch      StockOpnameLine[]      @relation("stock_opname_lines_inventory_batch_id")
+
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  createdBy BigInt?   @map("created_by")
+  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  updatedBy BigInt?   @map("updated_by")
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz
+
+  @@index([locationId])
+  @@map("inventory_batches")
+}
+
+model InventoryTransaction {
+  id                BigInt   @id @default(autoincrement())
+  inventoryBatchId  BigInt   @map("inventory_batch_id")
+  txnDate           DateTime @map("txn_date") @db.Timestamptz
+  txnType           String   @map("txn_type")
+  qty               Decimal  @db.Decimal(18, 3)
+  uom               String
+  poId              BigInt?  @map("po_id")
+  productionBatchId BigInt?  @map("production_batch_id")
+  picUserId         BigInt?  @map("pic_user_id")
+  evidenceDocId     BigInt?  @map("evidence_doc_id")
+  notes             String?  @db.Text
+
+  inventoryBatch  InventoryBatche   @relation("inventory_transactions_inventory_batch_id", fields: [inventoryBatchId], references: [id])
+  po              PurchaseOrder?    @relation("inventory_transactions_po_id", fields: [poId], references: [id])
+  productionBatch ProductionBatche? @relation("inventory_transactions_production_batch_id", fields: [productionBatchId], references: [id])
+  picUser         User?             @relation("inventory_transactions_pic_user_id", fields: [picUserId], references: [id])
+  evidenceDoc     Document?         @relation("inventory_transactions_evidence_doc_id", fields: [evidenceDocId], references: [id])
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  createdBy BigInt?  @map("created_by")
+
+  @@index([inventoryBatchId])
+  @@index([poId])
+  @@index([productionBatchId])
+  @@index([picUserId])
+  @@index([evidenceDocId])
+  @@map("inventory_transactions")
+}
+
+model StockAllocation {
+  id               BigInt  @id @default(autoincrement())
+  inventoryBatchId BigInt  @map("inventory_batch_id")
+  poItemId         BigInt  @map("po_item_id")
+  qty              Decimal @db.Decimal(18, 3)
+  status           String  @default("aktif")
+
+  inventoryBatch InventoryBatche   @relation("stock_allocations_inventory_batch_id", fields: [inventoryBatchId], references: [id])
+  poItem         PurchaseOrderItem @relation("stock_allocations_po_item_id", fields: [poItemId], references: [id])
+
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  createdBy BigInt?   @map("created_by")
+  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  updatedBy BigInt?   @map("updated_by")
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz
+
+  @@index([inventoryBatchId])
+  @@index([poItemId])
+  @@map("stock_allocations")
+}
+
+model StockOpname {
+  id         BigInt   @id @default(autoincrement())
+  opnameDate DateTime @map("opname_date") @db.Date
+  locationId BigInt?  @map("location_id")
+  status     String   @default("draft")
+
+  location InventoryLocation? @relation("stock_opname_location_id", fields: [locationId], references: [id])
+
+  stockOpnameLinesByStockOpname StockOpnameLine[] @relation("stock_opname_lines_stock_opname_id")
+
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  createdBy BigInt?   @map("created_by")
+  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  updatedBy BigInt?   @map("updated_by")
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz
+
+  @@index([locationId])
+  @@map("stock_opname")
+}
+
+model StockOpnameLine {
+  id               BigInt   @id @default(autoincrement())
+  stockOpnameId    BigInt   @map("stock_opname_id")
+  inventoryBatchId BigInt   @map("inventory_batch_id")
+  qtySystem        Decimal  @map("qty_system") @db.Decimal(18, 3)
+  qtyCounted       Decimal? @map("qty_counted") @db.Decimal(18, 3)
+  variance         Decimal? @db.Decimal(18, 3)
+
+  stockOpname    StockOpname     @relation("stock_opname_lines_stock_opname_id", fields: [stockOpnameId], references: [id])
+  inventoryBatch InventoryBatche @relation("stock_opname_lines_inventory_batch_id", fields: [inventoryBatchId], references: [id])
+
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  createdBy BigInt?   @map("created_by")
+  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  updatedBy BigInt?   @map("updated_by")
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz
+
+  @@index([stockOpnameId])
+  @@index([inventoryBatchId])
+  @@map("stock_opname_lines")
+}
+
+model PurchaseRequest {
+  id                BigInt  @id @default(autoincrement())
+  prNo              String  @unique @map("pr_no")
+  requestedBy       BigInt  @map("requested_by")
+  poItemId          BigInt? @map("po_item_id")
+  approvalRequestId BigInt? @map("approval_request_id")
+  status            String  @default("draft")
+
+  requestedByUser User               @relation("purchase_requests_requested_by", fields: [requestedBy], references: [id])
+  poItem          PurchaseOrderItem? @relation("purchase_requests_po_item_id", fields: [poItemId], references: [id])
+  approvalRequest ApprovalRequest?   @relation("purchase_requests_approval_request_id", fields: [approvalRequestId], references: [id])
+
+  purchaseRequestItemsByPurchaseRequest PurchaseRequestItem[] @relation("purchase_request_items_purchase_request_id")
+
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  createdBy BigInt?   @map("created_by")
+  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  updatedBy BigInt?   @map("updated_by")
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz
+
+  @@index([requestedBy])
+  @@index([poItemId])
+  @@index([approvalRequestId])
+  @@map("purchase_requests")
+}
+
+model PurchaseRequestItem {
+  id                BigInt  @id @default(autoincrement())
+  purchaseRequestId BigInt  @map("purchase_request_id")
+  itemType          String  @map("item_type")
+  itemId            BigInt  @map("item_id")
+  qty               Decimal @db.Decimal(18, 3)
+
+  purchaseRequest PurchaseRequest @relation("purchase_request_items_purchase_request_id", fields: [purchaseRequestId], references: [id])
+
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  createdBy BigInt?   @map("created_by")
+  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  updatedBy BigInt?   @map("updated_by")
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz
+
+  @@index([purchaseRequestId])
+  @@map("purchase_request_items")
+}
+
+model InvoiceRequest {
+  id               BigInt  @id @default(autoincrement())
+  poId             BigInt  @map("po_id")
+  requestedBy      BigInt  @map("requested_by")
+  invoiceType      String  @map("invoice_type")
+  amount           Decimal @db.Decimal(18, 2)
+  billingBasis     String? @map("billing_basis") @db.Text
+  basisConfirmedBy BigInt? @map("basis_confirmed_by")
+  status           String  @default("diajukan")
+
+  po                   PurchaseOrder @relation("invoice_requests_po_id", fields: [poId], references: [id])
+  requestedByUser      User          @relation("invoice_requests_requested_by", fields: [requestedBy], references: [id])
+  basisConfirmedByUser User?         @relation("invoice_requests_basis_confirmed_by", fields: [basisConfirmedBy], references: [id])
+
+  invoicesByInvoiceRequest Invoice[] @relation("invoices_invoice_request_id")
+
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  createdBy BigInt?   @map("created_by")
+  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  updatedBy BigInt?   @map("updated_by")
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz
+
+  @@index([poId])
+  @@index([requestedBy])
+  @@index([basisConfirmedBy])
+  @@map("invoice_requests")
+}
+
+model Invoice {
+  id               BigInt    @id @default(autoincrement())
+  invoiceNo        String    @unique @map("invoice_no")
+  invoiceRequestId BigInt?   @map("invoice_request_id")
+  poId             BigInt    @map("po_id")
+  clientId         BigInt    @map("client_id")
+  invoiceType      String    @map("invoice_type")
+  amount           Decimal   @db.Decimal(18, 2)
+  issueDate        DateTime? @map("issue_date") @db.Date
+  dueDate          DateTime? @map("due_date") @db.Date
+  sentToClientDate DateTime? @map("sent_to_client_date") @db.Date
+  paidAmount       Decimal   @default(0) @map("paid_amount") @db.Decimal(18, 2)
+  outstanding      Decimal   @default(0) @db.Decimal(18, 2)
+  status           String    @default("draft")
+  issuedBy         BigInt?   @map("issued_by")
+
+  invoiceRequest InvoiceRequest? @relation("invoices_invoice_request_id", fields: [invoiceRequestId], references: [id])
+  po             PurchaseOrder   @relation("invoices_po_id", fields: [poId], references: [id])
+  client         Client          @relation("invoices_client_id", fields: [clientId], references: [id])
+  issuedByUser   User?           @relation("invoices_issued_by", fields: [issuedBy], references: [id])
+
+  paymentsByInvoice Payment[] @relation("payments_invoice_id")
+  depositsByInvoice Deposit[] @relation("deposits_invoice_id")
+
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  createdBy BigInt?   @map("created_by")
+  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  updatedBy BigInt?   @map("updated_by")
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz
+
+  @@index([invoiceRequestId])
+  @@index([poId])
+  @@index([clientId])
+  @@index([issuedBy])
+  @@map("invoices")
+}
+
+model Payment {
+  id          BigInt    @id @default(autoincrement())
+  invoiceId   BigInt    @map("invoice_id")
+  amount      Decimal   @db.Decimal(18, 2)
+  paymentDate DateTime  @map("payment_date") @db.Date
+  proofDocId  BigInt?   @map("proof_doc_id")
+  inputBy     BigInt?   @map("input_by")
+  verifiedBy  BigInt?   @map("verified_by")
+  verifiedAt  DateTime? @map("verified_at") @db.Timestamptz
+  status      String    @default("menunggu_verifikasi")
+
+  invoice        Invoice   @relation("payments_invoice_id", fields: [invoiceId], references: [id])
+  proofDoc       Document? @relation("payments_proof_doc_id", fields: [proofDocId], references: [id])
+  inputByUser    User?     @relation("payments_input_by", fields: [inputBy], references: [id])
+  verifiedByUser User?     @relation("payments_verified_by", fields: [verifiedBy], references: [id])
+
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  createdBy BigInt?   @map("created_by")
+  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  updatedBy BigInt?   @map("updated_by")
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz
+
+  @@index([invoiceId])
+  @@index([proofDocId])
+  @@index([inputBy])
+  @@index([verifiedBy])
+  @@map("payments")
+}
+
+model Deposit {
+  id                      BigInt    @id @default(autoincrement())
+  masterPoId              BigInt    @map("master_po_id")
+  invoiceId               BigInt?   @map("invoice_id")
+  amount                  Decimal   @db.Decimal(18, 2)
+  receivedDate            DateTime? @map("received_date") @db.Date
+  status                  String    @default("ditagih")
+  commitmentCompletedDate DateTime? @map("commitment_completed_date") @db.Date
+  refundDueDate           DateTime? @map("refund_due_date") @db.Date
+  decisionApprovalId      BigInt?   @map("decision_approval_id")
+
+  masterPo         PurchaseOrder    @relation("deposits_master_po_id", fields: [masterPoId], references: [id])
+  invoice          Invoice?         @relation("deposits_invoice_id", fields: [invoiceId], references: [id])
+  decisionApproval ApprovalRequest? @relation("deposits_decision_approval_id", fields: [decisionApprovalId], references: [id])
+
+  reconciliationsByDeposit     Reconciliation[]     @relation("reconciliations_deposit_id")
+  financeTransactionsByDeposit FinanceTransaction[] @relation("finance_transactions_deposit_id")
+
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  createdBy BigInt?   @map("created_by")
+  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  updatedBy BigInt?   @map("updated_by")
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz
+
+  @@index([masterPoId])
+  @@index([invoiceId])
+  @@index([decisionApprovalId])
+  @@map("deposits")
+}
+
+model Reconciliation {
+  id                BigInt    @id @default(autoincrement())
+  poId              BigInt    @map("po_id")
+  batchId           BigInt?   @map("batch_id")
+  depositId         BigInt?   @map("deposit_id")
+  reconType         String    @map("recon_type")
+  calculationBasis  String?   @map("calculation_basis") @db.Text
+  qtyInitial        Decimal?  @map("qty_initial") @db.Decimal(18, 3)
+  qtyActual         Decimal?  @map("qty_actual") @db.Decimal(18, 3)
+  qtyDiff           Decimal?  @map("qty_diff") @db.Decimal(18, 3)
+  adjustmentValue   Decimal?  @map("adjustment_value") @db.Decimal(18, 2)
+  approvalRequestId BigInt?   @map("approval_request_id")
+  settledDate       DateTime? @map("settled_date") @db.Date
+  status            String    @default("draft")
+
+  po              PurchaseOrder     @relation("reconciliations_po_id", fields: [poId], references: [id])
+  batch           ProductionBatche? @relation("reconciliations_batch_id", fields: [batchId], references: [id])
+  deposit         Deposit?          @relation("reconciliations_deposit_id", fields: [depositId], references: [id])
+  approvalRequest ApprovalRequest?  @relation("reconciliations_approval_request_id", fields: [approvalRequestId], references: [id])
+
+  financeTransactionsByReconciliation FinanceTransaction[] @relation("finance_transactions_reconciliation_id")
+
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  createdBy BigInt?   @map("created_by")
+  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  updatedBy BigInt?   @map("updated_by")
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz
+
+  @@index([poId])
+  @@index([batchId])
+  @@index([depositId])
+  @@index([approvalRequestId])
+  @@map("reconciliations")
+}
+
+model FinanceTransaction {
+  id               BigInt   @id @default(autoincrement())
+  txnType          String   @map("txn_type")
+  reconciliationId BigInt?  @map("reconciliation_id")
+  depositId        BigInt?  @map("deposit_id")
+  amount           Decimal  @db.Decimal(18, 2)
+  txnDate          DateTime @map("txn_date") @db.Date
+  proofDocId       BigInt?  @map("proof_doc_id")
+
+  reconciliation Reconciliation? @relation("finance_transactions_reconciliation_id", fields: [reconciliationId], references: [id])
+  deposit        Deposit?        @relation("finance_transactions_deposit_id", fields: [depositId], references: [id])
+  proofDoc       Document?       @relation("finance_transactions_proof_doc_id", fields: [proofDocId], references: [id])
+
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  createdBy BigInt?   @map("created_by")
+  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  updatedBy BigInt?   @map("updated_by")
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz
+
+  @@index([reconciliationId])
+  @@index([depositId])
+  @@index([proofDocId])
+  @@map("finance_transactions")
+}
+
+model User {
+  id               BigInt    @id @default(autoincrement())
+  name             String
+  email            String    @unique
+  phoneWa          String?   @map("phone_wa")
+  userKind         String    @default("pelaksana") @map("user_kind")
+  supervisorId     BigInt?   @map("supervisor_id")
+  isActive         Boolean   @default(true) @map("is_active")
+  passwordHash     String?   @map("password_hash")
+  totpSecret       String?   @map("totp_secret")
+  totpEnabled      Boolean   @default(false) @map("totp_enabled")
+  failedLoginCount Int       @default(0) @map("failed_login_count")
+  lockedUntil      DateTime? @map("locked_until") @db.Timestamptz
+  lastLoginAt      DateTime? @map("last_login_at") @db.Timestamptz
+
+  supervisor User? @relation("users_supervisor_id", fields: [supervisorId], references: [id])
+
+  bpomNotificationsByPicUser            BpomNotification[]     @relation("bpom_notifications_pic_user_id")
+  projectsByPicCs                       Project[]              @relation("projects_pic_cs_id")
+  projectsByPicLegal                    Project[]              @relation("projects_pic_legal_id")
+  projectsByPicOps                      Project[]              @relation("projects_pic_ops_id")
+  inventoryTransactionsByPicUser        InventoryTransaction[] @relation("inventory_transactions_pic_user_id")
+  purchaseRequestsByRequestedByUser     PurchaseRequest[]      @relation("purchase_requests_requested_by")
+  invoiceRequestsByRequestedByUser      InvoiceRequest[]       @relation("invoice_requests_requested_by")
+  invoiceRequestsByBasisConfirmedByUser InvoiceRequest[]       @relation("invoice_requests_basis_confirmed_by")
+  invoicesByIssuedByUser                Invoice[]              @relation("invoices_issued_by")
+  paymentsByInputByUser                 Payment[]              @relation("payments_input_by")
+  paymentsByVerifiedByUser              Payment[]              @relation("payments_verified_by")
+  usersBySupervisor                     User[]                 @relation("users_supervisor_id")
+  userRolesByUser                       UserRole[]             @relation("user_roles_user_id")
+  tasksByPicUser                        Task[]                 @relation("tasks_pic_user_id")
+  taskAssignmentsByAssignee             TaskAssignment[]       @relation("task_assignments_assignee_id")
+  taskAssignmentsByAssignedByUser       TaskAssignment[]       @relation("task_assignments_assigned_by")
+  notificationsByUser                   Notification[]         @relation("notifications_user_id")
+  approvalRequestsByProposer            ApprovalRequest[]      @relation("approval_requests_proposer_id")
+  approvalRecordsByActor                ApprovalRecord[]       @relation("approval_records_actor_id")
+  documentVersionsByUploadedByUser      DocumentVersion[]      @relation("document_versions_uploaded_by")
+  communicationLogsByUser               CommunicationLog[]     @relation("communication_logs_user_id")
+  activityLogsByUser                    ActivityLog[]          @relation("activity_logs_user_id")
+  sessionsByUser                        Session[]              @relation("sessions_user_id")
+
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  createdBy BigInt?   @map("created_by")
+  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  updatedBy BigInt?   @map("updated_by")
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz
+
+  @@index([supervisorId])
+  @@map("users")
+}
+
+model Role {
+  id   BigInt @id @default(autoincrement())
+  code String @unique
+  name String
+
+  rolePermissionsByRole          RolePermission[]       @relation("role_permissions_role_id")
+  userRolesByRole                UserRole[]             @relation("user_roles_role_id")
+  deadlineRulesByResponsibleRole DeadlineRule[]         @relation("deadline_rules_responsible_role_id")
+  approvalWorkflowStepsByRole    ApprovalWorkflowStep[] @relation("approval_workflow_steps_role_id")
+
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  createdBy BigInt?   @map("created_by")
+  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  updatedBy BigInt?   @map("updated_by")
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz
+
+  @@map("roles")
+}
+
+model RolePermission {
+  id     BigInt @id @default(autoincrement())
+  roleId BigInt @map("role_id")
+  module String
+  action String
+  scope  String
+
+  role Role @relation("role_permissions_role_id", fields: [roleId], references: [id])
+
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  createdBy BigInt?   @map("created_by")
+  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  updatedBy BigInt?   @map("updated_by")
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz
+
+  @@index([roleId])
+  @@map("role_permissions")
+}
+
+model UserRole {
+  userId BigInt @map("user_id")
+  roleId BigInt @map("role_id")
+
+  user User @relation("user_roles_user_id", fields: [userId], references: [id])
+  role Role @relation("user_roles_role_id", fields: [roleId], references: [id])
+
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  createdBy BigInt?   @map("created_by")
+  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  updatedBy BigInt?   @map("updated_by")
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz
+
+  @@id([userId, roleId])
+  @@index([userId])
+  @@index([roleId])
+  @@map("user_roles")
+}
+
+model Task {
+  id               BigInt    @id @default(autoincrement())
+  entityType       String    @map("entity_type")
+  entityId         BigInt    @map("entity_id")
+  activityCode     String?   @map("activity_code")
+  title            String
+  picUserId        BigInt?   @map("pic_user_id")
+  startDate        DateTime? @map("start_date") @db.Date
+  deadlineId       BigInt?   @map("deadline_id")
+  status           String    @default("belum")
+  isOverdue        Boolean   @default(false) @map("is_overdue")
+  evidenceRequired Boolean   @default(true) @map("evidence_required")
+  delayReasonId    BigInt?   @map("delay_reason_id")
+  delayNote        String?   @map("delay_note") @db.Text
+  nextTaskId       BigInt?   @map("next_task_id")
+  completedAt      DateTime? @map("completed_at") @db.Timestamptz
+
+  picUser     User?        @relation("tasks_pic_user_id", fields: [picUserId], references: [id])
+  deadline    Deadline?    @relation("tasks_deadline_id", fields: [deadlineId], references: [id])
+  delayReason DelayReason? @relation("tasks_delay_reason_id", fields: [delayReasonId], references: [id])
+  nextTask    Task?        @relation("tasks_next_task_id", fields: [nextTaskId], references: [id])
+
+  tasksByNextTask                 Task[]             @relation("tasks_next_task_id")
+  taskAssignmentsByTask           TaskAssignment[]   @relation("task_assignments_task_id")
+  communicationLogsByFollowUpTask CommunicationLog[] @relation("communication_logs_follow_up_task_id")
+
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  createdBy BigInt?   @map("created_by")
+  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  updatedBy BigInt?   @map("updated_by")
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz
+
+  @@index([picUserId])
+  @@index([deadlineId])
+  @@index([delayReasonId])
+  @@index([nextTaskId])
+  @@index([entityType, entityId])
+  @@map("tasks")
+}
+
+model TaskAssignment {
+  id         BigInt    @id @default(autoincrement())
+  taskId     BigInt    @map("task_id")
+  assigneeId BigInt    @map("assignee_id")
+  assignedBy BigInt?   @map("assigned_by")
+  assignedAt DateTime  @map("assigned_at") @db.Timestamptz
+  endedAt    DateTime? @map("ended_at") @db.Timestamptz
+
+  task           Task  @relation("task_assignments_task_id", fields: [taskId], references: [id])
+  assignee       User  @relation("task_assignments_assignee_id", fields: [assigneeId], references: [id])
+  assignedByUser User? @relation("task_assignments_assigned_by", fields: [assignedBy], references: [id])
+
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  createdBy BigInt?   @map("created_by")
+  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  updatedBy BigInt?   @map("updated_by")
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz
+
+  @@index([taskId])
+  @@index([assigneeId])
+  @@index([assignedBy])
+  @@map("task_assignments")
+}
+
+model DeadlineRule {
+  id                BigInt  @id @default(autoincrement())
+  code              String  @unique
+  kind              String
+  name              String
+  baseEvent         String  @map("base_event")
+  direction         String
+  amount            Int?
+  unit              String
+  defaultArticleRef String? @map("default_article_ref")
+  responsibleRoleId BigInt? @map("responsible_role_id")
+  isActive          Boolean @default(true) @map("is_active")
+
+  responsibleRole Role? @relation("deadline_rules_responsible_role_id", fields: [responsibleRoleId], references: [id])
+
+  agreementClausesByDeadlineRule AgreementClause[]  @relation("agreement_clauses_deadline_rule_id")
+  deadlinesByRule                Deadline[]         @relation("deadlines_rule_id")
+  reminderSchedulesByRule        ReminderSchedule[] @relation("reminder_schedules_rule_id")
+
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  createdBy BigInt?   @map("created_by")
+  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  updatedBy BigInt?   @map("updated_by")
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz
+
+  @@index([responsibleRoleId])
+  @@map("deadline_rules")
+}
+
+model Deadline {
+  id          BigInt    @id @default(autoincrement())
+  ruleId      BigInt    @map("rule_id")
+  clauseId    BigInt?   @map("clause_id")
+  sourceDocId BigInt?   @map("source_doc_id")
+  entityType  String    @map("entity_type")
+  entityId    BigInt    @map("entity_id")
+  eventDate   DateTime  @map("event_date") @db.Date
+  dueDate     DateTime  @map("due_date") @db.Date
+  status      String    @default("berjalan")
+  fulfilledAt DateTime? @map("fulfilled_at") @db.Timestamptz
+
+  rule      DeadlineRule     @relation("deadlines_rule_id", fields: [ruleId], references: [id])
+  clause    AgreementClause? @relation("deadlines_clause_id", fields: [clauseId], references: [id])
+  sourceDoc Document?        @relation("deadlines_source_doc_id", fields: [sourceDocId], references: [id])
+
+  tasksByDeadline         Task[]         @relation("tasks_deadline_id")
+  notificationsByDeadline Notification[] @relation("notifications_deadline_id")
+
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  createdBy BigInt?   @map("created_by")
+  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  updatedBy BigInt?   @map("updated_by")
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz
+
+  @@index([ruleId])
+  @@index([clauseId])
+  @@index([sourceDocId])
+  @@index([entityType, entityId])
+  @@map("deadlines")
+}
+
+model ReminderSchedule {
+  id         BigInt  @id @default(autoincrement())
+  ruleId     BigInt? @map("rule_id")
+  offsetDays Int     @map("offset_days")
+  level      String
+  recipients String
+
+  rule DeadlineRule? @relation("reminder_schedules_rule_id", fields: [ruleId], references: [id])
+
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  createdBy BigInt?   @map("created_by")
+  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  updatedBy BigInt?   @map("updated_by")
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz
+
+  @@index([ruleId])
+  @@map("reminder_schedules")
+}
+
+model Notification {
+  id         BigInt    @id @default(autoincrement())
+  userId     BigInt    @map("user_id")
+  deadlineId BigInt?   @map("deadline_id")
+  entityType String?   @map("entity_type")
+  entityId   BigInt?   @map("entity_id")
+  channel    String    @default("in_app")
+  message    String
+  sentAt     DateTime? @map("sent_at") @db.Timestamptz
+  readAt     DateTime? @map("read_at") @db.Timestamptz
+  offsetDays Int?      @map("offset_days")
+
+  user     User      @relation("notifications_user_id", fields: [userId], references: [id])
+  deadline Deadline? @relation("notifications_deadline_id", fields: [deadlineId], references: [id])
+
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  createdBy BigInt?   @map("created_by")
+  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  updatedBy BigInt?   @map("updated_by")
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz
+
+  @@index([userId])
+  @@index([deadlineId])
+  @@index([entityType, entityId])
+  @@map("notifications")
+}
+
+model Holiday {
+  id          BigInt   @id @default(autoincrement())
+  holidayDate DateTime @unique @map("holiday_date") @db.Date
+  name        String
+  type        String
+
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  createdBy BigInt?   @map("created_by")
+  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  updatedBy BigInt?   @map("updated_by")
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz
+
+  @@map("holidays")
+}
+
+model DelayReason {
+  id           BigInt  @id @default(autoincrement())
+  name         String
+  party        String
+  requiresNote Boolean @default(false) @map("requires_note")
+
+  productionRecordsByDelayReason ProductionRecord[] @relation("production_records_delay_reason_id")
+  tasksByDelayReason             Task[]             @relation("tasks_delay_reason_id")
+
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  createdBy BigInt?   @map("created_by")
+  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  updatedBy BigInt?   @map("updated_by")
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz
+
+  @@map("delay_reasons")
+}
+
+model ApprovalWorkflow {
+  id              BigInt   @id @default(autoincrement())
+  transactionType String   @map("transaction_type")
+  minValue        Decimal? @map("min_value") @db.Decimal(18, 2)
+  maxValue        Decimal? @map("max_value") @db.Decimal(18, 2)
+  mode            String
+  isActive        Boolean  @default(true) @map("is_active")
+
+  approvalWorkflowStepsByWorkflow ApprovalWorkflowStep[] @relation("approval_workflow_steps_workflow_id")
+  approvalRequestsByWorkflow      ApprovalRequest[]      @relation("approval_requests_workflow_id")
+
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  createdBy BigInt?   @map("created_by")
+  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  updatedBy BigInt?   @map("updated_by")
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz
+
+  @@map("approval_workflows")
+}
+
+model ApprovalWorkflowStep {
+  id         BigInt @id @default(autoincrement())
+  workflowId BigInt @map("workflow_id")
+  stepNo     Int    @map("step_no")
+  stepKind   String @map("step_kind")
+  roleId     BigInt @map("role_id")
+
+  workflow ApprovalWorkflow @relation("approval_workflow_steps_workflow_id", fields: [workflowId], references: [id])
+  role     Role             @relation("approval_workflow_steps_role_id", fields: [roleId], references: [id])
+
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  createdBy BigInt?   @map("created_by")
+  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  updatedBy BigInt?   @map("updated_by")
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz
+
+  @@index([workflowId])
+  @@index([roleId])
+  @@map("approval_workflow_steps")
+}
+
+model ApprovalRequest {
+  id          BigInt    @id @default(autoincrement())
+  workflowId  BigInt    @map("workflow_id")
+  entityType  String    @map("entity_type")
+  entityId    BigInt    @map("entity_id")
+  amount      Decimal?  @db.Decimal(18, 2)
+  proposerId  BigInt    @map("proposer_id")
+  currentStep Int?      @map("current_step")
+  status      String    @default("draft")
+  requestedAt DateTime? @map("requested_at") @db.Timestamptz
+  decidedAt   DateTime? @map("decided_at") @db.Timestamptz
+
+  workflow ApprovalWorkflow @relation("approval_requests_workflow_id", fields: [workflowId], references: [id])
+  proposer User             @relation("approval_requests_proposer_id", fields: [proposerId], references: [id])
+
+  purchaseOrdersByApprovalRequest   PurchaseOrder[]   @relation("purchase_orders_approval_request_id")
+  purchaseRequestsByApprovalRequest PurchaseRequest[] @relation("purchase_requests_approval_request_id")
+  depositsByDecisionApproval        Deposit[]         @relation("deposits_decision_approval_id")
+  reconciliationsByApprovalRequest  Reconciliation[]  @relation("reconciliations_approval_request_id")
+  approvalRecordsByApprovalRequest  ApprovalRecord[]  @relation("approval_records_approval_request_id")
+
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  createdBy BigInt?   @map("created_by")
+  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  updatedBy BigInt?   @map("updated_by")
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz
+
+  @@index([workflowId])
+  @@index([proposerId])
+  @@index([entityType, entityId])
+  @@map("approval_requests")
+}
+
+model ApprovalRecord {
+  id                BigInt   @id @default(autoincrement())
+  approvalRequestId BigInt   @map("approval_request_id")
+  stepNo            Int      @map("step_no")
+  actorId           BigInt   @map("actor_id")
+  decision          String
+  notes             String?  @db.Text
+  decidedAt         DateTime @map("decided_at") @db.Timestamptz
+
+  approvalRequest ApprovalRequest @relation("approval_records_approval_request_id", fields: [approvalRequestId], references: [id])
+  actor           User            @relation("approval_records_actor_id", fields: [actorId], references: [id])
+
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  createdBy BigInt?   @map("created_by")
+  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  updatedBy BigInt?   @map("updated_by")
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz
+
+  @@index([approvalRequestId])
+  @@index([actorId])
+  @@map("approval_records")
+}
+
+model Document {
+  id             BigInt    @id @default(autoincrement())
+  name           String
+  docType        String?   @map("doc_type")
+  docCategory    String?   @map("doc_category")
+  docNumber      String?   @map("doc_number")
+  docDate        DateTime? @map("doc_date") @db.Date
+  issuer         String?
+  status         String    @default("draft")
+  accessLevel    String?   @map("access_level")
+  currentVersion Int       @default(1) @map("current_version")
+
+  sampleIterationsByApprovalDoc      SampleIteration[]         @relation("sample_iterations_approval_doc_id")
+  packagingDesignsByApprovalDoc      PackagingDesign[]         @relation("packaging_designs_approval_doc_id")
+  readinessChecksByEvidenceDoc       ReadinessCheck[]          @relation("readiness_checks_evidence_doc_id")
+  qcRecordsByResultDoc               QcRecord[]                @relation("qc_records_result_doc_id")
+  handoverRecordsByBaDoc             HandoverRecord[]          @relation("handover_records_ba_doc_id")
+  inventoryTransactionsByEvidenceDoc InventoryTransaction[]    @relation("inventory_transactions_evidence_doc_id")
+  paymentsByProofDoc                 Payment[]                 @relation("payments_proof_doc_id")
+  financeTransactionsByProofDoc      FinanceTransaction[]      @relation("finance_transactions_proof_doc_id")
+  deadlinesBySourceDoc               Deadline[]                @relation("deadlines_source_doc_id")
+  documentVersionsByDocument         DocumentVersion[]         @relation("document_versions_document_id")
+  documentLinksByDocument            DocumentLink[]            @relation("document_links_document_id")
+  communicationAttachmentsByDocument CommunicationAttachment[] @relation("communication_attachments_document_id")
+
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  createdBy BigInt?   @map("created_by")
+  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  updatedBy BigInt?   @map("updated_by")
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz
+
+  @@map("documents")
+}
+
+model DocumentVersion {
+  id          BigInt    @id @default(autoincrement())
+  documentId  BigInt    @map("document_id")
+  versionNo   Int       @map("version_no")
+  storagePath String    @map("storage_path")
+  mimeType    String?   @map("mime_type")
+  uploadedBy  BigInt?   @map("uploaded_by")
+  uploadedAt  DateTime? @map("uploaded_at") @db.Timestamptz
+  notes       String?   @db.Text
+
+  document       Document @relation("document_versions_document_id", fields: [documentId], references: [id])
+  uploadedByUser User?    @relation("document_versions_uploaded_by", fields: [uploadedBy], references: [id])
+
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  createdBy BigInt?   @map("created_by")
+  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  updatedBy BigInt?   @map("updated_by")
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz
+
+  @@index([documentId])
+  @@index([uploadedBy])
+  @@map("document_versions")
+}
+
+model DocumentLink {
+  id         BigInt @id @default(autoincrement())
+  documentId BigInt @map("document_id")
+  entityType String @map("entity_type")
+  entityId   BigInt @map("entity_id")
+
+  document Document @relation("document_links_document_id", fields: [documentId], references: [id])
+
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  createdBy BigInt?   @map("created_by")
+  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  updatedBy BigInt?   @map("updated_by")
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz
+
+  @@index([documentId])
+  @@index([entityType, entityId])
+  @@map("document_links")
+}
+
+model CommunicationChannel {
+  id         BigInt  @id @default(autoincrement())
+  kind       String
+  accountRef String? @map("account_ref")
+
+  communicationLogsByChannel CommunicationLog[] @relation("communication_logs_channel_id")
+
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  createdBy BigInt?   @map("created_by")
+  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  updatedBy BigInt?   @map("updated_by")
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz
+
+  @@map("communication_channels")
+}
+
+model CommunicationLog {
+  id             BigInt   @id @default(autoincrement())
+  channelId      BigInt   @map("channel_id")
+  clientId       BigInt?  @map("client_id")
+  contactId      BigInt?  @map("contact_id")
+  entityType     String?  @map("entity_type")
+  entityId       BigInt?  @map("entity_id")
+  direction      String
+  occurredAt     DateTime @map("occurred_at") @db.Timestamptz
+  userId         BigInt?  @map("user_id")
+  subject        String?
+  bodyOrSummary  String?  @map("body_or_summary") @db.Text
+  providerMsgId  String?  @map("provider_msg_id")
+  deliveryStatus String?  @map("delivery_status")
+  followUpTaskId BigInt?  @map("follow_up_task_id")
+
+  channel      CommunicationChannel @relation("communication_logs_channel_id", fields: [channelId], references: [id])
+  client       Client?              @relation("communication_logs_client_id", fields: [clientId], references: [id])
+  contact      ClientContact?       @relation("communication_logs_contact_id", fields: [contactId], references: [id])
+  user         User?                @relation("communication_logs_user_id", fields: [userId], references: [id])
+  followUpTask Task?                @relation("communication_logs_follow_up_task_id", fields: [followUpTaskId], references: [id])
+
+  communicationAttachmentsByCommunicationLog CommunicationAttachment[] @relation("communication_attachments_communication_log_id")
+
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  createdBy BigInt?   @map("created_by")
+  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  updatedBy BigInt?   @map("updated_by")
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz
+
+  @@index([channelId])
+  @@index([clientId])
+  @@index([contactId])
+  @@index([userId])
+  @@index([followUpTaskId])
+  @@index([entityType, entityId])
+  @@map("communication_logs")
+}
+
+model CommunicationAttachment {
+  id                 BigInt @id @default(autoincrement())
+  communicationLogId BigInt @map("communication_log_id")
+  documentId         BigInt @map("document_id")
+
+  communicationLog CommunicationLog @relation("communication_attachments_communication_log_id", fields: [communicationLogId], references: [id])
+  document         Document         @relation("communication_attachments_document_id", fields: [documentId], references: [id])
+
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  createdBy BigInt?   @map("created_by")
+  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  updatedBy BigInt?   @map("updated_by")
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz
+
+  @@index([communicationLogId])
+  @@index([documentId])
+  @@map("communication_attachments")
+}
+
+model ActivityLog {
+  id            BigInt   @id @default(autoincrement())
+  occurredAt    DateTime @map("occurred_at") @db.Timestamptz
+  userId        BigInt?  @map("user_id")
+  entityType    String   @map("entity_type")
+  entityId      BigInt   @map("entity_id")
+  action        String
+  beforeData    Json?    @map("before_data")
+  afterData     Json?    @map("after_data")
+  note          String?  @db.Text
+  correctsLogId BigInt?  @map("corrects_log_id")
+
+  user        User?        @relation("activity_logs_user_id", fields: [userId], references: [id])
+  correctsLog ActivityLog? @relation("activity_logs_corrects_log_id", fields: [correctsLogId], references: [id])
+
+  activityLogsByCorrectsLog ActivityLog[] @relation("activity_logs_corrects_log_id")
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  createdBy BigInt?  @map("created_by")
+
+  @@index([userId])
+  @@index([correctsLogId])
+  @@index([entityType, entityId])
+  @@map("activity_logs")
+}
+
+model Session {
+  id         BigInt    @id @default(autoincrement())
+  userId     BigInt    @map("user_id")
+  tokenHash  String    @unique @map("token_hash")
+  expiresAt  DateTime  @map("expires_at") @db.Timestamptz
+  lastSeenAt DateTime? @map("last_seen_at") @db.Timestamptz
+  ip         String?
+  userAgent  String?   @map("user_agent")
+  revokedAt  DateTime? @map("revoked_at") @db.Timestamptz
+
+  user User @relation("sessions_user_id", fields: [userId], references: [id])
+
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  createdBy BigInt?   @map("created_by")
+  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  updatedBy BigInt?   @map("updated_by")
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+model ChecklistTemplate {
+  id       BigInt  @id @default(autoincrement())
+  code     String  @unique
+  name     String
+  workType String? @map("work_type")
+  isActive Boolean @default(true) @map("is_active")
+
+  productionRecordsByChecklistTemplate ProductionRecord[]      @relation("production_records_checklist_template_id")
+  checklistTemplateItemsByTemplate     ChecklistTemplateItem[] @relation("checklist_template_items_template_id")
+
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  createdBy BigInt?   @map("created_by")
+  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  updatedBy BigInt?   @map("updated_by")
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz
+
+  @@map("checklist_templates")
+}
+
+model ChecklistTemplateItem {
+  id               BigInt  @id @default(autoincrement())
+  templateId       BigInt  @map("template_id")
+  sortNo           Int?    @map("sort_no")
+  code             String?
+  label            String
+  autoEvent        String? @map("auto_event")
+  evidenceRequired Boolean @default(false) @map("evidence_required")
+  isRequired       Boolean @default(true) @map("is_required")
+
+  template ChecklistTemplate @relation("checklist_template_items_template_id", fields: [templateId], references: [id])
+
+  readinessChecksByTemplateItem ReadinessCheck[] @relation("readiness_checks_template_item_id")
+
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  createdBy BigInt?   @map("created_by")
+  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  updatedBy BigInt?   @map("updated_by")
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz
+
+  @@index([templateId])
+  @@map("checklist_template_items")
+}
+
+model MessageTemplate {
+  id       BigInt  @id @default(autoincrement())
+  code     String  @unique
+  channel  String
+  subject  String?
+  body     String  @db.Text
+  isActive Boolean @default(true) @map("is_active")
+
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  createdBy BigInt?   @map("created_by")
+  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  updatedBy BigInt?   @map("updated_by")
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz
+
+  @@map("message_templates")
+}
+
+model EmailAccount {
+  id          BigInt  @id @default(autoincrement())
+  name        String
+  fromAddress String? @map("from_address")
+  smtpHost    String? @map("smtp_host")
+  smtpPort    Int?    @map("smtp_port")
+  smtpUser    String? @map("smtp_user")
+  secretRef   String? @map("secret_ref")
+  isActive    Boolean @default(true) @map("is_active")
+
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  createdBy BigInt?   @map("created_by")
+  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  updatedBy BigInt?   @map("updated_by")
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz
+
+  @@map("email_accounts")
+}
+
+model WhatsappIntegration {
+  id            BigInt  @id @default(autoincrement())
+  provider      String
+  phoneNumberId String? @map("phone_number_id")
+  secretRef     String? @map("secret_ref")
+  isActive      Boolean @default(true) @map("is_active")
+
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  createdBy BigInt?   @map("created_by")
+  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  updatedBy BigInt?   @map("updated_by")
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz
+
+  @@map("whatsapp_integrations")
+}
+
+model SystemSetting {
+  id          BigInt  @id @default(autoincrement())
+  key         String  @unique
+  value       Json
+  description String? @db.Text
+
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  createdBy BigInt?   @map("created_by")
+  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  updatedBy BigInt?   @map("updated_by")
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz
+
+  @@map("system_settings")
+}
+
+model OutboxEvent {
+  id            BigInt    @id @default(autoincrement())
+  eventType     String    @map("event_type")
+  aggregateType String    @map("aggregate_type")
+  aggregateId   BigInt    @map("aggregate_id")
+  payload       Json
+  publishedAt   DateTime? @map("published_at") @db.Timestamptz
+  attempts      Int       @default(0)
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  createdBy BigInt?  @map("created_by")
+
+  @@map("outbox_events")
+}
