@@ -11,10 +11,15 @@ import { ClockService } from '../../common/time/clock.service';
 import type { Prisma } from '../../generated/prisma/client';
 import { OPEN_BPOM_STATUSES } from '../bpom/bpom.state';
 import { ApprovalsService } from '../approvals/approvals.service';
+import { PlanningService } from '../inventory/planning.service';
 
 const EXPIRING_WITHIN_DAYS = 90;
 const LIST_LIMIT = 8;
 const CLOSED_TASK = ['selesai', 'batal'];
+const STOCK_REF: Record<string, string> = {
+  raw_material: 'raw_materials',
+  packaging: 'packaging_items',
+};
 const day = (d: Date | null) => (d ? d.toISOString().slice(0, 10) : null);
 
 /** Bagian BRD §26–28 yang menunggu modulnya; dikirim ke UI supaya layar jujur soal apa yang belum ada. */
@@ -35,10 +40,9 @@ const WAITING = {
   ops: [
     'Jadwal produksi hari ini dan produksi berjalan',
     'Produksi terlambat',
-    'Kebutuhan bahan baku dan kemasan',
     'Batch menunggu QC dan batch tidak lulus QC',
     'Produk siap diserahkan',
-    'Persediaan produk dan kemasan khusus',
+    'Persediaan produk jadi',
   ],
 };
 
@@ -54,6 +58,7 @@ export class RoleDashboardsService {
     private readonly clock: ClockService,
     private readonly settings: SettingsService,
     private readonly approvals: ApprovalsService,
+    private readonly planning: PlanningService,
   ) {}
 
   private assert(user: AuthUser, ability: AppAbility, role: string) {
@@ -436,6 +441,7 @@ export class RoleDashboardsService {
       approvalsWaiting,
       workload,
       notReadyList,
+      stock,
     ] = await Promise.all([
       db.product.count({
         where: { AND: [b.product, { sampleStatus: 'disetujui' }] },
@@ -466,6 +472,7 @@ export class RoleDashboardsService {
           client: { select: { legalName: true } },
         },
       }),
+      this.planning.alerts(undefined, ability),
     ]);
     const ids = workload.map((w) => w.picUserId!);
     const users = ids.length
@@ -497,6 +504,28 @@ export class RoleDashboardsService {
         date: null,
         ref: { type: 'products', id: String(p.id) },
       })),
+      stockAlerts: {
+        critical: stock.alerts.filter((a) => a.severity === 'kritis').length,
+        warning: stock.alerts.filter((a) => a.severity === 'peringatan').length,
+        // kritis dulu; urutan dalam tingkat yang sama mengikuti hasil PlanningService
+        items: [...stock.alerts]
+          .sort(
+            (x, y) =>
+              Number(y.severity === 'kritis') - Number(x.severity === 'kritis'),
+          )
+          .slice(0, LIST_LIMIT)
+          .map((a) => ({
+            id: `${a.ref.type}:${a.ref.id}:${a.type}`,
+            title: a.message,
+            detail: null,
+            date: null,
+            ref: {
+              type: STOCK_REF[a.ref.type] ?? a.ref.type,
+              id: a.ref.id,
+            },
+            severity: a.severity,
+          })),
+      },
       waitingModules: WAITING.ops,
     };
   }

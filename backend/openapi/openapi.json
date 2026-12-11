@@ -24014,6 +24014,80 @@
               ]
             }
           },
+          "stockAlerts": {
+            "type": "object",
+            "properties": {
+              "critical": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "warning": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "detail": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "clientName": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "date": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "ref": {
+                      "type": "object",
+                      "properties": {
+                        "type": {
+                          "type": "string"
+                        },
+                        "id": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "type",
+                        "id"
+                      ]
+                    },
+                    "severity": {
+                      "type": "string",
+                      "enum": [
+                        "peringatan",
+                        "kritis"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "title",
+                    "ref",
+                    "severity"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "critical",
+              "warning",
+              "items"
+            ]
+          },
           "waitingModules": {
             "type": "array",
             "items": {
@@ -24026,6 +24100,7 @@
           "counts",
           "workload",
           "notReadyProducts",
+          "stockAlerts",
           "waitingModules"
         ]
       },

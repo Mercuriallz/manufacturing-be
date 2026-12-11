@@ -498,6 +498,13 @@ export const dashboardOps = z.object({
     z.object({ userId: id, name: z.string(), openTasks: z.number().int() }),
   ),
   notReadyProducts: z.array(dashItem),
+  stockAlerts: z.object({
+    critical: z.number().int(),
+    warning: z.number().int(),
+    items: z.array(
+      dashItem.extend({ severity: z.enum(['peringatan', 'kritis']) }),
+    ),
+  }),
   waitingModules: waiting,
 });
 export class DashboardCsDto extends createZodDto(dashboardCs) {}

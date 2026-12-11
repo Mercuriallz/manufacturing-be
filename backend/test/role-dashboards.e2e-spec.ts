@@ -172,6 +172,38 @@ describe('Dashboard per peran (e2e)', () => {
     expect(after.counts.overdueTasks).toBe(before.counts.overdueTasks);
   });
 
+  it('Ops: bahan di bawah stok minimum menambah hitungan peringatan stok (FR-IN-07)', async () => {
+    const ops = await loginAs(app, 'OPS');
+    const total = async () => {
+      const d = (await dash(ops.session, 'ops')).stockAlerts as {
+        critical: number;
+        warning: number;
+        items: { severity: string; ref: { type: string } }[];
+      };
+      return d;
+    };
+    const before = await total();
+    await as(app, ops.session)
+      .post(`${V}/raw-materials`)
+      .send({
+        code: `RM-D${Date.now()}`,
+        name: 'Bahan dashboard',
+        uom: 'kg',
+        minStock: '50',
+      })
+      .expect(201);
+    const after = await total();
+    expect(after.critical + after.warning).toBe(
+      before.critical + before.warning + 1,
+    );
+    expect(after.items.length).toBeLessThanOrEqual(8);
+    // kritis diurutkan lebih dulu
+    const sev = after.items.map((i) => i.severity);
+    expect(sev).toEqual(
+      [...sev].sort((a, b) => (a === 'kritis' ? -1 : b === 'kritis' ? 1 : 0)),
+    );
+  });
+
   it('NEGATIF: dashboard hanya untuk perannya; PIC Teknis dan Finance ditolak di ketiganya, Direktur boleh semuanya', async () => {
     const roles = {
       CS: await loginAs(app, 'CS'),
