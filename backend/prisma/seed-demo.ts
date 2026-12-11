@@ -1006,18 +1006,90 @@ async function seedFinance() {
   const fin = new Session('FINANCE');
   await cs.login(ACCOUNTS.find((a) => a.role === 'CS')!.email);
   await fin.login(ACCOUNTS.find((a) => a.role === 'FINANCE')!.email);
-  const have = await fin.get<{ meta: { total: number } }>(
-    '/invoice-requests?pageSize=1',
+  // PO yang masih verifikasi atau menunggu approval dimajukan beberapa buah lewat jalur resmi (verifikasi Legal/Ops, approval Direktur)
+  const legalS = new Session('LEGAL');
+  const opsS = new Session('OPS');
+  const dirS = new Session('DIR');
+  await legalS.login(ACCOUNTS.find((a) => a.role === 'LEGAL')!.email);
+  await opsS.login(ACCOUNTS.find((a) => a.role === 'OPS')!.email);
+  await dirS.login(ACCOUNTS.find((a) => a.role === 'DIR')!.email);
+  const early = await prisma.purchaseOrder.findMany({
+    where: {
+      status: { in: ['verifikasi', 'menunggu_approval'] },
+      deletedAt: null,
+    },
+    orderBy: { id: 'asc' },
+    take: 10,
+  });
+  let advanced = 0;
+  for (const po of early) {
+    if (advanced >= 6) break;
+    const act = (who: Session, action: string) =>
+      who.post(`/purchase-orders/${po.id}/transitions`, { action });
+    try {
+      if (po.status === 'verifikasi') {
+        await act(legalS, 'verify_legal').catch(() => undefined);
+        await act(opsS, 'verify_ops').catch(() => undefined);
+        await act(cs, 'verify_ok');
+      }
+      await act(dirS, 'approve');
+      advanced++;
+    } catch (e) {
+      console.log(
+        `   - PO ${po.poNo} belum dapat dimajukan: ${(e as Error).message.slice(0, 110)}`,
+      );
+    }
+  }
+  // PO yang menunggu TTD klien dimajukan ke aktif lewat jalur resmi supaya ada cukup PO untuk ditagih (sisakan 3 sebagai contoh)
+  for (const po of await prisma.purchaseOrder.findMany({
+    where: { status: 'menunggu_ttd_klien', deletedAt: null },
+    orderBy: { id: 'asc' },
+    take: Math.max(
+      0,
+      (await prisma.purchaseOrder.count({
+        where: { status: 'menunggu_ttd_klien', deletedAt: null },
+      })) - 3,
+    ),
+  })) {
+    try {
+      await cs.patch(`/purchase-orders/${po.id}`, {
+        clientSignedDate: dayOffset(-10),
+      });
+      await cs.upload(
+        `PO bertanda tangan ${po.poNo}`,
+        [{ entityType: 'purchase_orders', entityId: String(po.id) }],
+        'po_bertanda_tangan',
+        'kerja_sama',
+      );
+      await cs.post(`/purchase-orders/${po.id}/transitions`, {
+        action: 'client_signed',
+      });
+    } catch (e) {
+      console.log(
+        `   - PO ${po.poNo} tidak dapat diaktifkan: ${(e as Error).message.slice(0, 120)}`,
+      );
+    }
+  }
+  const billed = new Set(
+    (
+      await prisma.invoiceRequest.findMany({
+        where: { deletedAt: null },
+        select: { poId: true },
+      })
+    ).map((r) => r.poId),
   );
-  if (have.meta.total > 0) {
+  const pos = (
+    await prisma.purchaseOrder.findMany({
+      where: { status: 'aktif', frozen: false, deletedAt: null },
+      orderBy: { id: 'asc' },
+    })
+  ).filter((p) => !billed.has(p.id));
+  if (!pos.length) {
     console.log('Data keuangan sudah ada; dilewati.');
     return;
   }
-  const pos = await prisma.purchaseOrder.findMany({
-    where: { status: 'aktif', frozen: false, deletedAt: null },
-    orderBy: { id: 'asc' },
-    take: 16,
-  });
+  // skenario berputar mulai dari yang paling sedikit terwakili: variasi tetap muncul walau dijalankan bertahap
+  const offset = billed.size;
   let ok = 0;
   const skipped: string[] = [];
   const step = async (label: string, fn: () => Promise<unknown>) => {
@@ -1045,7 +1117,7 @@ async function seedFinance() {
     const amount = induk
       ? money(po.totalValue, Number(po.depositPct ?? 30))
       : money(po.totalValue, Number(po.dpPct ?? 50));
-    const scenario = i % 8;
+    const scenario = (i + offset) % 8;
     let req: { id: string } | undefined;
     await step(`permintaan ${po.poNo}`, async () => {
       req = await cs.post('/invoice-requests', {
@@ -1115,7 +1187,32 @@ async function seedFinance() {
       await step('bayar sebagian', () =>
         pay(money({ toString: () => amount }, 40), 'verify'),
       );
-    if (scenario === 5) await step('bayar lunas', () => pay(amount, 'verify'));
+    if (scenario === 5) {
+      await step('bayar lunas', () => pay(amount, 'verify'));
+      if (!induk)
+        // sisa nilai PO ditagihkan sebagai pelunasan, sudah dikirim ke klien dan belum dibayar
+        await step('pelunasan', async () => {
+          const rest = (
+            Number(po.totalValue.toString()) - Number(amount)
+          ).toFixed(2);
+          const r2 = await cs.post<{ id: string }>('/invoice-requests', {
+            poId,
+            invoiceType: 'pelunasan',
+            amount: rest,
+            billingBasis: 'Pelunasan setelah produksi dan QC selesai',
+          });
+          const i2 = await fin.post<{ id: string; invoiceNo: string }>(
+            '/invoices',
+            {
+              invoiceRequestId: r2.id,
+              issueDate: dayOffset(-1),
+              dueDate: dayOffset(29),
+            },
+          );
+          await upload(fin, `Invoice ${i2.invoiceNo}`, i2.id);
+          await fin.post(`/invoices/${i2.id}/transitions`, { action: 'send' });
+        });
+    }
     if (scenario === 6) {
       await step('bayar menunggu', () =>
         pay(money({ toString: () => amount }, 30)),
