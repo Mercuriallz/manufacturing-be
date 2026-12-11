@@ -1005,6 +1005,69 @@ export const reconciliation = z.object({
   ),
   ...audit,
 });
+export const readinessCheckItem = z.object({
+  id,
+  templateItemId: id,
+  code: ns,
+  label: z.string(),
+  autoEvent: ns,
+  isRequired: z.boolean(),
+  evidenceRequired: z.boolean(),
+  isMet: z.boolean(),
+  source: z.enum(E.ReadinessChecksSource),
+  /** Tanggal peristiwa terpenuhinya prasyarat. */
+  metAt: nts,
+  evidenceDocId: nid,
+  /** false = dihitung sistem dari modul lain dan tidak bisa dicentang manual. */
+  canSetManually: z.boolean(),
+});
+export const productionRecord = z.object({
+  id,
+  poItemId: id,
+  checklistTemplateId: nid,
+  readiness: z.enum(E.ProductionRecordsReadiness),
+  /** Tanggal prasyarat terakhir terpenuhi; titik mulai 30 Hari Kerja. */
+  readyAt: nts,
+  targetFinish: nts,
+  actualFinish: nts,
+  status: z.enum(E.ProductionRecordsStatus),
+  delayReasonId: nid,
+  poItem: z.object({
+    id,
+    qtyOrdered: z.string(),
+    uom: z.string(),
+    status: z.string(),
+  }),
+  po: z.object({
+    id,
+    poNo: z.string(),
+    poType: z.string(),
+    status: z.string(),
+  }),
+  client: z.object({ id, legalName: z.string() }),
+  product: z.object({ id, name: z.string(), productCode: z.string() }),
+  checks: z.array(readinessCheckItem),
+  summary: z.object({
+    required: z.number().int(),
+    met: z.number().int(),
+  }),
+  /** Alasan kemasan khusus belum boleh produksi (BR-04); null bila tidak ada. */
+  packagingIssue: ns,
+  /** Deadline 30 Hari Kerja (DL-02/DL-03) setelah siap produksi; dihitung sistem. */
+  deadline: z
+    .object({
+      ruleCode: z.string(),
+      dueDate: ts,
+      status: z.string(),
+      daysLeft: z.number().int().nullable(),
+    })
+    .nullable(),
+  ...audit,
+});
+export class ProductionRecordDto extends createZodDto(productionRecord) {}
+export class ProductionRecordPageDto extends createZodDto(
+  paginated(productionRecord),
+) {}
 export class ReconciliationDto extends createZodDto(reconciliation) {}
 export class ReconciliationPageDto extends createZodDto(
   paginated(reconciliation),

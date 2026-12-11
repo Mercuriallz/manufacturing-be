@@ -44,6 +44,7 @@ const HISTORY_ENTITIES = {
   payments: 'Payment',
   deposits: 'Deposit',
   reconciliations: 'Reconciliation',
+  production_records: 'ProductionRecord',
   documents: 'Document',
 } as const;
 type HistoryType = keyof typeof HISTORY_ENTITIES;
@@ -132,6 +133,8 @@ export class ActivityLogsService {
       payments: () => this.prisma.client.payment.count({ where }),
       deposits: () => this.prisma.client.deposit.count({ where }),
       reconciliations: () => this.prisma.client.reconciliation.count({ where }),
+      production_records: () =>
+        this.prisma.client.productionRecord.count({ where }),
       documents: async () =>
         (await this.documents.isVisible(id, user, ability)) ? 1 : 0,
     }[type]();

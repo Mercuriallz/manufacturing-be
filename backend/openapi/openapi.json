@@ -4700,6 +4700,314 @@
         ]
       }
     },
+    "/api/v1/production-records": {
+      "get": {
+        "operationId": "ProductionList",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 9007199254740991,
+              "default": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "pageSize",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 200,
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "menunggu",
+                "siap",
+                "produksi",
+                "tertunda",
+                "selesai",
+                "menunggu_qc",
+                "lulus",
+                "gagal"
+              ]
+            }
+          },
+          {
+            "name": "poId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "pattern": "^\\d+$",
+              "type": "string"
+            }
+          },
+          {
+            "name": "productId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "pattern": "^\\d+$",
+              "type": "string"
+            }
+          },
+          {
+            "name": "clientId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "pattern": "^\\d+$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductionRecordPageDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "production"
+        ]
+      },
+      "post": {
+        "operationId": "ProductionCreate",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateProductionRecordDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ProductionRecordDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "production"
+        ]
+      }
+    },
+    "/api/v1/production-records/{id}": {
+      "get": {
+        "operationId": "ProductionGet",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductionRecordDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "production"
+        ]
+      }
+    },
+    "/api/v1/production-records/{id}/refresh": {
+      "post": {
+        "operationId": "ProductionRefresh",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductionRecordDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "production"
+        ]
+      }
+    },
+    "/api/v1/production-records/{id}/readiness/{checkId}": {
+      "put": {
+        "operationId": "ProductionSetReadiness",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "checkId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetReadinessDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductionRecordDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "production"
+        ]
+      }
+    },
+    "/api/v1/production-records/{id}/available-transitions": {
+      "get": {
+        "operationId": "ProductionAvailableTransitions",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AvailableTransitionsDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "production"
+        ]
+      }
+    },
+    "/api/v1/production-records/{id}/transitions": {
+      "post": {
+        "operationId": "ProductionTransition",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TransitionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransitionResultDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "production"
+        ]
+      }
+    },
     "/api/v1/agreements": {
       "post": {
         "operationId": "AgreementsCreate",
@@ -14730,6 +15038,656 @@
         },
         "required": [
           "settledDate"
+        ],
+        "additionalProperties": false
+      },
+      "ProductionRecordPageDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "poItemId": {
+                  "type": "string"
+                },
+                "checklistTemplateId": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "readiness": {
+                  "type": "string",
+                  "enum": [
+                    "belum_siap",
+                    "siap"
+                  ]
+                },
+                "readyAt": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "targetFinish": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "actualFinish": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "menunggu",
+                    "siap",
+                    "produksi",
+                    "tertunda",
+                    "selesai",
+                    "menunggu_qc",
+                    "lulus",
+                    "gagal"
+                  ]
+                },
+                "delayReasonId": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "poItem": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "qtyOrdered": {
+                      "type": "string"
+                    },
+                    "uom": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "qtyOrdered",
+                    "uom",
+                    "status"
+                  ]
+                },
+                "po": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "poNo": {
+                      "type": "string"
+                    },
+                    "poType": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "poNo",
+                    "poType",
+                    "status"
+                  ]
+                },
+                "client": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "legalName": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "legalName"
+                  ]
+                },
+                "product": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "productCode": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "productCode"
+                  ]
+                },
+                "checks": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "templateItemId": {
+                        "type": "string"
+                      },
+                      "code": {
+                        "type": "string",
+                        "nullable": true
+                      },
+                      "label": {
+                        "type": "string"
+                      },
+                      "autoEvent": {
+                        "type": "string",
+                        "nullable": true
+                      },
+                      "isRequired": {
+                        "type": "boolean"
+                      },
+                      "evidenceRequired": {
+                        "type": "boolean"
+                      },
+                      "isMet": {
+                        "type": "boolean"
+                      },
+                      "source": {
+                        "type": "string",
+                        "enum": [
+                          "otomatis",
+                          "manual"
+                        ]
+                      },
+                      "metAt": {
+                        "type": "string",
+                        "nullable": true
+                      },
+                      "evidenceDocId": {
+                        "type": "string",
+                        "nullable": true
+                      },
+                      "canSetManually": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "templateItemId",
+                      "code",
+                      "label",
+                      "autoEvent",
+                      "isRequired",
+                      "evidenceRequired",
+                      "isMet",
+                      "source",
+                      "metAt",
+                      "evidenceDocId",
+                      "canSetManually"
+                    ]
+                  }
+                },
+                "summary": {
+                  "type": "object",
+                  "properties": {
+                    "required": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "met": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "required",
+                    "met"
+                  ]
+                },
+                "packagingIssue": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "deadline": {
+                  "type": "object",
+                  "properties": {
+                    "ruleCode": {
+                      "type": "string"
+                    },
+                    "dueDate": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string"
+                    },
+                    "daysLeft": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "nullable": true
+                    }
+                  },
+                  "required": [
+                    "ruleCode",
+                    "dueDate",
+                    "status",
+                    "daysLeft"
+                  ],
+                  "nullable": true
+                },
+                "createdAt": {
+                  "type": "string"
+                },
+                "createdBy": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "updatedAt": {
+                  "type": "string"
+                },
+                "updatedBy": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "deletedAt": {
+                  "type": "string",
+                  "nullable": true
+                }
+              },
+              "required": [
+                "id",
+                "poItemId",
+                "checklistTemplateId",
+                "readiness",
+                "readyAt",
+                "targetFinish",
+                "actualFinish",
+                "status",
+                "delayReasonId",
+                "poItem",
+                "po",
+                "client",
+                "product",
+                "checks",
+                "summary",
+                "packagingIssue",
+                "deadline",
+                "createdAt",
+                "createdBy",
+                "updatedAt",
+                "updatedBy",
+                "deletedAt"
+              ]
+            }
+          },
+          "meta": {
+            "type": "object",
+            "properties": {
+              "page": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "pageSize": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "total": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "page",
+              "pageSize",
+              "total"
+            ]
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
+      },
+      "ProductionRecordDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "poItemId": {
+            "type": "string"
+          },
+          "checklistTemplateId": {
+            "type": "string",
+            "nullable": true
+          },
+          "readiness": {
+            "type": "string",
+            "enum": [
+              "belum_siap",
+              "siap"
+            ]
+          },
+          "readyAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "targetFinish": {
+            "type": "string",
+            "nullable": true
+          },
+          "actualFinish": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "menunggu",
+              "siap",
+              "produksi",
+              "tertunda",
+              "selesai",
+              "menunggu_qc",
+              "lulus",
+              "gagal"
+            ]
+          },
+          "delayReasonId": {
+            "type": "string",
+            "nullable": true
+          },
+          "poItem": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "qtyOrdered": {
+                "type": "string"
+              },
+              "uom": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "qtyOrdered",
+              "uom",
+              "status"
+            ]
+          },
+          "po": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "poNo": {
+                "type": "string"
+              },
+              "poType": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "poNo",
+              "poType",
+              "status"
+            ]
+          },
+          "client": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "legalName": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "legalName"
+            ]
+          },
+          "product": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "productCode": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "productCode"
+            ]
+          },
+          "checks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "templateItemId": {
+                  "type": "string"
+                },
+                "code": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "label": {
+                  "type": "string"
+                },
+                "autoEvent": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "isRequired": {
+                  "type": "boolean"
+                },
+                "evidenceRequired": {
+                  "type": "boolean"
+                },
+                "isMet": {
+                  "type": "boolean"
+                },
+                "source": {
+                  "type": "string",
+                  "enum": [
+                    "otomatis",
+                    "manual"
+                  ]
+                },
+                "metAt": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "evidenceDocId": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "canSetManually": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "id",
+                "templateItemId",
+                "code",
+                "label",
+                "autoEvent",
+                "isRequired",
+                "evidenceRequired",
+                "isMet",
+                "source",
+                "metAt",
+                "evidenceDocId",
+                "canSetManually"
+              ]
+            }
+          },
+          "summary": {
+            "type": "object",
+            "properties": {
+              "required": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "met": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "required",
+              "met"
+            ]
+          },
+          "packagingIssue": {
+            "type": "string",
+            "nullable": true
+          },
+          "deadline": {
+            "type": "object",
+            "properties": {
+              "ruleCode": {
+                "type": "string"
+              },
+              "dueDate": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              },
+              "daysLeft": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991,
+                "nullable": true
+              }
+            },
+            "required": [
+              "ruleCode",
+              "dueDate",
+              "status",
+              "daysLeft"
+            ],
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "createdBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "updatedAt": {
+            "type": "string"
+          },
+          "updatedBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "deletedAt": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "poItemId",
+          "checklistTemplateId",
+          "readiness",
+          "readyAt",
+          "targetFinish",
+          "actualFinish",
+          "status",
+          "delayReasonId",
+          "poItem",
+          "po",
+          "client",
+          "product",
+          "checks",
+          "summary",
+          "packagingIssue",
+          "deadline",
+          "createdAt",
+          "createdBy",
+          "updatedAt",
+          "updatedBy",
+          "deletedAt"
+        ]
+      },
+      "CreateProductionRecordDto": {
+        "type": "object",
+        "properties": {
+          "poItemId": {
+            "type": "string",
+            "pattern": "^\\d+$"
+          },
+          "poId": {
+            "type": "string",
+            "pattern": "^\\d+$"
+          }
+        },
+        "additionalProperties": false
+      },
+      "SetReadinessDto": {
+        "type": "object",
+        "properties": {
+          "met": {
+            "type": "boolean"
+          },
+          "metDate": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "evidenceDocId": {
+            "type": "string",
+            "pattern": "^\\d+$"
+          }
+        },
+        "required": [
+          "met"
         ],
         "additionalProperties": false
       },
