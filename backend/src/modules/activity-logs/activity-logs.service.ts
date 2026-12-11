@@ -9,6 +9,7 @@ import { notFound } from '../../common/http/ids';
 import { paginated, skipTake } from '../../common/pagination/pagination';
 import { PrismaService } from '../../common/prisma/prisma.service';
 import { Prisma } from '../../generated/prisma/client';
+import { DocumentsService } from '../documents/documents.service';
 import { EntityHistoryDto, ListActivityLogsDto } from './activity-logs.dto';
 
 const LOG_SELECT = {
@@ -41,6 +42,7 @@ const HISTORY_ENTITIES = {
   invoice_requests: 'InvoiceRequest',
   invoices: 'Invoice',
   payments: 'Payment',
+  documents: 'Document',
 } as const;
 type HistoryType = keyof typeof HISTORY_ENTITIES;
 
@@ -49,6 +51,7 @@ export class ActivityLogsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly abilities: AbilityFactory,
+    private readonly documents: DocumentsService,
   ) {}
 
   /** Log global: hanya peran dengan izin `read ActivityLog` (Direktur, BRD §4A) yang sampai ke sini (dijaga @CheckAbility). */
@@ -125,6 +128,8 @@ export class ActivityLogsService {
         this.prisma.client.invoiceRequest.count({ where }),
       invoices: () => this.prisma.client.invoice.count({ where }),
       payments: () => this.prisma.client.payment.count({ where }),
+      documents: async () =>
+        (await this.documents.isVisible(id, user, ability)) ? 1 : 0,
     }[type]();
     if (!exists) return notFound('Data');
     const logWhere = { entityType, entityId: id };

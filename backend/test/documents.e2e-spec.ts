@@ -296,6 +296,15 @@ describe('Documents (e2e)', () => {
         .get(`/api/v1/documents?q=${doc.body.name}`)
         .expect(200);
       expect(dirList.body.data).toHaveLength(1);
+
+      // riwayat dokumen mengikuti aturan visibilitas yang sama
+      await as(app, cs.session)
+        .get(`/api/v1/activity-logs/entity/documents/${doc.body.id}`)
+        .expect(404);
+      const hist = await as(app, dir.session)
+        .get(`/api/v1/activity-logs/entity/documents/${doc.body.id}`)
+        .expect(200);
+      expect(hist.body.data.length).toBeGreaterThan(0);
     });
 
     it('PIC Teknis (scope assigned): hanya dokumen buatannya sendiri atau tertaut ke entitas tugasnya', async () => {

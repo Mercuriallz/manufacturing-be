@@ -105,6 +105,14 @@ export class DocumentsService {
     return doc;
   }
 
+  /** Dipakai modul lain (riwayat aktivitas) agar aturan visibilitas dokumen tetap satu pintu. */
+  async isVisible(id: bigint, user: AuthUser, ability: AppAbility) {
+    const n = await this.prisma.client.document.count({
+      where: { id, ...(await this.visibility(user, ability)) },
+    });
+    return n > 0;
+  }
+
   private async assertUploaded(storagePath: string, user: AuthUser) {
     if (!storagePath.startsWith(`documents/pending/${user.id}/`)) {
       throw new BusinessRuleError(
