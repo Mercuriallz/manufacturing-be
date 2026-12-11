@@ -6,6 +6,8 @@ const base: ProductionCtx = {
   poType: 'sekaligus',
   unmetLabels: [],
   packagingIssue: null,
+  batchCount: 0,
+  batchesInProgress: 0,
 };
 const reasons = async (
   state: Parameters<typeof productionMachine.available>[0],
@@ -49,5 +51,20 @@ describe('productionMachine', () => {
   it('tidak ada jalan lain dari menunggu; siap hanya bisa dikembalikan', () => {
     expect(productionMachine.actionsFor('menunggu')).toEqual(['mark_ready']);
     expect(productionMachine.actionsFor('siap')).toEqual(['revert']);
+  });
+
+  it('produksi selesai butuh Batch dan tidak ada Batch yang masih berjalan', async () => {
+    expect(await reasons('produksi', 'finish_production', {})).toEqual([
+      'NO_BATCH',
+    ]);
+    expect(
+      await reasons('produksi', 'finish_production', {
+        batchCount: 2,
+        batchesInProgress: 1,
+      }),
+    ).toEqual(['BATCH_IN_PROGRESS']);
+    expect(
+      await reasons('produksi', 'finish_production', { batchCount: 2 }),
+    ).toEqual([]);
   });
 });

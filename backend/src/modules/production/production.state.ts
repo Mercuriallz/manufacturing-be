@@ -11,6 +11,9 @@ export interface ProductionCtx {
   unmetLabels: string[];
   /** Kemasan khusus yang belum disetujui desain + biayanya (BR-04); null = tidak ada masalah. */
   packagingIssue: string | null;
+  /** Jumlah Batch (belum dihapus) dan yang masih menunggu/berjalan/tertunda. */
+  batchCount: number;
+  batchesInProgress: number;
 }
 
 const ref = (c: ProductionCtx) => ({
@@ -42,11 +45,29 @@ function readyGuard(c: ProductionCtx): GuardResult {
   return r.length ? r : true;
 }
 
+/** Produksi dianggap selesai bila ada Batch dan semuanya sudah selesai diproduksi (FR-OP-03). */
+function finishGuard(c: ProductionCtx): GuardResult {
+  const r = [];
+  if (c.batchCount < 1)
+    r.push({
+      code: 'NO_BATCH',
+      message: 'Belum ada Batch yang diproduksi.',
+      ref: ref(c),
+    });
+  if (c.batchesInProgress > 0)
+    r.push({
+      code: 'BATCH_IN_PROGRESS',
+      message: `Masih ada ${c.batchesInProgress} Batch yang belum selesai diproduksi.`,
+      ref: ref(c),
+    });
+  return r.length ? r : true;
+}
+
 const update = { action: 'update', subject: 'ProductionRecord' };
 
 /**
- * State machine catatan produksi per item PO. Baru dua status (`menunggu`, `siap`); `produksi` dan seterusnya
- * ditambahkan bersama modul Batch. Tidak ada jalan dari `menunggu` ke status lain selain lewat checklist lengkap.
+ * State machine catatan produksi per item PO: `menunggu → siap` (checklist lengkap, BR-07), `siap → produksi` (otomatis saat Batch
+ * pertama dimulai), `produksi → selesai` (semua Batch selesai diproduksi), dan `lulus` (otomatis saat semua Batch lulus QC).
  */
 export const productionMachine = defineMachine<ProductionStatus, ProductionCtx>(
   'production_record',
@@ -62,6 +83,16 @@ export const productionMachine = defineMachine<ProductionStatus, ProductionCtx>(
     },
     siap: {
       revert: { to: 'menunggu', permission: update, guard: () => true },
+    },
+    // `siap → produksi` terjadi otomatis saat Batch pertama dimulai (lihat BatchesService), bukan transisi manual.
+    produksi: {
+      finish_production: {
+        to: 'selesai',
+        permission: update,
+        guard: finishGuard,
+        blockedCode: 'PRODUCTION_NOT_FINISHABLE',
+        blockedMessage: 'Produksi item PO belum dapat ditandai selesai.',
+      },
     },
   },
 );

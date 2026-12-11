@@ -9,7 +9,8 @@ import { DbTx, PrismaService } from '../../common/prisma/prisma.service';
 import { ClockService } from '../../common/time/clock.service';
 import { Prisma } from '../../generated/prisma/client';
 import { DeadlineEngine } from '../deadlines/deadline-engine.service';
-import { day, err } from '../finance/finance.util';
+import { day, err, notify } from '../finance/finance.util';
+import { allBatchesPassed, quantities } from './production.util';
 import {
   CreateProductionRecordDto,
   ListProductionRecordsDto,
@@ -48,6 +49,18 @@ const include = {
       },
       product: { select: { id: true, name: true, productCode: true } },
     },
+  },
+  productionBatchesByProductionRecord: {
+    where: { deletedAt: null },
+    select: {
+      id: true,
+      batchNo: true,
+      qtyPlanned: true,
+      qtyActual: true,
+      status: true,
+      productionDate: true,
+    },
+    orderBy: { id: 'asc' },
   },
   readinessChecksByProductionRecord: {
     where: { deletedAt: null },
@@ -136,8 +149,14 @@ export class ProductionService {
     row: Row,
     packaging: string | null,
     deadline: Awaited<ReturnType<ProductionService['deadlineOf']>>,
+    qty: Awaited<ReturnType<typeof quantities>>,
   ) {
-    const { poItem, readinessChecksByProductionRecord, ...rest } = row;
+    const {
+      poItem,
+      readinessChecksByProductionRecord,
+      productionBatchesByProductionRecord,
+      ...rest
+    } = row;
     const { po, product, ...item } = poItem;
     const { client, ...poRest } = po;
     const checks = [...readinessChecksByProductionRecord]
@@ -175,15 +194,18 @@ export class ProductionService {
       },
       packagingIssue: packaging,
       deadline,
+      batches: productionBatchesByProductionRecord,
+      quantities: qty,
     };
   }
 
   private async view(row: Row) {
-    const [packaging, deadline] = await Promise.all([
+    const [packaging, deadline, qty] = await Promise.all([
       this.packagingIssue(this.prisma.client, row.poItem.product.id),
       this.deadlineOf(row.id),
+      quantities(this.prisma.client, row.id),
     ]);
-    return this.present(row, packaging, deadline);
+    return this.present(row, packaging, deadline, qty);
   }
 
   async list(q: ListProductionRecordsDto, ability: AppAbility) {
@@ -569,7 +591,16 @@ export class ProductionService {
       select: { id: true },
     });
     if (!found) return notFound('Catatan produksi');
-    await this.sync(tx, id);
+    await this.lock(tx, id);
+    const current = await tx.productionRecord.findFirstOrThrow({
+      where: { id },
+      select: { status: true },
+    });
+    if (current.status === 'menunggu') await this.sync(tx, id);
+    const batchStates = await tx.productionBatch.findMany({
+      where: { productionRecordId: id, deletedAt: null },
+      select: { status: true },
+    });
     const rec = await tx.productionRecord.findFirstOrThrow({
       where: { id },
       include: {
@@ -592,6 +623,10 @@ export class ProductionService {
       poType: rec.poItem.po.poType,
       unmetLabels: unmet,
       packagingIssue: await this.packagingIssue(tx, rec.poItem.productId),
+      batchCount: batchStates.length,
+      batchesInProgress: batchStates.filter((b) =>
+        ['menunggu', 'produksi', 'tertunda'].includes(b.status),
+      ).length,
     };
     return {
       status: rec.status as ProductionStatus,
@@ -610,6 +645,66 @@ export class ProductionService {
       select: { id: true },
     });
     for (const r of rows) await this.deadlines.cancel(tx, r.id, reason);
+  }
+
+  /**
+   * FR-OP-04: kekurangan qty (aktual < qty PO) membuat draft rekonsiliasi jenis "kurang" untuk CS/Finance, lengkap dengan
+   * qty awal dan aktual; nilai penyesuaian diisi pengusul. Idempoten per (PO, item). Kelebihan tidak membuat apa pun:
+   * ia menunggu persetujuan klien pada Batch (BR-08).
+   */
+  private async openShortageReconciliation(
+    tx: DbTx,
+    rec: { poItemId: bigint; poItem: { poId: bigint; productId: bigint } },
+    id: bigint,
+  ) {
+    const q = await quantities(tx, id);
+    if (q.shortage === '0') return;
+    const lastBatch = await tx.productionBatch.findFirst({
+      where: { productionRecordId: id, deletedAt: null },
+      orderBy: { id: 'desc' },
+      select: { id: true, batchNo: true },
+    });
+    const exists = await tx.reconciliation.count({
+      where: {
+        poId: rec.poItem.poId,
+        batchId: lastBatch?.id ?? null,
+        reconType: 'kurang',
+        deletedAt: null,
+      },
+    });
+    if (exists) return;
+    const basis = `Qty aktual ${q.actual} dari ${q.ordered} (kurang ${q.shortage}, toleransi ±${q.tolerancePct}%${
+      q.outsideTolerance ? ', di luar toleransi' : ', dalam toleransi'
+    }). Dibuat otomatis saat produksi selesai; isi nilai penyesuaian lalu ajukan.`;
+    const created = await tx.reconciliation.create({
+      data: {
+        poId: rec.poItem.poId,
+        batchId: lastBatch?.id ?? null,
+        reconType: 'kurang',
+        calculationBasis: basis,
+        qtyInitial: new Prisma.Decimal(q.ordered),
+        qtyActual: new Prisma.Decimal(q.actual),
+        qtyDiff: new Prisma.Decimal(q.actual).minus(q.ordered),
+        status: 'draft',
+      },
+    });
+    await this.activity.record(
+      {
+        entityType: 'reconciliations',
+        entityId: created.id,
+        action: 'reconciliation.created',
+        after: { poId: rec.poItem.poId, reconType: 'kurang', auto: true },
+      },
+      tx,
+    );
+    for (const role of ['CS', 'FINANCE'])
+      await notify(
+        tx,
+        this.clock,
+        { role },
+        { type: 'reconciliations', id: created.id },
+        'Produksi selesai dengan kekurangan qty; rekonsiliasi draft menunggu nilai penyesuaian.',
+      );
   }
 
   /** Efek samping transisi di transaksi yang sama; satu-satunya tempat status catatan produksi berubah. */
@@ -654,6 +749,24 @@ export class ProductionService {
         where: { id: rec.poItemId },
         data: { status: 'siap' },
       });
+    } else if (input.action === 'finish_production') {
+      data.actualFinish = this.clock.today();
+      const ruleCode = DEADLINE_BY_PO_TYPE[rec.poItem.po.poType];
+      if (ruleCode)
+        await this.deadlines.fulfilByEntity(
+          tx,
+          ruleCode,
+          'production_records',
+          id,
+        );
+      // Bila semua Batch sudah lulus QC sebelum produksi dinyatakan selesai, item langsung lulus (BR-09).
+      const passed = await allBatchesPassed(tx, id);
+      if (passed) data.status = 'lulus';
+      await tx.purchaseOrderItem.update({
+        where: { id: rec.poItemId },
+        data: { status: passed ? 'siap_serah' : 'qc' },
+      });
+      await this.openShortageReconciliation(tx, rec, id);
     } else if (input.action === 'revert') {
       const note = input.note?.trim();
       if (!note)

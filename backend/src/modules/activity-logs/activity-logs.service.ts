@@ -45,6 +45,8 @@ const HISTORY_ENTITIES = {
   deposits: 'Deposit',
   reconciliations: 'Reconciliation',
   production_records: 'ProductionRecord',
+  production_batches: 'ProductionBatch',
+  qc_records: 'QcRecord',
   documents: 'Document',
 } as const;
 type HistoryType = keyof typeof HISTORY_ENTITIES;
@@ -135,6 +137,9 @@ export class ActivityLogsService {
       reconciliations: () => this.prisma.client.reconciliation.count({ where }),
       production_records: () =>
         this.prisma.client.productionRecord.count({ where }),
+      production_batches: () =>
+        this.prisma.client.productionBatch.count({ where }),
+      qc_records: () => this.prisma.client.qcRecord.count({ where }),
       documents: async () =>
         (await this.documents.isVisible(id, user, ability)) ? 1 : 0,
     }[type]();

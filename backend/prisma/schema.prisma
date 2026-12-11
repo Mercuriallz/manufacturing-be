@@ -516,9 +516,12 @@ model ProductionBatch {
   status               String    @default("menunggu")
   deviationNotes       String?   @map("deviation_notes") @db.Text
   excessClientApproved Boolean   @default(false) @map("excess_client_approved")
+  delayReasonId        BigInt?   @map("delay_reason_id")
+  delayNote            String?   @map("delay_note") @db.Text
 
   productionRecord ProductionRecord @relation("production_batches_production_record_id", fields: [productionRecordId], references: [id])
   product          Product          @relation("production_batches_product_id", fields: [productId], references: [id])
+  delayReason      DelayReason?     @relation("production_batches_delay_reason_id", fields: [delayReasonId], references: [id])
 
   qcRecordsByBatch                       QcRecord[]             @relation("qc_records_batch_id")
   retainedSamplesByBatch                 RetainedSample[]       @relation("retained_samples_batch_id")
@@ -535,6 +538,7 @@ model ProductionBatch {
 
   @@index([productionRecordId])
   @@index([productId])
+  @@index([delayReasonId])
   @@map("production_batches")
 }
 
@@ -1420,6 +1424,7 @@ model DelayReason {
   party        String
   requiresNote Boolean @default(false) @map("requires_note")
 
+  productionBatchesByDelayReason ProductionBatch[] @relation("production_batches_delay_reason_id")
   productionRecordsByDelayReason ProductionRecord[] @relation("production_records_delay_reason_id")
   tasksByDelayReason             Task[]             @relation("tasks_delay_reason_id")
 

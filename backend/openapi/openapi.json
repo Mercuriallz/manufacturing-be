@@ -5008,6 +5008,733 @@
         ]
       }
     },
+    "/api/v1/production-batches": {
+      "get": {
+        "operationId": "BatchesList",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 9007199254740991,
+              "default": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "pageSize",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 200,
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "menunggu",
+                "produksi",
+                "tertunda",
+                "selesai",
+                "menunggu_qc",
+                "lulus",
+                "gagal"
+              ]
+            }
+          },
+          {
+            "name": "productionRecordId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "pattern": "^\\d+$",
+              "type": "string"
+            }
+          },
+          {
+            "name": "poId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "pattern": "^\\d+$",
+              "type": "string"
+            }
+          },
+          {
+            "name": "productId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "pattern": "^\\d+$",
+              "type": "string"
+            }
+          },
+          {
+            "name": "clientId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "pattern": "^\\d+$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductionBatchPageDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "production"
+        ]
+      },
+      "post": {
+        "operationId": "BatchesCreate",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateBatchDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductionBatchDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "production"
+        ]
+      }
+    },
+    "/api/v1/production-batches/{id}": {
+      "get": {
+        "operationId": "BatchesGet",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductionBatchDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "production"
+        ]
+      },
+      "patch": {
+        "operationId": "BatchesUpdate",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateBatchDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductionBatchDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "production"
+        ]
+      }
+    },
+    "/api/v1/production-batches/{id}/delay-reason": {
+      "put": {
+        "operationId": "BatchesSetDelayReason",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetBatchDelayReasonDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductionBatchDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "production"
+        ]
+      }
+    },
+    "/api/v1/production-batches/{id}/excess-approval": {
+      "post": {
+        "operationId": "BatchesApproveExcess",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExcessApprovalDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductionBatchDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "production"
+        ]
+      }
+    },
+    "/api/v1/production-batches/{id}/available-transitions": {
+      "get": {
+        "operationId": "BatchesAvailableTransitions",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AvailableTransitionsDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "production"
+        ]
+      }
+    },
+    "/api/v1/production-batches/{id}/transitions": {
+      "post": {
+        "operationId": "BatchesTransition",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TransitionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransitionResultDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "production"
+        ]
+      }
+    },
+    "/api/v1/qc-records": {
+      "get": {
+        "operationId": "QcList",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 9007199254740991,
+              "default": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "pageSize",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 200,
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "menunggu",
+                "pemeriksaan",
+                "lulus",
+                "tidak_lulus",
+                "ulang"
+              ]
+            }
+          },
+          {
+            "name": "batchId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "pattern": "^\\d+$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QcRecordPageDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "qc"
+        ]
+      }
+    },
+    "/api/v1/qc-records/{id}": {
+      "get": {
+        "operationId": "QcGet",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QcRecordDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "qc"
+        ]
+      },
+      "patch": {
+        "operationId": "QcUpdate",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateQcDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QcRecordDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "qc"
+        ]
+      }
+    },
+    "/api/v1/qc-records/{id}/available-transitions": {
+      "get": {
+        "operationId": "QcAvailableTransitions",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AvailableTransitionsDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "qc"
+        ]
+      }
+    },
+    "/api/v1/qc-records/{id}/transitions": {
+      "post": {
+        "operationId": "QcTransition",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TransitionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransitionResultDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "qc"
+        ]
+      }
+    },
+    "/api/v1/retained-samples": {
+      "get": {
+        "operationId": "RetainedSamplesList",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 9007199254740991,
+              "default": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "pageSize",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 200,
+              "type": "string"
+            }
+          },
+          {
+            "name": "batchId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "pattern": "^\\d+$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RetainedSamplePageDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "qc"
+        ]
+      },
+      "post": {
+        "operationId": "RetainedSamplesCreate",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateRetainedDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RetainedSampleDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "qc"
+        ]
+      }
+    },
+    "/api/v1/retained-samples/{id}": {
+      "get": {
+        "operationId": "RetainedSamplesGet",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RetainedSampleDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "qc"
+        ]
+      },
+      "patch": {
+        "operationId": "RetainedSamplesUpdate",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateRetainedDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RetainedSampleDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "qc"
+        ]
+      }
+    },
     "/api/v1/agreements": {
       "post": {
         "operationId": "AgreementsCreate",
@@ -15260,6 +15987,90 @@
                     "met"
                   ]
                 },
+                "batches": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "batchNo": {
+                        "type": "string"
+                      },
+                      "qtyPlanned": {
+                        "type": "string"
+                      },
+                      "qtyActual": {
+                        "type": "string",
+                        "nullable": true
+                      },
+                      "status": {
+                        "type": "string",
+                        "enum": [
+                          "menunggu",
+                          "produksi",
+                          "tertunda",
+                          "selesai",
+                          "menunggu_qc",
+                          "lulus",
+                          "gagal"
+                        ]
+                      },
+                      "productionDate": {
+                        "type": "string",
+                        "nullable": true
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "batchNo",
+                      "qtyPlanned",
+                      "qtyActual",
+                      "status",
+                      "productionDate"
+                    ]
+                  }
+                },
+                "quantities": {
+                  "type": "object",
+                  "properties": {
+                    "ordered": {
+                      "type": "string"
+                    },
+                    "planned": {
+                      "type": "string"
+                    },
+                    "actual": {
+                      "type": "string"
+                    },
+                    "shortage": {
+                      "type": "string"
+                    },
+                    "excess": {
+                      "type": "string"
+                    },
+                    "tolerancePct": {
+                      "type": "string"
+                    },
+                    "outsideTolerance": {
+                      "type": "boolean"
+                    },
+                    "excessApproved": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "ordered",
+                    "planned",
+                    "actual",
+                    "shortage",
+                    "excess",
+                    "tolerancePct",
+                    "outsideTolerance",
+                    "excessApproved"
+                  ]
+                },
                 "packagingIssue": {
                   "type": "string",
                   "nullable": true
@@ -15326,6 +16137,8 @@
                 "product",
                 "checks",
                 "summary",
+                "batches",
+                "quantities",
                 "packagingIssue",
                 "deadline",
                 "createdAt",
@@ -15581,6 +16394,90 @@
               "met"
             ]
           },
+          "batches": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "batchNo": {
+                  "type": "string"
+                },
+                "qtyPlanned": {
+                  "type": "string"
+                },
+                "qtyActual": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "menunggu",
+                    "produksi",
+                    "tertunda",
+                    "selesai",
+                    "menunggu_qc",
+                    "lulus",
+                    "gagal"
+                  ]
+                },
+                "productionDate": {
+                  "type": "string",
+                  "nullable": true
+                }
+              },
+              "required": [
+                "id",
+                "batchNo",
+                "qtyPlanned",
+                "qtyActual",
+                "status",
+                "productionDate"
+              ]
+            }
+          },
+          "quantities": {
+            "type": "object",
+            "properties": {
+              "ordered": {
+                "type": "string"
+              },
+              "planned": {
+                "type": "string"
+              },
+              "actual": {
+                "type": "string"
+              },
+              "shortage": {
+                "type": "string"
+              },
+              "excess": {
+                "type": "string"
+              },
+              "tolerancePct": {
+                "type": "string"
+              },
+              "outsideTolerance": {
+                "type": "boolean"
+              },
+              "excessApproved": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "ordered",
+              "planned",
+              "actual",
+              "shortage",
+              "excess",
+              "tolerancePct",
+              "outsideTolerance",
+              "excessApproved"
+            ]
+          },
           "packagingIssue": {
             "type": "string",
             "nullable": true
@@ -15647,6 +16544,8 @@
           "product",
           "checks",
           "summary",
+          "batches",
+          "quantities",
           "packagingIssue",
           "deadline",
           "createdAt",
@@ -15689,6 +16588,1121 @@
         "required": [
           "met"
         ],
+        "additionalProperties": false
+      },
+      "ProductionBatchPageDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "batchNo": {
+                  "type": "string"
+                },
+                "productionRecordId": {
+                  "type": "string"
+                },
+                "productId": {
+                  "type": "string"
+                },
+                "qtyPlanned": {
+                  "type": "string"
+                },
+                "qtyActual": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "productionDate": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "menunggu",
+                    "produksi",
+                    "tertunda",
+                    "selesai",
+                    "menunggu_qc",
+                    "lulus",
+                    "gagal"
+                  ]
+                },
+                "deviationNotes": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "excessClientApproved": {
+                  "type": "boolean"
+                },
+                "delayReasonId": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "delayNote": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "delayReason": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "requiresNote": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "requiresNote"
+                  ],
+                  "nullable": true
+                },
+                "recordStatus": {
+                  "type": "string",
+                  "enum": [
+                    "menunggu",
+                    "siap",
+                    "produksi",
+                    "tertunda",
+                    "selesai",
+                    "menunggu_qc",
+                    "lulus",
+                    "gagal"
+                  ]
+                },
+                "po": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "poNo": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "poNo"
+                  ]
+                },
+                "client": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "legalName": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "legalName"
+                  ]
+                },
+                "product": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "productCode": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "productCode"
+                  ]
+                },
+                "qcRecords": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "attemptNo": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "status": {
+                        "type": "string",
+                        "enum": [
+                          "menunggu",
+                          "pemeriksaan",
+                          "lulus",
+                          "tidak_lulus",
+                          "ulang"
+                        ]
+                      },
+                      "qcDate": {
+                        "type": "string",
+                        "nullable": true
+                      },
+                      "result": {
+                        "type": "string",
+                        "nullable": true
+                      },
+                      "resultDocId": {
+                        "type": "string",
+                        "nullable": true
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "attemptNo",
+                      "status",
+                      "qcDate",
+                      "result",
+                      "resultDocId"
+                    ]
+                  }
+                },
+                "retainedSamples": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "qty": {
+                        "type": "string"
+                      },
+                      "retainUntil": {
+                        "type": "string",
+                        "nullable": true
+                      },
+                      "locationId": {
+                        "type": "string",
+                        "nullable": true
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "qty",
+                      "retainUntil",
+                      "locationId"
+                    ]
+                  }
+                },
+                "createdAt": {
+                  "type": "string"
+                },
+                "createdBy": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "updatedAt": {
+                  "type": "string"
+                },
+                "updatedBy": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "deletedAt": {
+                  "type": "string",
+                  "nullable": true
+                }
+              },
+              "required": [
+                "id",
+                "batchNo",
+                "productionRecordId",
+                "productId",
+                "qtyPlanned",
+                "qtyActual",
+                "productionDate",
+                "status",
+                "deviationNotes",
+                "excessClientApproved",
+                "delayReasonId",
+                "delayNote",
+                "delayReason",
+                "recordStatus",
+                "po",
+                "client",
+                "product",
+                "qcRecords",
+                "retainedSamples",
+                "createdAt",
+                "createdBy",
+                "updatedAt",
+                "updatedBy",
+                "deletedAt"
+              ]
+            }
+          },
+          "meta": {
+            "type": "object",
+            "properties": {
+              "page": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "pageSize": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "total": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "page",
+              "pageSize",
+              "total"
+            ]
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
+      },
+      "ProductionBatchDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "batchNo": {
+            "type": "string"
+          },
+          "productionRecordId": {
+            "type": "string"
+          },
+          "productId": {
+            "type": "string"
+          },
+          "qtyPlanned": {
+            "type": "string"
+          },
+          "qtyActual": {
+            "type": "string",
+            "nullable": true
+          },
+          "productionDate": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "menunggu",
+              "produksi",
+              "tertunda",
+              "selesai",
+              "menunggu_qc",
+              "lulus",
+              "gagal"
+            ]
+          },
+          "deviationNotes": {
+            "type": "string",
+            "nullable": true
+          },
+          "excessClientApproved": {
+            "type": "boolean"
+          },
+          "delayReasonId": {
+            "type": "string",
+            "nullable": true
+          },
+          "delayNote": {
+            "type": "string",
+            "nullable": true
+          },
+          "delayReason": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "requiresNote": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "requiresNote"
+            ],
+            "nullable": true
+          },
+          "recordStatus": {
+            "type": "string",
+            "enum": [
+              "menunggu",
+              "siap",
+              "produksi",
+              "tertunda",
+              "selesai",
+              "menunggu_qc",
+              "lulus",
+              "gagal"
+            ]
+          },
+          "po": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "poNo": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "poNo"
+            ]
+          },
+          "client": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "legalName": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "legalName"
+            ]
+          },
+          "product": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "productCode": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "productCode"
+            ]
+          },
+          "qcRecords": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "attemptNo": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "menunggu",
+                    "pemeriksaan",
+                    "lulus",
+                    "tidak_lulus",
+                    "ulang"
+                  ]
+                },
+                "qcDate": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "result": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "resultDocId": {
+                  "type": "string",
+                  "nullable": true
+                }
+              },
+              "required": [
+                "id",
+                "attemptNo",
+                "status",
+                "qcDate",
+                "result",
+                "resultDocId"
+              ]
+            }
+          },
+          "retainedSamples": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "qty": {
+                  "type": "string"
+                },
+                "retainUntil": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "locationId": {
+                  "type": "string",
+                  "nullable": true
+                }
+              },
+              "required": [
+                "id",
+                "qty",
+                "retainUntil",
+                "locationId"
+              ]
+            }
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "createdBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "updatedAt": {
+            "type": "string"
+          },
+          "updatedBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "deletedAt": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "batchNo",
+          "productionRecordId",
+          "productId",
+          "qtyPlanned",
+          "qtyActual",
+          "productionDate",
+          "status",
+          "deviationNotes",
+          "excessClientApproved",
+          "delayReasonId",
+          "delayNote",
+          "delayReason",
+          "recordStatus",
+          "po",
+          "client",
+          "product",
+          "qcRecords",
+          "retainedSamples",
+          "createdAt",
+          "createdBy",
+          "updatedAt",
+          "updatedBy",
+          "deletedAt"
+        ]
+      },
+      "CreateBatchDto": {
+        "type": "object",
+        "properties": {
+          "productionRecordId": {
+            "type": "string",
+            "pattern": "^\\d+$"
+          },
+          "batchNo": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "qtyPlanned": {
+            "type": "string",
+            "pattern": "^\\d{1,15}(\\.\\d{1,3})?$"
+          },
+          "productionDate": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          }
+        },
+        "required": [
+          "productionRecordId",
+          "batchNo",
+          "qtyPlanned"
+        ],
+        "additionalProperties": false
+      },
+      "UpdateBatchDto": {
+        "type": "object",
+        "properties": {
+          "batchNo": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "qtyPlanned": {
+            "type": "string",
+            "pattern": "^\\d{1,15}(\\.\\d{1,3})?$"
+          },
+          "productionDate": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+            "nullable": true
+          },
+          "qtyActual": {
+            "type": "string",
+            "pattern": "^\\d{1,15}(\\.\\d{1,3})?$"
+          },
+          "deviationNotes": {
+            "type": "string",
+            "maxLength": 2000,
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "SetBatchDelayReasonDto": {
+        "type": "object",
+        "properties": {
+          "delayReasonId": {
+            "type": "string",
+            "pattern": "^\\d+$",
+            "nullable": true
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "delayReasonId"
+        ],
+        "additionalProperties": false
+      },
+      "ExcessApprovalDto": {
+        "type": "object",
+        "properties": {
+          "evidenceDocId": {
+            "type": "string",
+            "pattern": "^\\d+$"
+          }
+        },
+        "required": [
+          "evidenceDocId"
+        ],
+        "additionalProperties": false
+      },
+      "QcRecordPageDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "batchId": {
+                  "type": "string"
+                },
+                "attemptNo": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "qcDate": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "result": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "menunggu",
+                    "pemeriksaan",
+                    "lulus",
+                    "tidak_lulus",
+                    "ulang"
+                  ]
+                },
+                "resultDocId": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "batch": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "batchNo": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "menunggu",
+                        "produksi",
+                        "tertunda",
+                        "selesai",
+                        "menunggu_qc",
+                        "lulus",
+                        "gagal"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "batchNo",
+                    "status"
+                  ]
+                },
+                "createdAt": {
+                  "type": "string"
+                },
+                "createdBy": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "updatedAt": {
+                  "type": "string"
+                },
+                "updatedBy": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "deletedAt": {
+                  "type": "string",
+                  "nullable": true
+                }
+              },
+              "required": [
+                "id",
+                "batchId",
+                "attemptNo",
+                "qcDate",
+                "result",
+                "status",
+                "resultDocId",
+                "batch",
+                "createdAt",
+                "createdBy",
+                "updatedAt",
+                "updatedBy",
+                "deletedAt"
+              ]
+            }
+          },
+          "meta": {
+            "type": "object",
+            "properties": {
+              "page": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "pageSize": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "total": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "page",
+              "pageSize",
+              "total"
+            ]
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
+      },
+      "QcRecordDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "batchId": {
+            "type": "string"
+          },
+          "attemptNo": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "qcDate": {
+            "type": "string",
+            "nullable": true
+          },
+          "result": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "menunggu",
+              "pemeriksaan",
+              "lulus",
+              "tidak_lulus",
+              "ulang"
+            ]
+          },
+          "resultDocId": {
+            "type": "string",
+            "nullable": true
+          },
+          "batch": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "batchNo": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "menunggu",
+                  "produksi",
+                  "tertunda",
+                  "selesai",
+                  "menunggu_qc",
+                  "lulus",
+                  "gagal"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "batchNo",
+              "status"
+            ]
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "createdBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "updatedAt": {
+            "type": "string"
+          },
+          "updatedBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "deletedAt": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "batchId",
+          "attemptNo",
+          "qcDate",
+          "result",
+          "status",
+          "resultDocId",
+          "batch",
+          "createdAt",
+          "createdBy",
+          "updatedAt",
+          "updatedBy",
+          "deletedAt"
+        ]
+      },
+      "UpdateQcDto": {
+        "type": "object",
+        "properties": {
+          "qcDate": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+            "nullable": true
+          },
+          "result": {
+            "type": "string",
+            "maxLength": 4000,
+            "nullable": true
+          },
+          "resultDocId": {
+            "type": "string",
+            "pattern": "^\\d+$",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "RetainedSamplePageDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "batchId": {
+                  "type": "string"
+                },
+                "qty": {
+                  "type": "string"
+                },
+                "locationId": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "retainUntil": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "batch": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "batchNo": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "batchNo"
+                  ]
+                },
+                "createdAt": {
+                  "type": "string"
+                },
+                "createdBy": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "updatedAt": {
+                  "type": "string"
+                },
+                "updatedBy": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "deletedAt": {
+                  "type": "string",
+                  "nullable": true
+                }
+              },
+              "required": [
+                "id",
+                "batchId",
+                "qty",
+                "locationId",
+                "retainUntil",
+                "batch",
+                "createdAt",
+                "createdBy",
+                "updatedAt",
+                "updatedBy",
+                "deletedAt"
+              ]
+            }
+          },
+          "meta": {
+            "type": "object",
+            "properties": {
+              "page": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "pageSize": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "total": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "page",
+              "pageSize",
+              "total"
+            ]
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
+      },
+      "RetainedSampleDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "batchId": {
+            "type": "string"
+          },
+          "qty": {
+            "type": "string"
+          },
+          "locationId": {
+            "type": "string",
+            "nullable": true
+          },
+          "retainUntil": {
+            "type": "string",
+            "nullable": true
+          },
+          "batch": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "batchNo": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "batchNo"
+            ]
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "createdBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "updatedAt": {
+            "type": "string"
+          },
+          "updatedBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "deletedAt": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "batchId",
+          "qty",
+          "locationId",
+          "retainUntil",
+          "batch",
+          "createdAt",
+          "createdBy",
+          "updatedAt",
+          "updatedBy",
+          "deletedAt"
+        ]
+      },
+      "CreateRetainedDto": {
+        "type": "object",
+        "properties": {
+          "batchId": {
+            "type": "string",
+            "pattern": "^\\d+$"
+          },
+          "qty": {
+            "type": "string",
+            "pattern": "^\\d{1,15}(\\.\\d{1,3})?$"
+          },
+          "locationId": {
+            "type": "string",
+            "pattern": "^\\d+$"
+          },
+          "retainUntil": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          }
+        },
+        "required": [
+          "batchId",
+          "qty",
+          "retainUntil"
+        ],
+        "additionalProperties": false
+      },
+      "UpdateRetainedDto": {
+        "type": "object",
+        "properties": {
+          "qty": {
+            "type": "string",
+            "pattern": "^\\d{1,15}(\\.\\d{1,3})?$"
+          },
+          "locationId": {
+            "type": "string",
+            "pattern": "^\\d+$",
+            "nullable": true
+          },
+          "retainUntil": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          }
+        },
         "additionalProperties": false
       },
       "CreateAgreementDto": {

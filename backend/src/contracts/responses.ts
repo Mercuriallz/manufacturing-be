@@ -1051,6 +1051,27 @@ export const productionRecord = z.object({
     required: z.number().int(),
     met: z.number().int(),
   }),
+  batches: z.array(
+    z.object({
+      id,
+      batchNo: z.string(),
+      qtyPlanned: z.string(),
+      qtyActual: ns,
+      status: z.enum(E.ProductionBatchesStatus),
+      productionDate: nts,
+    }),
+  ),
+  /** Ringkasan qty dari Batch (FR-OP-04): kekurangan → rekonsiliasi, kelebihan → persetujuan klien (BR-08). */
+  quantities: z.object({
+    ordered: z.string(),
+    planned: z.string(),
+    actual: z.string(),
+    shortage: z.string(),
+    excess: z.string(),
+    tolerancePct: z.string(),
+    outsideTolerance: z.boolean(),
+    excessApproved: z.boolean(),
+  }),
   /** Alasan kemasan khusus belum boleh produksi (BR-04); null bila tidak ada. */
   packagingIssue: ns,
   /** Deadline 30 Hari Kerja (DL-02/DL-03) setelah siap produksi; dihitung sistem. */
@@ -1064,7 +1085,76 @@ export const productionRecord = z.object({
     .nullable(),
   ...audit,
 });
+export const qcRecord = z.object({
+  id,
+  batchId: id,
+  attemptNo: z.number().int(),
+  qcDate: nts,
+  result: ns,
+  status: z.enum(E.QcRecordsStatus),
+  resultDocId: nid,
+  batch: z.object({
+    id,
+    batchNo: z.string(),
+    status: z.enum(E.ProductionBatchesStatus),
+  }),
+  ...audit,
+});
+export const retainedSample = z.object({
+  id,
+  batchId: id,
+  qty: z.string(),
+  locationId: nid,
+  retainUntil: nts,
+  batch: z.object({ id, batchNo: z.string() }),
+  ...audit,
+});
+export const productionBatch = z.object({
+  id,
+  batchNo: z.string(),
+  productionRecordId: id,
+  productId: id,
+  qtyPlanned: z.string(),
+  qtyActual: ns,
+  productionDate: nts,
+  status: z.enum(E.ProductionBatchesStatus),
+  deviationNotes: ns,
+  excessClientApproved: z.boolean(),
+  delayReasonId: nid,
+  delayNote: ns,
+  delayReason: z
+    .object({ id, name: z.string(), requiresNote: z.boolean() })
+    .nullable(),
+  recordStatus: z.enum(E.ProductionRecordsStatus),
+  po: z.object({ id, poNo: z.string() }),
+  client: z.object({ id, legalName: z.string() }),
+  product: z.object({ id, name: z.string(), productCode: z.string() }),
+  qcRecords: z.array(
+    z.object({
+      id,
+      attemptNo: z.number().int(),
+      status: z.enum(E.QcRecordsStatus),
+      qcDate: nts,
+      result: ns,
+      resultDocId: nid,
+    }),
+  ),
+  retainedSamples: z.array(
+    z.object({ id, qty: z.string(), retainUntil: nts, locationId: nid }),
+  ),
+  ...audit,
+});
 export class ProductionRecordDto extends createZodDto(productionRecord) {}
+export class ProductionBatchDto extends createZodDto(productionBatch) {}
+export class ProductionBatchPageDto extends createZodDto(
+  paginated(productionBatch),
+) {}
+export class QcRecordDto extends createZodDto(qcRecord) {}
+export class QcRecordPageDto extends createZodDto(paginated(qcRecord)) {}
+export class RetainedSampleDto extends createZodDto(retainedSample) {}
+export class RetainedSamplePageDto extends createZodDto(
+  paginated(retainedSample),
+) {}
 export class ProductionRecordPageDto extends createZodDto(
   paginated(productionRecord),
 ) {}
