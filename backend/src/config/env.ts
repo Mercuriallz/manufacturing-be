@@ -27,6 +27,8 @@ export const envSchema = z.object({
   S3_ACCESS_KEY: optionalString,
   S3_SECRET_KEY: optionalString,
   S3_REGION: optionalString,
+  /** Folder penyimpanan berkas bila S3/MinIO tidak dikonfigurasi (default ./storage). */
+  STORAGE_LOCAL_DIR: optionalString,
 
   SMTP_HOST: optionalString,
   SMTP_USER: optionalString,

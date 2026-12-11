@@ -5,6 +5,9 @@ import {
   S3Client,
 } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
+import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
+import { promises as fs } from 'node:fs';
+import * as path from 'node:path';
 import { Injectable, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Env } from '../../config/env';
@@ -115,6 +118,108 @@ export class S3ObjectStorage extends ObjectStorage {
       )
         return false;
       throw e;
+    }
+  }
+}
+
+/** Muatan token URL lokal: operasi, kunci berkas, dan batasan yang dijaga saat unggah/unduh. */
+export interface LocalToken {
+  op: 'put' | 'get';
+  key: string;
+  contentType?: string;
+  size?: number;
+  filename?: string;
+  exp: number;
+}
+
+/**
+ * Penyimpanan di disk lokal untuk pengembangan atau instalasi tanpa MinIO/S3. Tidak ada layanan terpisah:
+ * "presigned URL" menunjuk ke endpoint API sendiri (`/api/v1/files/local/:token`), token ditandatangani HMAC
+ * sehingga tipe, ukuran, dan masa berlaku tetap ditegakkan seperti pada S3.
+ * Berkas ada di `STORAGE_LOCAL_DIR` (default `./storage`); jangan dipakai bila API berjalan di beberapa server.
+ */
+@Injectable()
+export class LocalObjectStorage extends ObjectStorage {
+  private readonly dir: string;
+  private readonly secret: Buffer;
+
+  constructor(config: ConfigService<Env, true>) {
+    super();
+    this.dir = path.resolve(
+      config.get('STORAGE_LOCAL_DIR', { infer: true }) ?? './storage',
+    );
+    const configured = config.get('SESSION_SECRET', { infer: true });
+    // tanpa SESSION_SECRET token hanya berlaku selama proses hidup (URL unggah berumur pendek)
+    this.secret = Buffer.from(configured ?? randomBytes(32).toString('hex'));
+  }
+
+  private sign(body: string) {
+    return createHmac('sha256', this.secret).update(body).digest('base64url');
+  }
+
+  private token(t: LocalToken) {
+    const body = Buffer.from(JSON.stringify(t)).toString('base64url');
+    return `${body}.${this.sign(body)}`;
+  }
+
+  /** Verifikasi tanda tangan dan masa berlaku; `null` bila tidak sah. */
+  verify(token: string, now: number): LocalToken | null {
+    const [body, sig] = token.split('.');
+    if (!body || !sig) return null;
+    const expected = Buffer.from(this.sign(body));
+    const given = Buffer.from(sig);
+    if (expected.length !== given.length || !timingSafeEqual(expected, given))
+      return null;
+    try {
+      const t = JSON.parse(
+        Buffer.from(body, 'base64url').toString(),
+      ) as LocalToken;
+      return t.exp * 1000 >= now ? t : null;
+    } catch {
+      return null;
+    }
+  }
+
+  /** Jalur absolut di disk; menolak kunci yang keluar dari folder penyimpanan. */
+  resolve(key: string) {
+    const full = path.resolve(this.dir, key);
+    if (full !== this.dir && !full.startsWith(this.dir + path.sep))
+      throw new ServiceUnavailableException('Kunci berkas tidak valid.');
+    return full;
+  }
+
+  presignPut(
+    key: string,
+    o: { contentType: string; size: number; expiresInSeconds: number },
+  ) {
+    return Promise.resolve(
+      `/api/v1/files/local/${this.token({
+        op: 'put',
+        key,
+        contentType: o.contentType,
+        size: o.size,
+        exp: Math.floor(Date.now() / 1000) + o.expiresInSeconds,
+      })}`,
+    );
+  }
+
+  presignGet(key: string, o: { filename: string; expiresInSeconds: number }) {
+    return Promise.resolve(
+      `/api/v1/files/local/${this.token({
+        op: 'get',
+        key,
+        filename: o.filename,
+        exp: Math.floor(Date.now() / 1000) + o.expiresInSeconds,
+      })}`,
+    );
+  }
+
+  async exists(key: string) {
+    try {
+      await fs.access(this.resolve(key));
+      return true;
+    } catch {
+      return false;
     }
   }
 }
