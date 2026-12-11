@@ -6979,6 +6979,37 @@
         ]
       }
     },
+    "/api/v1/purchase-order-items/allocation-targets": {
+      "get": {
+        "operationId": "MaterialCheckTargets",
+        "parameters": [
+          {
+            "name": "inventoryBatchId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "pattern": "^\\d+$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AllocationTargetsDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "inventory"
+        ]
+      }
+    },
     "/api/v1/purchase-order-items/{id}/material-check": {
       "get": {
         "operationId": "MaterialCheckCheck",
@@ -21221,6 +21252,84 @@
           "lines"
         ],
         "additionalProperties": false
+      },
+      "AllocationTargetsDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "poItemId": {
+                  "type": "string"
+                },
+                "po": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "poNo": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "poNo"
+                  ]
+                },
+                "product": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "productCode": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "productCode",
+                    "name"
+                  ]
+                },
+                "qtyOrdered": {
+                  "type": "string"
+                },
+                "uom": {
+                  "type": "string"
+                },
+                "required": {
+                  "type": "string"
+                },
+                "allocated": {
+                  "type": "string"
+                },
+                "remaining": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "poItemId",
+                "po",
+                "product",
+                "qtyOrdered",
+                "uom",
+                "required",
+                "allocated",
+                "remaining"
+              ]
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
       },
       "MaterialCheckDto": {
         "type": "object",

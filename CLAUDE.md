@@ -22,6 +22,7 @@ Backend dan frontend adalah dua proyek terpisah tanpa kode bersama. Satu-satunya
 | `docs/Desain-Sistem-UserFlow-ERD-LRS.md` | Matriks hak akses 6 peran, user flow per peran, **ERD 5 domain (Mermaid)**, LRS, **state diagram**, sequence diagram | Membuat tabel/relasi, status & transisi, hak akses, layar |
 | `docs/BE-NestJS-Technical-Spec.md` | Arsitektur backend, konvensi API, Deadline Engine, approval, inventory, worker, **checklist status §20** | Pekerjaan backend |
 | `docs/FE-NextJS-Technical-Spec.md` | Arsitektur frontend, komponen bisnis, layar per peran, PWA, **checklist status §18** | Pekerjaan frontend |
+| `docs/Panduan-Alur-Aplikasi.md` | Panduan alur end-to-end per tahap, kasus dokumen/data tidak cocok, dan progres pembangunan | Menjelaskan aplikasi ke pengguna, menyiapkan UAT, atau menilai posisi proyek |
 | `docs/BRD.md` | Dokumen kebutuhan asli dari perusahaan (v1.0 + v1.1) | Bila PRD kurang jelas. BRD adalah sumber awal |
 
 Bila kode dan dokumen berbeda, **jangan diam-diam mengikuti salah satu**. Sebutkan perbedaannya, usulkan mana yang benar, dan perbarui dokumen bila keputusannya berubah.

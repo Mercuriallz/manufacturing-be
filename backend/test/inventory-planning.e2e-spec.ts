@@ -727,4 +727,63 @@ describe('Persediaan bagian 2 (e2e)', () => {
     await job.runDaily();
     expect(await mine(ops)).toHaveLength(2);
   });
+  it('pilihan item PO untuk alokasi: hanya PO aktif yang BOM-nya memuat bahan lot, sisa kebutuhan dihitung, lot tak dikenal ditolak', async () => {
+    const { itemId, product } = await activePoItem('10');
+    const rm = await material('Bahan Pilihan');
+    const other = await material('Bahan Lain');
+    await put(ops, `/products/${product.id}/bom`, {
+      lines: [
+        {
+          itemType: 'raw_material',
+          itemId: rm.id,
+          qtyPerUnit: '0.5',
+          uom: 'kg',
+        },
+      ],
+    }).expect(200);
+    const lot = await receive(rm.id, '100');
+    const lotOther = await receive(other.id, '100');
+
+    let r = await get(
+      ops,
+      `/purchase-order-items/allocation-targets?inventoryBatchId=${lot}`,
+    ).expect(200);
+    conforms(R.allocationTargets, r.body);
+    const row = r.body.items.find(
+      (i: { poItemId: string }) => i.poItemId === itemId,
+    );
+    expect(row).toMatchObject({
+      qtyOrdered: '10',
+      required: '5',
+      allocated: '0',
+      remaining: '5',
+    });
+
+    await post(ops, '/inventory/allocations', {
+      inventoryBatchId: lot,
+      poItemId: itemId,
+      qty: '2',
+    }).expect(201);
+    r = await get(
+      ops,
+      `/purchase-order-items/allocation-targets?inventoryBatchId=${lot}`,
+    ).expect(200);
+    expect(
+      r.body.items.find((i: { poItemId: string }) => i.poItemId === itemId),
+    ).toMatchObject({ allocated: '2', remaining: '3' });
+
+    // bahan yang tidak ada di BOM produk apa pun: daftar kosong
+    r = await get(
+      ops,
+      `/purchase-order-items/allocation-targets?inventoryBatchId=${lotOther}`,
+    ).expect(200);
+    expect(r.body.items).toEqual([]);
+
+    // negatif: lot tidak ada, parameter wajib,
+    await get(
+      ops,
+      '/purchase-order-items/allocation-targets?inventoryBatchId=999999999',
+    ).expect(404);
+    await get(ops, '/purchase-order-items/allocation-targets').expect(400);
+  });
 });

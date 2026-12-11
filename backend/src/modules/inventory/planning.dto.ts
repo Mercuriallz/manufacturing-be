@@ -105,3 +105,8 @@ export class StockAlertsQueryDto extends createZodDto(
       .optional(),
   }),
 ) {}
+
+/** Pilihan item PO untuk dialog alokasi lot. */
+export class AllocationTargetsQueryDto extends createZodDto(
+  z.object({ inventoryBatchId: idString }).strict(),
+) {}

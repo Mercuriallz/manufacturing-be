@@ -1320,6 +1320,23 @@ const materialStatus = z.enum([
   'tidak_cukup',
   'perlu_pembelian',
 ]);
+export const allocationTargets = z.object({
+  items: z.array(
+    z.object({
+      poItemId: id,
+      po: z.object({ id, poNo: z.string() }),
+      product: z.object({ id, productCode: z.string(), name: z.string() }),
+      qtyOrdered: z.string(),
+      uom: z.string(),
+      /** Kebutuhan item ini dari BOM (qty per unit × qty pesanan). */
+      required: z.string(),
+      /** Total yang sudah dialokasikan dari semua lot ke item PO ini. */
+      allocated: z.string(),
+      /** Sisa kebutuhan = kebutuhan − teralokasi (minimum 0). */
+      remaining: z.string(),
+    }),
+  ),
+});
 export const materialCheck = z.object({
   poItemId: id,
   po: z.object({ id, poNo: z.string(), status: z.string() }),
@@ -1429,6 +1446,7 @@ export const stockAlerts = z.object({
   ),
 });
 export class ProductBomDto extends createZodDto(productBom) {}
+export class AllocationTargetsDto extends createZodDto(allocationTargets) {}
 export class MaterialCheckDto extends createZodDto(materialCheck) {}
 export class PurchaseRequestDto extends createZodDto(purchaseRequest) {}
 export class PurchaseRequestPageDto extends createZodDto(

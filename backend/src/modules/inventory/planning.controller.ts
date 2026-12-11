@@ -20,6 +20,7 @@ import { DbTx } from '../../common/prisma/prisma.service';
 import { StateMachineController } from '../../common/state-machine';
 import { TransitionService } from '../../common/state-machine/transition.service';
 import {
+  AllocationTargetsDto,
   MaterialCheckDto,
   ProductBomDto,
   PurchaseRequestDto,
@@ -29,6 +30,7 @@ import {
   StockOpnamePageDto,
 } from '../../contracts/responses';
 import {
+  AllocationTargetsQueryDto,
   CreatePurchaseRequestDto,
   CreateStockOpnameDto,
   ListPurchaseRequestsDto,
@@ -85,6 +87,17 @@ export class ProductBomController {
 @Controller('purchase-order-items')
 export class MaterialCheckController {
   constructor(private readonly planning: PlanningService) {}
+
+  /** Item PO aktif yang membutuhkan bahan/kemasan sebuah lot, untuk pilihan alokasi. */
+  @Get('allocation-targets')
+  @CheckAbility('read', 'InventoryBatch')
+  @ApiOkResponse({ type: AllocationTargetsDto })
+  targets(
+    @Query() q: AllocationTargetsQueryDto,
+    @CurrentAbility() a: AppAbility,
+  ) {
+    return this.planning.allocationTargets(parseId(q.inventoryBatchId), a);
+  }
 
   /** Kebutuhan bahan/kemasan vs stok untuk satu item PO (FR-IN-05). */
   @Get(':id/material-check')

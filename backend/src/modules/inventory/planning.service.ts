@@ -201,6 +201,91 @@ export class PlanningService {
    * - `tidak_cukup`: kurang, dan sudah ada usulan PR (draft/diajukan) yang belum final.
    * - `perlu_pembelian`: kurang dan belum ada PR sama sekali; sistem menawarkan PR untuk kekurangannya.
    */
+  async allocationTargets(lotId: bigint, ability: AppAbility) {
+    const c = this.prisma.client;
+    const lot = await c.inventoryBatch.findFirst({
+      where: {
+        AND: [
+          { id: lotId, deletedAt: null },
+          this.scope<Prisma.InventoryBatchWhereInput>(
+            ability,
+            'InventoryBatch',
+          ),
+        ],
+      },
+      select: { itemType: true, itemId: true },
+    });
+    if (!lot) return notFound('Lot');
+    const boms = await c.productBom.findMany({
+      where: { itemType: lot.itemType, itemId: lot.itemId, deletedAt: null },
+      select: { productId: true, qtyPerUnit: true },
+    });
+    if (!boms.length) return { items: [] };
+    const perUnit = new Map(boms.map((b) => [b.productId, b.qtyPerUnit]));
+    const items = await c.purchaseOrderItem.findMany({
+      where: {
+        deletedAt: null,
+        productId: { in: [...perUnit.keys()] },
+        po: {
+          AND: [
+            { deletedAt: null, status: 'aktif' },
+            this.scope<Prisma.PurchaseOrderWhereInput>(
+              ability,
+              'PurchaseOrder',
+            ),
+          ],
+        },
+      },
+      include: {
+        po: { select: { id: true, poNo: true } },
+        product: { select: { id: true, productCode: true, name: true } },
+      },
+      orderBy: { id: 'asc' },
+      take: 200,
+    });
+    const allocs = await c.stockAllocation.findMany({
+      where: {
+        deletedAt: null,
+        status: 'aktif',
+        poItemId: { in: items.map((i) => i.id) },
+        inventoryBatch: {
+          itemType: lot.itemType,
+          itemId: lot.itemId,
+          deletedAt: null,
+        },
+      },
+      select: { poItemId: true, qty: true },
+    });
+    const done = new Map<string, Prisma.Decimal>();
+    for (const a of allocs)
+      done.set(
+        String(a.poItemId),
+        (done.get(String(a.poItemId)) ?? new Prisma.Decimal(0)).plus(a.qty),
+      );
+    return {
+      items: items.map((i) => {
+        const required = (perUnit.get(i.productId) as Prisma.Decimal).mul(
+          i.qtyOrdered,
+        );
+        const allocated = done.get(String(i.id)) ?? new Prisma.Decimal(0);
+        const remaining = Prisma.Decimal.max(
+          required.minus(allocated),
+          new Prisma.Decimal(0),
+        );
+        return {
+          poItemId: i.id,
+          po: i.po,
+          product: i.product,
+          qtyOrdered: i.qtyOrdered.toString(),
+          uom: i.uom,
+          required: required.toString(),
+          allocated: allocated.toString(),
+          remaining: remaining.toString(),
+        };
+      }),
+    };
+  }
+
   async materialCheck(poItemId: bigint, ability?: AppAbility) {
     const c = this.prisma.client;
     const item = await c.purchaseOrderItem.findFirst({
