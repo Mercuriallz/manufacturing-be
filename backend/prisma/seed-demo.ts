@@ -335,10 +335,73 @@ async function seedData(ids: Record<RoleCode, string>) {
   void projB;
 }
 
+/** Contoh PO (draft, diajukan, dan PO Induk berencana 4 tahap). Idempoten: dilewati bila klien demo sudah punya PO. */
+async function seedPurchaseOrders() {
+  const cs = new Session('CS');
+  await cs.login(ACCOUNTS.find((a) => a.role === 'CS')!.email);
+  const clients = await cs.get<{ data: { id: string }[] }>(
+    '/clients?q=Demo%20Cantik',
+  );
+  const client = clients.data[0];
+  if (!client) return;
+  const existing = await cs.get<{ data: unknown[] }>(
+    `/purchase-orders?clientId=${client.id}`,
+  );
+  if (existing.data.length) {
+    console.log('PO contoh sudah ada; dilewati.');
+    return;
+  }
+  const products = await cs.get<{ data: { id: string }[] }>(
+    `/products?pageSize=5&clientId=${client.id}`,
+  );
+  const productId = products.data[0]?.id;
+  if (!productId) return;
+  const item = (qty: string, price: string) => ({
+    productId,
+    qtyOrdered: qty,
+    uom: 'pcs',
+    unitPrice: price,
+  });
+
+  // 1) Produksi Sekaligus, masih draft
+  await cs.post('/purchase-orders', {
+    poType: 'sekaligus',
+    clientId: client.id,
+    paymentTerms: 'DP 50% saat PO aktif, pelunasan sebelum serah terima',
+    items: [item('3000', '25000')],
+  });
+  // 2) Produksi Sekaligus yang sudah diajukan: siap diverifikasi Legal dan Ops
+  const submitted = await cs.post('/purchase-orders', {
+    poType: 'sekaligus',
+    clientId: client.id,
+    items: [item('1000', '30000')],
+  });
+  await cs.post(`/purchase-orders/${submitted.id}/transitions`, {
+    action: 'submit',
+  });
+  // 3) PO Induk 20.000 pcs dengan rencana 4 tahap × 5.000 pcs (Skenario Uji 3)
+  const induk = await cs.post('/purchase-orders', {
+    poType: 'induk',
+    clientId: client.id,
+    paymentTerms: 'Deposit 30% dari nilai PO Induk',
+    items: [item('20000', '22000')],
+  });
+  for (let n = 1; n <= 4; n++)
+    await cs.post(`/purchase-orders/${induk.id}/stages`, {
+      stageNo: n,
+      plannedQty: '5000',
+      plannedDate: dayOffset(30 * n),
+    });
+  console.log(
+    'PO contoh dibuat: 1 draft, 1 menunggu verifikasi, 1 PO Induk (4 tahap).',
+  );
+}
+
 async function main() {
   const ids = await ensureAccounts();
   console.log('Akun demo siap.');
   await seedData(ids);
+  await seedPurchaseOrders();
   console.log(`\nLogin (kata sandi sama untuk semua: ${PASSWORD})`);
   for (const a of ACCOUNTS) console.log(`  ${a.role.padEnd(10)} ${a.email}`);
 }
