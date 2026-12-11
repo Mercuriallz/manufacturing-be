@@ -1155,6 +1155,8 @@ model User {
   approvalRequestsByProposer            ApprovalRequest[]      @relation("approval_requests_proposer_id")
   approvalRecordsByActor                ApprovalRecord[]       @relation("approval_records_actor_id")
   documentVersionsByUploadedByUser      DocumentVersion[]      @relation("document_versions_uploaded_by")
+  userSignature                         UserSignature?         @relation("user_signatures_user_id")
+  documentSignaturesBySigner            DocumentSignature[]    @relation("document_signatures_signer_id")
   communicationLogsByUser               CommunicationLog[]     @relation("communication_logs_user_id")
   activityLogsByUser                    ActivityLog[]          @relation("activity_logs_user_id")
   sessionsByUser                        Session[]              @relation("sessions_user_id")
@@ -1550,6 +1552,7 @@ model Document {
   deadlinesBySourceDoc               Deadline[]                @relation("deadlines_source_doc_id")
   documentVersionsByDocument         DocumentVersion[]         @relation("document_versions_document_id")
   documentLinksByDocument            DocumentLink[]            @relation("document_links_document_id")
+  documentSignaturesByDocument       DocumentSignature[]       @relation("document_signatures_document_id")
   communicationAttachmentsByDocument CommunicationAttachment[] @relation("communication_attachments_document_id")
 
   createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
@@ -1850,4 +1853,52 @@ model OutboxEvent {
   createdBy BigInt?  @map("created_by")
 
   @@map("outbox_events")
+}
+
+/// Tanda tangan gambar milik pengguna, disimpan sekali dan dipakai ulang saat menandatangani dokumen.
+model UserSignature {
+  id       BigInt @id @default(autoincrement())
+  userId   BigInt @unique @map("user_id")
+  /// Data URL PNG (maks ~200 KB, divalidasi di API).
+  imagePng String @map("image_png") @db.Text
+
+  user User @relation("user_signatures_user_id", fields: [userId], references: [id])
+
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  createdBy BigInt?   @map("created_by")
+  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  updatedBy BigInt?   @map("updated_by")
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz
+
+  @@map("user_signatures")
+}
+
+/// Satu tanda tangan elektronik internal pada satu versi dokumen. Menghasilkan versi dokumen baru yang sudah dicap;
+/// `verify_token` dipakai QR untuk verifikasi publik. Append-only secara praktik: tidak ada endpoint ubah/hapus.
+model DocumentSignature {
+  id              BigInt   @id @default(autoincrement())
+  documentId      BigInt   @map("document_id")
+  sourceVersionNo Int      @map("source_version_no")
+  signedVersionNo Int      @map("signed_version_no")
+  signerId        BigInt   @map("signer_id")
+  signerName      String   @map("signer_name")
+  signerRole      String   @map("signer_role")
+  reason          String?  @db.Text
+  sourceSha256    String   @map("source_sha256")
+  signedSha256    String   @map("signed_sha256")
+  verifyToken     String   @unique @map("verify_token")
+  signedAt        DateTime @map("signed_at") @db.Timestamptz
+
+  document Document @relation("document_signatures_document_id", fields: [documentId], references: [id])
+  signer   User     @relation("document_signatures_signer_id", fields: [signerId], references: [id])
+
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  createdBy BigInt?   @map("created_by")
+  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  updatedBy BigInt?   @map("updated_by")
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz
+
+  @@index([documentId])
+  @@index([signerId])
+  @@map("document_signatures")
 }

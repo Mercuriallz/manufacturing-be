@@ -3,6 +3,8 @@ import { ConfigService } from '@nestjs/config';
 import { Env } from '../../config/env';
 import { DocumentsController } from './documents.controller';
 import { DocumentsService } from './documents.service';
+import { SignaturesController } from './signatures.controller';
+import { SignaturesService } from './signatures.service';
 import { FilesController } from './files.controller';
 import {
   LocalObjectStorage,
@@ -11,9 +13,10 @@ import {
 } from './object-storage';
 
 @Module({
-  controllers: [DocumentsController, FilesController],
+  controllers: [DocumentsController, FilesController, SignaturesController],
   providers: [
     DocumentsService,
+    SignaturesService,
     LocalObjectStorage,
     // S3/MinIO bila `S3_BUCKET` diisi; selain itu disk lokal (`STORAGE_LOCAL_DIR`)
     {

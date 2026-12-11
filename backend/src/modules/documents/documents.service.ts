@@ -97,7 +97,8 @@ export class DocumentsService {
     return and.length ? { AND: and } : {};
   }
 
-  private async findVisible(id: bigint, user: AuthUser, ability: AppAbility) {
+  /** Dokumen yang boleh dilihat user (404 bila tidak); dipakai juga oleh modul tanda tangan. */
+  async findVisible(id: bigint, user: AuthUser, ability: AppAbility) {
     const doc = await this.prisma.client.document.findFirst({
       where: { id, ...(await this.visibility(user, ability)) },
     });

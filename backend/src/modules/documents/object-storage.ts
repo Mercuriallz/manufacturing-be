@@ -35,6 +35,20 @@ export abstract class ObjectStorage {
     opts: { filename: string; expiresInSeconds: number; inline?: boolean },
   ): Promise<string>;
   abstract exists(key: string): Promise<boolean>;
+  /** Baca isi berkas di sisi server (tanda tangan elektronik: hash dan pencapan PDF). */
+  get(key: string): Promise<Buffer> {
+    void key;
+    throw new ServiceUnavailableException(
+      'Penyimpanan ini tidak mendukung pembacaan berkas.',
+    );
+  }
+  /** Tulis berkas dari sisi server (versi dokumen hasil pencapan). */
+  put(key: string, body: Buffer, contentType: string): Promise<void> {
+    void [key, body, contentType];
+    throw new ServiceUnavailableException(
+      'Penyimpanan ini tidak mendukung penulisan berkas.',
+    );
+  }
 }
 
 @Injectable()
@@ -45,7 +59,7 @@ export class S3ObjectStorage extends ObjectStorage {
     super();
   }
 
-  private get(): { client: S3Client; bucket: string } {
+  private conn(): { client: S3Client; bucket: string } {
     if (this.s3) return this.s3;
     const c = (
       k:
@@ -83,7 +97,7 @@ export class S3ObjectStorage extends ObjectStorage {
     key: string,
     o: { contentType: string; size: number; expiresInSeconds: number },
   ) {
-    const { client, bucket } = this.get();
+    const { client, bucket } = this.conn();
     return getSignedUrl(
       client,
       new PutObjectCommand({
@@ -104,7 +118,7 @@ export class S3ObjectStorage extends ObjectStorage {
     key: string,
     o: { filename: string; expiresInSeconds: number; inline?: boolean },
   ) {
-    const { client, bucket } = this.get();
+    const { client, bucket } = this.conn();
     const mime = o.inline ? inlineMime(o.filename) : null;
     const disposition = `${mime ? 'inline' : 'attachment'}; filename*=UTF-8''${encodeURIComponent(o.filename)}`;
     return getSignedUrl(
@@ -119,8 +133,28 @@ export class S3ObjectStorage extends ObjectStorage {
     );
   }
 
+  async get(key: string) {
+    const { client, bucket } = this.conn();
+    const res = await client.send(
+      new GetObjectCommand({ Bucket: bucket, Key: key }),
+    );
+    return Buffer.from(await res.Body!.transformToByteArray());
+  }
+
+  async put(key: string, body: Buffer, contentType: string) {
+    const { client, bucket } = this.conn();
+    await client.send(
+      new PutObjectCommand({
+        Bucket: bucket,
+        Key: key,
+        Body: body,
+        ContentType: contentType,
+      }),
+    );
+  }
+
   async exists(key: string) {
-    const { client, bucket } = this.get();
+    const { client, bucket } = this.conn();
     try {
       await client.send(new HeadObjectCommand({ Bucket: bucket, Key: key }));
       return true;
@@ -231,6 +265,16 @@ export class LocalObjectStorage extends ObjectStorage {
         exp: Math.floor(Date.now() / 1000) + o.expiresInSeconds,
       })}`,
     );
+  }
+
+  get(key: string) {
+    return fs.readFile(this.resolve(key));
+  }
+
+  async put(key: string, body: Buffer) {
+    const full = this.resolve(key);
+    await fs.mkdir(path.dirname(full), { recursive: true });
+    await fs.writeFile(full, body);
   }
 
   async exists(key: string) {

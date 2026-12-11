@@ -15,6 +15,8 @@ export const envSchema = z.object({
     .enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])
     .default('info'),
   APP_TIMEZONE: z.string().default('Asia/Jakarta'),
+  /** Alamat publik aplikasi web; dipakai pada QR verifikasi tanda tangan. */
+  APP_PUBLIC_URL: z.string().default('http://localhost:3002'),
 
   DATABASE_URL: z.string().min(1),
   REDIS_URL: z.string().default('redis://localhost:6379'),

@@ -8,6 +8,19 @@ export const PDF = 'application/pdf';
 /** Storage palsu: "unggahan" = menambahkan key ke himpunan. */
 export class FakeStorage extends ObjectStorage {
   files = new Set<string>();
+  /** Isi berkas untuk pengujian yang membaca/menulis dari sisi server (tanda tangan elektronik). */
+  blobs = new Map<string, Buffer>();
+  get(key: string) {
+    const b = this.blobs.get(key);
+    return b
+      ? Promise.resolve(b)
+      : Promise.reject(new Error('berkas tidak ada'));
+  }
+  put(key: string, body: Buffer) {
+    this.files.add(key);
+    this.blobs.set(key, body);
+    return Promise.resolve();
+  }
   presignPut(key: string) {
     return Promise.resolve(`https://storage.test/put/${key}`);
   }

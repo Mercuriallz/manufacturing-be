@@ -443,6 +443,157 @@
         ]
       }
     },
+    "/api/v1/signatures/me": {
+      "get": {
+        "operationId": "SignaturesMe",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MySignatureDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "documents"
+        ]
+      },
+      "put": {
+        "operationId": "SignaturesSaveMine",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveSignatureDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MySignatureDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "documents"
+        ]
+      }
+    },
+    "/api/v1/documents/{id}/signatures": {
+      "get": {
+        "operationId": "SignaturesList",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DocumentSignatureDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "documents"
+        ]
+      },
+      "post": {
+        "operationId": "SignaturesSign",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignDocumentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentSignatureDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "documents"
+        ]
+      }
+    },
+    "/api/v1/verify/signatures/{token}": {
+      "get": {
+        "operationId": "SignaturesVerify",
+        "parameters": [
+          {
+            "name": "token",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignatureVerificationDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "documents"
+        ]
+      }
+    },
     "/api/v1/clients": {
       "post": {
         "operationId": "ClientsCreate",
@@ -6039,6 +6190,162 @@
         "required": [
           "entityType",
           "entityId"
+        ]
+      },
+      "MySignatureDto": {
+        "type": "object",
+        "properties": {
+          "canSign": {
+            "type": "boolean"
+          },
+          "imagePng": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "canSign",
+          "imagePng"
+        ]
+      },
+      "SaveSignatureDto": {
+        "type": "object",
+        "properties": {
+          "imagePng": {
+            "type": "string",
+            "maxLength": 273131,
+            "pattern": "^data:image\\/png;base64,[A-Za-z0-9+/]+={0,2}$"
+          }
+        },
+        "required": [
+          "imagePng"
+        ],
+        "additionalProperties": false
+      },
+      "DocumentSignatureDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "documentId": {
+            "type": "string"
+          },
+          "sourceVersionNo": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "signedVersionNo": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "signerId": {
+            "type": "string"
+          },
+          "signerName": {
+            "type": "string"
+          },
+          "signerRole": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true
+          },
+          "signedAt": {
+            "type": "string"
+          },
+          "verifyToken": {
+            "type": "string"
+          },
+          "verifyUrl": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "documentId",
+          "sourceVersionNo",
+          "signedVersionNo",
+          "signerId",
+          "signerName",
+          "signerRole",
+          "reason",
+          "signedAt",
+          "verifyToken",
+          "verifyUrl"
+        ]
+      },
+      "SignDocumentDto": {
+        "type": "object",
+        "properties": {
+          "imagePng": {
+            "type": "string",
+            "maxLength": 273131,
+            "pattern": "^data:image\\/png;base64,[A-Za-z0-9+/]+={0,2}$"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 300
+          }
+        },
+        "additionalProperties": false
+      },
+      "SignatureVerificationDto": {
+        "type": "object",
+        "properties": {
+          "valid": {
+            "type": "boolean"
+          },
+          "integrity": {
+            "type": "string",
+            "enum": [
+              "sesuai",
+              "berubah",
+              "tidak_dapat_diperiksa"
+            ]
+          },
+          "documentName": {
+            "type": "string"
+          },
+          "documentType": {
+            "type": "string",
+            "nullable": true
+          },
+          "versionNo": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "isLatestVersion": {
+            "type": "boolean"
+          },
+          "signerName": {
+            "type": "string"
+          },
+          "signerRole": {
+            "type": "string"
+          },
+          "signedAt": {
+            "type": "string"
+          },
+          "sha256": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "valid",
+          "integrity",
+          "documentName",
+          "documentType",
+          "versionNo",
+          "isLatestVersion",
+          "signerName",
+          "signerRole",
+          "signedAt",
+          "sha256"
         ]
       },
       "CreateClientDto": {

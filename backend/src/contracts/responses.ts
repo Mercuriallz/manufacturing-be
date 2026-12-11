@@ -928,6 +928,41 @@ export const deposit = z.object({
     .optional(),
   ...audit,
 });
+export const mySignature = z.object({
+  canSign: z.boolean(),
+  imagePng: nid,
+});
+export const documentSignature = z.object({
+  id,
+  documentId: id,
+  sourceVersionNo: z.number().int(),
+  signedVersionNo: z.number().int(),
+  signerId: id,
+  signerName: z.string(),
+  signerRole: z.string(),
+  reason: ns,
+  signedAt: ts,
+  verifyToken: z.string(),
+  verifyUrl: z.string(),
+});
+export const signatureVerification = z.object({
+  /** true bila isi berkas masih sama dengan saat ditandatangani. */
+  valid: z.boolean(),
+  integrity: z.enum(['sesuai', 'berubah', 'tidak_dapat_diperiksa']),
+  documentName: z.string(),
+  documentType: ns,
+  versionNo: z.number().int(),
+  isLatestVersion: z.boolean(),
+  signerName: z.string(),
+  signerRole: z.string(),
+  signedAt: ts,
+  sha256: z.string(),
+});
+export class MySignatureDto extends createZodDto(mySignature) {}
+export class DocumentSignatureDto extends createZodDto(documentSignature) {}
+export class SignatureVerificationDto extends createZodDto(
+  signatureVerification,
+) {}
 export class DepositDto extends createZodDto(deposit) {}
 export class DepositPageDto extends createZodDto(paginated(deposit)) {}
 export class InvoiceRequestDto extends createZodDto(invoiceRequest) {}

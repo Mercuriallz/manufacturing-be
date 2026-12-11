@@ -393,6 +393,11 @@ const SETTINGS: [string, unknown, string][] = [
     ],
     'Task lanjutan otomatis saat intake proyek menjadi "Siap Dilanjutkan" (FR-CL-02). Daftar awal adalah asumsi, perlu konfirmasi perusahaan',
   ],
+  [
+    'signature.allowed_roles',
+    ['DIR', 'LEGAL', 'OPS'],
+    'Peran yang boleh menandatangani dokumen secara elektronik di aplikasi (tanda tangan internal, bukan tanda tangan tersertifikasi)',
+  ],
   ['po.default_deposit_pct', 30, 'Default Deposit PO Induk (%)'],
   ['po.default_dp_pct', 50, 'Default uang muka PO Sekaligus/Parsial (%)'],
   ['po.default_tolerance_pct', 10, 'Default toleransi qty per item PO (%)'],

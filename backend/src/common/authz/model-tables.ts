@@ -72,4 +72,6 @@ export const MODEL_TABLES: Record<string, string> = {
   WhatsappIntegration: 'whatsapp_integrations',
   SystemSetting: 'system_settings',
   OutboxEvent: 'outbox_events',
+  UserSignature: 'user_signatures',
+  DocumentSignature: 'document_signatures',
 };

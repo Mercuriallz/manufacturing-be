@@ -39,7 +39,12 @@ export const MODULE_SUBJECTS: Record<string, string[]> = {
   invoices_payments: ['InvoiceRequest', 'Invoice', 'Payment'],
   deposits_reconciliation: ['Deposit', 'Reconciliation', 'FinanceTransaction'],
   delivery: ['Delivery', 'DeliveryItem', 'HandoverRecord'],
-  documents: ['Document', 'DocumentVersion', 'DocumentLink'],
+  documents: [
+    'Document',
+    'DocumentVersion',
+    'DocumentLink',
+    'DocumentSignature',
+  ],
   tasks_deadlines: ['Task', 'TaskAssignment', 'Deadline'],
   communications: [
     'CommunicationLog',
