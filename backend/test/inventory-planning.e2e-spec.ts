@@ -545,4 +545,125 @@ describe('Persediaan bagian 2 (e2e)', () => {
       unused.alerts.some((a: { ref: { id: string } }) => a.ref.id === pk.id),
     ).toBe(true);
   });
+  it('checklist kesiapan produksi: bahan dan kemasan dihitung otomatis dari BOM + alokasi; tanpa BOM tetap manual', async () => {
+    const { itemId, product } = await activePoItem('10');
+    const rm = await material('Bahan Kesiapan');
+    const pk = (
+      await post(ops, '/packaging-items', {
+        code: uniq('PK-'),
+        name: 'Botol',
+      }).expect(201)
+    ).body as { id: string };
+    const open = async () =>
+      (await post(ops, '/production-records', { poItemId: itemId }).expect(201))
+        .body[0] as { id: string };
+    const getRec = async (id: string) =>
+      (await get(ops, `/production-records/${id}`).expect(200)).body;
+    type Check = {
+      code: string;
+      id: string;
+      isMet: boolean;
+      source: string;
+      canSetManually: boolean;
+      metAt: string | null;
+    };
+    const chk = (rec: { checks: Check[] }, code: string) =>
+      rec.checks.find((c) => c.code === code)!;
+
+    // tanpa BOM: kebutuhan tidak bisa dihitung, prasyarat tetap manual
+    const rec = await open();
+    let g = await getRec(rec.id);
+    expect(chk(g, 'raw_materials_available')).toMatchObject({
+      isMet: false,
+      canSetManually: true,
+    });
+    expect(chk(g, 'packaging_available').canSetManually).toBe(true);
+
+    // dengan BOM: otomatis dan tidak bisa dicentang manual
+    await put(ops, `/products/${product.id}/bom`, {
+      lines: [
+        {
+          itemType: 'raw_material',
+          itemId: rm.id,
+          qtyPerUnit: '0.5',
+          uom: 'kg',
+        },
+        { itemType: 'packaging', itemId: pk.id, qtyPerUnit: '1', uom: 'pcs' },
+      ],
+    }).expect(200);
+    g = await getRec(rec.id);
+    expect(chk(g, 'raw_materials_available')).toMatchObject({
+      isMet: false,
+      canSetManually: false,
+    });
+    const manual = await put(
+      ops,
+      `/production-records/${rec.id}/readiness/${chk(g, 'raw_materials_available').id}`,
+      {
+        met: true,
+        metDate: isoPlus(-1),
+      },
+    ).expect(422);
+    expect(codes(manual.body)).toEqual(['READINESS_AUTO_ONLY']);
+
+    // BR-07: Siap Produksi ditolak karena bahan awal belum teralokasi
+    const blocked = await tr(
+      ops,
+      '/production-records',
+      rec.id,
+      'mark_ready',
+    ).expect(422);
+    expect(JSON.stringify(blocked.body)).toContain('Bahan awal telah tersedia');
+
+    // stok ada tetapi belum dialokasikan → belum terpenuhi (lot karantina pun tidak dihitung)
+    const rmLot = await receive(rm.id, '8');
+    g = await getRec(rec.id);
+    expect(chk(g, 'raw_materials_available').isMet).toBe(false);
+    // alokasi sebagian (4 dari 5 kg) → belum; setelah penuh → terpenuhi dengan tanggal alokasi
+    const a1 = (
+      await post(ops, '/inventory/allocations', {
+        inventoryBatchId: rmLot,
+        poItemId: itemId,
+        qty: '4',
+      }).expect(201)
+    ).body;
+    expect(chk(await getRec(rec.id), 'raw_materials_available').isMet).toBe(
+      false,
+    );
+    await post(ops, '/inventory/allocations', {
+      inventoryBatchId: rmLot,
+      poItemId: itemId,
+      qty: '1',
+    }).expect(201);
+    g = await getRec(rec.id);
+    expect(chk(g, 'raw_materials_available')).toMatchObject({
+      isMet: true,
+      source: 'otomatis',
+    });
+    expect(chk(g, 'raw_materials_available').metAt).not.toBeNull();
+    expect(chk(g, 'packaging_available').isMet).toBe(false); // kemasan tersendiri
+
+    const pkLot = (
+      await post(ops, '/inventory/lots', {
+        itemType: 'packaging',
+        itemId: pk.id,
+        supplierLotNo: uniq('L-'),
+        receivedDate: isoPlus(-1),
+        qty: '20',
+      }).expect(201)
+    ).body.id as string;
+    await tr(ops, '/inventory/lots', pkLot, 'release').expect(200);
+    await post(ops, '/inventory/allocations', {
+      inventoryBatchId: pkLot,
+      poItemId: itemId,
+      qty: '10',
+    }).expect(201);
+    expect(chk(await getRec(rec.id), 'packaging_available').isMet).toBe(true);
+
+    // alokasi dilepas → kembali belum terpenuhi (selama belum siap produksi)
+    await post(ops, `/inventory/allocations/${a1.id}/release`, {}).expect(200);
+    expect(chk(await getRec(rec.id), 'raw_materials_available').isMet).toBe(
+      false,
+    );
+  });
 });

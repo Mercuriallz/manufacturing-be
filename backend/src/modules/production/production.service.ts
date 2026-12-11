@@ -19,13 +19,21 @@ import {
 import { ProductionCtx, ProductionStatus } from './production.state';
 
 const DEFAULT_TEMPLATE = 'PRODUKSI_STANDAR';
-/** Peristiwa yang dievaluasi sistem dari data modul lain. Selain ini (mis. `inventory.*`) menunggu modulnya, lalu boleh manual. */
+/** Peristiwa yang selalu dievaluasi sistem dari data modul lain. */
 const AUTO_EVALUATED = new Set([
   'po.activated',
   'bpom.issued',
   'sample.approved',
   'payment.verified',
 ]);
+/**
+ * Peristiwa persediaan: dievaluasi sistem bila produk punya BOM untuk jenis itu (FR-PR-04). Tanpa BOM kebutuhan tidak
+ * dapat dihitung, sehingga prasyarat tetap boleh dicatat manual (dengan bukti).
+ */
+const INVENTORY_EVENTS: Record<string, 'raw_material' | 'packaging'> = {
+  'inventory.raw_material_allocated': 'raw_material',
+  'inventory.packaging_allocated': 'packaging',
+};
 const DEADLINE_BY_PO_TYPE: Record<string, string> = {
   sekaligus: 'DL-02',
   parsial: 'DL-03',
@@ -145,11 +153,78 @@ export class ProductionService {
     return null;
   }
 
+  /** Peristiwa persediaan yang bisa dievaluasi untuk produk ini: ada BOM untuk jenis item tersebut. */
+  private async evaluableInventory(
+    tx: DbTx | PrismaService['client'],
+    productId: bigint,
+  ): Promise<Set<string>> {
+    const types = await tx.productBom.findMany({
+      where: { productId, deletedAt: null },
+      select: { itemType: true },
+      distinct: ['itemType'],
+    });
+    const have = new Set(types.map((t) => t.itemType));
+    return new Set(
+      Object.entries(INVENTORY_EVENTS)
+        .filter(([, type]) => have.has(type))
+        .map(([ev]) => ev),
+    );
+  }
+
+  /**
+   * Bahan/kemasan "tersedia" bila untuk setiap baris BOM jenis itu alokasi aktif ke item PO ini sudah menutup kebutuhan
+   * (qty BOM × qty PO − yang sudah terpakai). Tanggal terpenuhi = alokasi terakhir yang dibuat.
+   */
+  private async inventoryFact(
+    tx: DbTx,
+    poItemId: bigint,
+    productId: bigint,
+    qtyOrdered: Prisma.Decimal,
+    itemType: 'raw_material' | 'packaging',
+  ): Promise<Fact> {
+    const bom = await tx.productBom.findMany({
+      where: { productId, itemType, deletedAt: null },
+    });
+    const allocs = await tx.stockAllocation.findMany({
+      where: {
+        poItemId,
+        deletedAt: null,
+        status: { in: ['aktif', 'dipakai'] },
+        inventoryBatch: { itemType },
+      },
+      select: {
+        qty: true,
+        status: true,
+        createdAt: true,
+        inventoryBatch: { select: { itemId: true } },
+      },
+    });
+    let met = true;
+    for (const b of bom) {
+      const mine = allocs.filter((a) => a.inventoryBatch.itemId === b.itemId);
+      const sum = (st: string) =>
+        mine
+          .filter((a) => a.status === st)
+          .reduce((x, a) => x.plus(a.qty), new Prisma.Decimal(0));
+      const need = Prisma.Decimal.max(
+        b.qtyPerUnit.mul(qtyOrdered).minus(sum('dipakai')),
+        0,
+      );
+      if (sum('aktif').lt(need)) met = false;
+    }
+    const last = allocs.reduce<Date | null>(
+      (m, a) => (!m || a.createdAt > m ? a.createdAt : m),
+      null,
+    );
+    return { met, metAt: met ? (last ?? this.clock.now()) : null };
+  }
+
   private present(
     row: Row,
     packaging: string | null,
     deadline: Awaited<ReturnType<ProductionService['deadlineOf']>>,
     qty: Awaited<ReturnType<typeof quantities>>,
+    inventoryAuto: Set<string>,
   ) {
     const {
       poItem,
@@ -178,7 +253,10 @@ export class ProductionService {
         /** Prasyarat otomatis dihitung sistem dan tidak bisa dicentang manual. */
         canSetManually:
           !c.templateItem.autoEvent ||
-          !AUTO_EVALUATED.has(c.templateItem.autoEvent),
+          !(
+            AUTO_EVALUATED.has(c.templateItem.autoEvent) ||
+            inventoryAuto.has(c.templateItem.autoEvent)
+          ),
       }));
     const required = checks.filter((c) => c.isRequired);
     return {
@@ -200,12 +278,13 @@ export class ProductionService {
   }
 
   private async view(row: Row) {
-    const [packaging, deadline, qty] = await Promise.all([
+    const [packaging, deadline, qty, inventoryAuto] = await Promise.all([
       this.packagingIssue(this.prisma.client, row.poItem.product.id),
       this.deadlineOf(row.id),
       quantities(this.prisma.client, row.id),
+      this.evaluableInventory(this.prisma.client, row.poItem.product.id),
     ]);
-    return this.present(row, packaging, deadline, qty);
+    return this.present(row, packaging, deadline, qty, inventoryAuto);
   }
 
   async list(q: ListProductionRecordsDto, ability: AppAbility) {
@@ -331,6 +410,14 @@ export class ProductionService {
         metAt: met && dates.length ? new Date(Math.max(...dates)) : null,
       };
     }
+    for (const ev of await this.evaluableInventory(tx, product.id))
+      out[ev] = await this.inventoryFact(
+        tx,
+        poItemId,
+        product.id,
+        item.qtyOrdered,
+        INVENTORY_EVENTS[ev],
+      );
     return out;
   }
 
@@ -349,8 +436,9 @@ export class ProductionService {
     const facts = await this.facts(tx, rec.poItemId);
     for (const c of rec.readinessChecksByProductionRecord) {
       const ev = c.templateItem.autoEvent;
-      if (!ev || !AUTO_EVALUATED.has(ev)) continue;
+      if (!ev || !(AUTO_EVALUATED.has(ev) || ev in INVENTORY_EVENTS)) continue;
       const f = facts[ev];
+      if (!f) continue; // peristiwa persediaan tanpa BOM: tetap manual
       const sameAt =
         (c.metAt?.getTime() ?? null) === (f.metAt?.getTime() ?? null);
       if (c.isMet === f.met && c.source === 'otomatis' && (sameAt || !f.met))
@@ -525,7 +613,16 @@ export class ProductionService {
       });
       if (!check) return notFound('Prasyarat');
       const ev = check.templateItem.autoEvent;
-      if (ev && AUTO_EVALUATED.has(ev))
+      const inventoryAuto = await this.evaluableInventory(
+        tx,
+        (
+          await tx.productionRecord.findFirstOrThrow({
+            where: { id },
+            select: { poItem: { select: { productId: true } } },
+          })
+        ).poItem.productId,
+      );
+      if (ev && (AUTO_EVALUATED.has(ev) || inventoryAuto.has(ev)))
         throw err(
           'READINESS_AUTO_ONLY',
           `"${check.templateItem.label}" dihitung sistem dan tidak dapat dicentang manual.`,
