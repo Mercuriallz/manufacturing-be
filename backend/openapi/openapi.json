@@ -2362,6 +2362,96 @@
         ]
       }
     },
+    "/api/v1/approval-workflows": {
+      "get": {
+        "operationId": "ApprovalWorkflowsList",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApprovalWorkflowListDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "approvals"
+        ]
+      },
+      "post": {
+        "operationId": "ApprovalWorkflowsCreate",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateApprovalWorkflowDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApprovalWorkflowDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "approvals"
+        ]
+      }
+    },
+    "/api/v1/approval-workflows/{id}": {
+      "put": {
+        "operationId": "ApprovalWorkflowsUpdate",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateApprovalWorkflowDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApprovalWorkflowDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "approvals"
+        ]
+      }
+    },
     "/api/v1/bpom-notifications": {
       "post": {
         "operationId": "BpomCreate",
@@ -8692,6 +8782,319 @@
           "deletedAt",
           "records"
         ]
+      },
+      "ApprovalWorkflowListDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "transactionType": {
+                  "type": "string"
+                },
+                "minValue": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "maxValue": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "mode": {
+                  "type": "string",
+                  "enum": [
+                    "salah_satu",
+                    "semua_berurutan"
+                  ]
+                },
+                "isActive": {
+                  "type": "boolean"
+                },
+                "steps": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "stepNo": {
+                        "type": "number"
+                      },
+                      "stepKind": {
+                        "type": "string",
+                        "enum": [
+                          "periksa",
+                          "setujui"
+                        ]
+                      },
+                      "roleId": {
+                        "type": "string"
+                      },
+                      "roleCode": {
+                        "type": "string"
+                      },
+                      "roleName": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "stepNo",
+                      "stepKind",
+                      "roleId",
+                      "roleCode",
+                      "roleName"
+                    ]
+                  }
+                },
+                "requestCount": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "id",
+                "transactionType",
+                "minValue",
+                "maxValue",
+                "mode",
+                "isActive",
+                "steps",
+                "requestCount"
+              ]
+            }
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "code": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "code",
+                "name"
+              ]
+            }
+          }
+        },
+        "required": [
+          "data",
+          "roles"
+        ]
+      },
+      "CreateApprovalWorkflowDto": {
+        "type": "object",
+        "properties": {
+          "transactionType": {
+            "type": "string",
+            "enum": [
+              "agreement",
+              "po"
+            ]
+          },
+          "minValue": {
+            "type": "string",
+            "pattern": "^\\d{1,16}(\\.\\d{1,2})?$",
+            "nullable": true
+          },
+          "maxValue": {
+            "type": "string",
+            "pattern": "^\\d{1,16}(\\.\\d{1,2})?$",
+            "nullable": true
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "salah_satu",
+              "semua_berurutan"
+            ]
+          },
+          "isActive": {
+            "default": true,
+            "type": "boolean"
+          },
+          "steps": {
+            "minItems": 1,
+            "maxItems": 10,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "stepKind": {
+                  "type": "string",
+                  "enum": [
+                    "periksa",
+                    "setujui"
+                  ]
+                },
+                "roleId": {
+                  "type": "string",
+                  "pattern": "^\\d+$"
+                }
+              },
+              "required": [
+                "stepKind",
+                "roleId"
+              ]
+            }
+          }
+        },
+        "required": [
+          "transactionType",
+          "mode",
+          "steps"
+        ]
+      },
+      "ApprovalWorkflowDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "transactionType": {
+            "type": "string"
+          },
+          "minValue": {
+            "type": "string",
+            "nullable": true
+          },
+          "maxValue": {
+            "type": "string",
+            "nullable": true
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "salah_satu",
+              "semua_berurutan"
+            ]
+          },
+          "isActive": {
+            "type": "boolean"
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "stepNo": {
+                  "type": "number"
+                },
+                "stepKind": {
+                  "type": "string",
+                  "enum": [
+                    "periksa",
+                    "setujui"
+                  ]
+                },
+                "roleId": {
+                  "type": "string"
+                },
+                "roleCode": {
+                  "type": "string"
+                },
+                "roleName": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "stepNo",
+                "stepKind",
+                "roleId",
+                "roleCode",
+                "roleName"
+              ]
+            }
+          },
+          "requestCount": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "transactionType",
+          "minValue",
+          "maxValue",
+          "mode",
+          "isActive",
+          "steps",
+          "requestCount"
+        ]
+      },
+      "UpdateApprovalWorkflowDto": {
+        "type": "object",
+        "properties": {
+          "minValue": {
+            "type": "string",
+            "pattern": "^\\d{1,16}(\\.\\d{1,2})?$",
+            "nullable": true
+          },
+          "maxValue": {
+            "type": "string",
+            "pattern": "^\\d{1,16}(\\.\\d{1,2})?$",
+            "nullable": true
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "salah_satu",
+              "semua_berurutan"
+            ]
+          },
+          "isActive": {
+            "default": true,
+            "type": "boolean"
+          },
+          "steps": {
+            "minItems": 1,
+            "maxItems": 10,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "stepKind": {
+                  "type": "string",
+                  "enum": [
+                    "periksa",
+                    "setujui"
+                  ]
+                },
+                "roleId": {
+                  "type": "string",
+                  "pattern": "^\\d+$"
+                }
+              },
+              "required": [
+                "stepKind",
+                "roleId"
+              ]
+            }
+          }
+        },
+        "required": [
+          "mode",
+          "steps"
+        ],
+        "additionalProperties": false
       },
       "CreateBpomDto": {
         "type": "object",

@@ -779,3 +779,32 @@ export class ReportResultDto extends createZodDto(
     }),
   }),
 ) {}
+
+const approvalWorkflow = z.object({
+  id,
+  transactionType: z.string(),
+  minValue: ns,
+  maxValue: ns,
+  mode: z.enum(['salah_satu', 'semua_berurutan']),
+  isActive: z.boolean(),
+  steps: z.array(
+    z.object({
+      id,
+      stepNo: z.number(),
+      stepKind: z.enum(['periksa', 'setujui']),
+      roleId: id,
+      roleCode: z.string(),
+      roleName: z.string(),
+    }),
+  ),
+  /** Permintaan persetujuan yang sedang berjalan memakai alur ini. */
+  requestCount: z.number(),
+});
+export class ApprovalWorkflowDto extends createZodDto(approvalWorkflow) {}
+export class ApprovalWorkflowListDto extends createZodDto(
+  z.object({
+    data: z.array(approvalWorkflow),
+    /** Peran yang bisa dipilih pada langkah. */
+    roles: z.array(z.object({ id, code: z.string(), name: z.string() })),
+  }),
+) {}
