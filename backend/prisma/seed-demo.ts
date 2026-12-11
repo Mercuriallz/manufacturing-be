@@ -1237,6 +1237,228 @@ async function seedFinance() {
   }
 }
 
+/**
+ * Deposit dalam berbagai status lewat jalur resmi API: diterima, ditahan, siap kembali (menunggu persetujuan / sudah disetujui
+ * dan lewat batas), dikembalikan, dan dalam pemeriksaan (PO Induk batal). Idempoten: hanya menyentuh Deposit yang masih `ditagih`.
+ */
+async function seedDeposits() {
+  const mk = async (role: RoleCode) => {
+    const s = new Session(role);
+    await s.login(ACCOUNTS.find((a) => a.role === role)!.email);
+    return s;
+  };
+  const [cs, fin, ops, legal, dir] = await Promise.all([
+    mk('CS'),
+    mk('FINANCE'),
+    mk('OPS'),
+    mk('LEGAL'),
+    mk('DIR'),
+  ]);
+
+  // Induk aktif yang belum ditagih Deposit-nya ikut ditagih, supaya skenario cukup banyak
+  const billed = new Set(
+    (
+      await prisma.deposit.findMany({
+        where: { deletedAt: null },
+        select: { masterPoId: true },
+      })
+    ).map((d) => d.masterPoId),
+  );
+  for (const po of await prisma.purchaseOrder.findMany({
+    where: { poType: 'induk', status: 'aktif', frozen: false, deletedAt: null },
+    orderBy: { id: 'asc' },
+  })) {
+    if (billed.has(po.id)) continue;
+    try {
+      const amount = (
+        (Number(po.totalValue.toString()) * Number(po.depositPct ?? 30)) /
+        100
+      ).toFixed(2);
+      const req = await cs.post('/invoice-requests', {
+        poId: String(po.id),
+        invoiceType: 'deposit',
+        amount,
+        billingBasis: 'Deposit sesuai PO Induk yang telah ditandatangani klien',
+      });
+      await fin.post('/invoices', {
+        invoiceRequestId: req.id,
+        issueDate: dayOffset(-30),
+        dueDate: dayOffset(-10),
+      });
+    } catch (e) {
+      console.log(
+        `   - Deposit ${po.poNo} tidak dapat ditagih: ${(e as Error).message.slice(0, 110)}`,
+      );
+    }
+  }
+
+  const deposits = await prisma.deposit.findMany({
+    where: { status: 'ditagih', deletedAt: null },
+    include: { masterPo: true },
+    orderBy: { id: 'asc' },
+  });
+  if (!deposits.length) {
+    console.log('Data Deposit sudah ada; dilewati.');
+    return;
+  }
+
+  /** Kirim, verifikasi pembayaran yang menunggu, lalu lunasi sisa tagihan. */
+  const settle = async (invoiceId: bigint, paidOn: string) => {
+    const inv = await prisma.invoice.findFirstOrThrow({
+      where: { id: invoiceId },
+    });
+    if (inv.status === 'terbit')
+      await fin.post(`/invoices/${invoiceId}/transitions`, { action: 'send' });
+    for (const p of await prisma.payment.findMany({
+      where: { invoiceId, status: 'menunggu_verifikasi' },
+    }))
+      await fin.post(`/payments/${p.id}/transitions`, { action: 'verify' });
+    const now = await prisma.invoice.findFirstOrThrow({
+      where: { id: invoiceId },
+    });
+    if (now.status === 'lunas' || now.status === 'batal') return;
+    const pay = await fin.post<{ id: string }>('/payments', {
+      invoiceId: String(invoiceId),
+      amount: now.outstanding.toFixed(2),
+      paymentDate: paidOn,
+    });
+    const doc = await fin.upload(
+      `Bukti Transfer ${now.invoiceNo}`,
+      [{ entityType: 'payments', entityId: pay.id }],
+      'bukti_transfer',
+      'keuangan',
+    );
+    await fin.patch(`/payments/${pay.id}`, { proofDocId: doc });
+    await fin.post(`/payments/${pay.id}/transitions`, { action: 'verify' });
+  };
+
+  /** PO Parsial 10% dari komitmen Induk, diaktifkan lewat jalur resmi, lengkap dengan uang muka. */
+  const partial = async (po: (typeof deposits)[number]['masterPo']) => {
+    const item = await prisma.purchaseOrderItem.findFirstOrThrow({
+      where: { poId: po.id, deletedAt: null },
+    });
+    const qty = Math.max(
+      1,
+      Math.floor(Number(item.qtyOrdered.toString()) / 10),
+    );
+    const p = await cs.post<{ id: string; totalValue: string }>(
+      '/purchase-orders',
+      {
+        poType: 'parsial',
+        clientId: String(po.clientId),
+        parentPoId: String(po.id),
+        items: [
+          {
+            productId: String(item.productId),
+            qtyOrdered: String(qty),
+            uom: item.uom,
+            unitPrice: item.unitPrice?.toFixed(2),
+          },
+        ],
+      },
+    );
+    const act = (who: Session, action: string) =>
+      who.post(`/purchase-orders/${p.id}/transitions`, { action });
+    await act(cs, 'submit');
+    await act(legal, 'verify_legal');
+    await act(ops, 'verify_ops');
+    await act(cs, 'verify_ok');
+    await act(dir, 'approve');
+    await cs.patch(`/purchase-orders/${p.id}`, {
+      clientSignedDate: dayOffset(-40),
+    });
+    await cs.upload(
+      `PO bertanda tangan parsial ${po.poNo}`,
+      [{ entityType: 'purchase_orders', entityId: p.id }],
+      'po_bertanda_tangan',
+      'kerja_sama',
+    );
+    await act(cs, 'client_signed');
+    const req = await cs.post<{ id: string }>('/invoice-requests', {
+      poId: p.id,
+      invoiceType: 'uang_muka',
+      amount: (Number(p.totalValue) / 2).toFixed(2),
+      billingBasis: 'Uang muka tahap produksi',
+    });
+    const inv = await fin.post<{ id: string }>('/invoices', {
+      invoiceRequestId: req.id,
+      issueDate: dayOffset(-30),
+      dueDate: dayOffset(-15),
+    });
+    return BigInt(inv.id);
+  };
+
+  // urutan skenario: 0 diterima, 1 ditahan (invoice tahap belum lunas), 2 siap kembali (menunggu Direktur),
+  // 3 siap kembali disetujui dan lewat batas, 4 dikembalikan, 5 dalam pemeriksaan (PO Induk batal)
+  let ok = 0;
+  for (const [i, dep] of deposits.entries()) {
+    const sc = i % 6;
+    const id = String(dep.id);
+    const base = sc === 3 ? -22 : -5; // skenario 3 sengaja lama supaya melewati 7 Hari Kerja
+    try {
+      if (!dep.invoiceId) continue;
+      await settle(dep.invoiceId, dayOffset(base - 2));
+      if (sc === 0) {
+        ok++;
+        continue;
+      }
+      const tahap = await partial(dep.masterPo);
+      await fin.post(`/deposits/${id}/transitions`, { action: 'hold' });
+      if (sc === 1) {
+        ok++;
+        continue;
+      }
+      if (sc === 5) {
+        await settle(tahap, dayOffset(base - 1));
+        await cs.post(`/purchase-orders/${dep.masterPoId}/transitions`, {
+          action: 'request_cancel',
+        });
+        await fin.post(`/deposits/${id}/transitions`, {
+          action: 'start_review',
+        });
+        await legal.post(`/deposits/${id}/transitions`, {
+          action: 'legal_check',
+          note: 'Pasal pembatalan PKS dan ketentuan Deposit sudah diperiksa; rekomendasi diserahkan ke Direktur.',
+        });
+        ok++;
+        continue;
+      }
+      await settle(tahap, dayOffset(base - 1));
+      await ops.post(`/deposits/${id}/commitment`, {
+        completedDate: dayOffset(base),
+      });
+      await fin.post(`/deposits/${id}/transitions`, { action: 'mark_ready' });
+      if (sc === 2) {
+        ok++;
+        continue;
+      }
+      await dir.post(`/deposits/${id}/transitions`, {
+        action: 'approve_refund',
+        note: 'Komitmen selesai dan seluruh tagihan lunas.',
+      });
+      if (sc === 4) {
+        const t = await fin.upload(
+          `Bukti Transfer Pengembalian Deposit ${dep.masterPo.poNo}`,
+          [{ entityType: 'deposits', entityId: id }],
+          'bukti_transfer',
+          'keuangan',
+        );
+        await fin.post(`/deposits/${id}/transfers`, {
+          txnDate: dayOffset(-1),
+          proofDocId: t,
+        });
+        await fin.post(`/deposits/${id}/transitions`, { action: 'refund' });
+      }
+      ok++;
+    } catch (e) {
+      console.log(
+        `   - Deposit ${dep.masterPo.poNo} skenario ${sc}: ${(e as Error).message.slice(0, 140)}`,
+      );
+    }
+  }
+  console.log(`Data Deposit selesai: ${ok} dari ${deposits.length} skenario.`);
+}
+
 /** Tambah dokumen (NIB/NPWP klien, spesifikasi produk, dokumen BPOM, brief proyek) untuk entitas yang belum punya dokumen. */
 async function seedDocuments() {
   const cs = new Session('CS');
@@ -1533,6 +1755,7 @@ async function main() {
   await seedPurchaseOrders();
   await seedBulk(ids);
   await seedFinance();
+  await seedDeposits();
   await seedDocuments();
   await backfillDocuments();
   console.log(`\nLogin (kata sandi sama untuk semua: ${PASSWORD})`);
