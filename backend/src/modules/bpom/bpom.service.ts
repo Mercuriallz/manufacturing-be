@@ -198,6 +198,7 @@ export class BpomService {
       this.where(ability, 'read'),
     ];
     if (q.productId) filters.push({ productId: BigInt(q.productId) });
+    if (q.clientId) filters.push({ product: { clientId: BigInt(q.clientId) } });
     if (q.status) filters.push({ status: q.status });
     if (q.picUserId) filters.push({ picUserId: BigInt(q.picUserId) });
     if (q.open === true) filters.push({ status: { in: OPEN_BPOM_STATUSES } });

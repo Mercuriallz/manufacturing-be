@@ -35,6 +35,7 @@ export class UpdateBpomDto extends createZodDto(
 export class ListBpomDto extends createZodDto(
   paginationSchema.extend({
     productId: idString.optional(),
+    clientId: idString.optional(),
     status: z
       .enum([
         'persiapan',

@@ -117,6 +117,17 @@ describe('Notifikasi BPOM (e2e)', () => {
       .expect(404);
   });
 
+  it('daftar dapat difilter per klien: hanya pengajuan milik produk klien tersebut', async () => {
+    const a = await setup();
+    const b = await setup();
+    const res = await as(app, a.cs)
+      .get(`${V}/bpom-notifications?clientId=${a.client.id}`)
+      .expect(200);
+    const ids = (res.body.data as { id: string }[]).map((r) => r.id);
+    expect(ids).toContain(a.bpom.id);
+    expect(ids).not.toContain(b.bpom.id);
+  });
+
   it('BR-03: "Siap Diajukan" ditolak sebelum sampel disetujui, dengan alasan yang menyebut prasyarat', async () => {
     const x = await setup({ approved: false });
     const res = await tr(x.cs, x.bpom.id, 'mark_ready');
