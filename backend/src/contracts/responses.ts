@@ -1172,3 +1172,115 @@ export class InvoiceDto extends createZodDto(invoice) {}
 export class InvoicePageDto extends createZodDto(paginated(invoice)) {}
 export class PaymentDto extends createZodDto(payment) {}
 export class PaymentPageDto extends createZodDto(paginated(payment)) {}
+
+// ---- Persediaan (F4-c) ----
+const stockSummary = z.object({
+  /** Fisik: jumlah semua lot. */
+  physical: z.string(),
+  allocated: z.string(),
+  /** Tersedia: hanya lot lulus mutu dan belum kedaluwarsa, setelah dikurangi alokasi. */
+  available: z.string(),
+});
+export const supplier = z.object({
+  id,
+  name: z.string(),
+  contact: ns,
+  ...audit,
+});
+export const inventoryLocation = z.object({
+  id,
+  code: z.string(),
+  name: z.string(),
+  ...audit,
+});
+export const rawMaterial = z.object({
+  id,
+  code: z.string(),
+  name: z.string(),
+  category: ns,
+  specification: ns,
+  uom: z.string(),
+  defaultSupplierId: nid,
+  minStock: ns,
+  stock: stockSummary,
+  ...audit,
+});
+export const packagingItem = z.object({
+  id,
+  code: z.string(),
+  name: z.string(),
+  packagingType: ns,
+  size: ns,
+  supplierId: nid,
+  isClientSpecific: z.boolean(),
+  clientId: nid,
+  productId: nid,
+  minStock: ns,
+  stock: stockSummary,
+  ...audit,
+});
+export const inventoryLot = z.object({
+  id,
+  itemType: z.enum(E.InventoryBatchesItemType),
+  itemId: id,
+  supplierLotNo: ns,
+  receivedDate: ts,
+  expiryDate: nts,
+  locationId: nid,
+  qtyOnHand: z.string(),
+  qtyAllocated: z.string(),
+  /** Fisik dikurangi teralokasi (turunan, dihitung sistem). */
+  qtyAvailable: z.string(),
+  qualityStatus: z.enum(E.InventoryBatchesQualityStatus),
+  isExpired: z.boolean(),
+  item: z.object({ id, code: z.string(), name: z.string(), uom: z.string() }),
+  location: z.object({ id, code: z.string(), name: z.string() }).nullable(),
+  ...audit,
+});
+export const inventoryTransaction = z.object({
+  id,
+  inventoryBatchId: id,
+  txnDate: ts,
+  txnType: z.enum(E.InventoryTransactionsTxnType),
+  /** Bertanda: + menambah, − mengurangi. */
+  qty: z.string(),
+  uom: z.string(),
+  poId: nid,
+  productionBatchId: nid,
+  picUserId: nid,
+  evidenceDocId: nid,
+  notes: ns,
+  createdAt: ts,
+  createdBy: nid,
+});
+export const stockAllocation = z.object({
+  id,
+  inventoryBatchId: id,
+  poItemId: id,
+  qty: z.string(),
+  status: z.enum(E.StockAllocationsStatus),
+  ...audit,
+});
+export class SupplierDto extends createZodDto(supplier) {}
+export class SupplierPageDto extends createZodDto(paginated(supplier)) {}
+export class InventoryLocationDto extends createZodDto(inventoryLocation) {}
+export class InventoryLocationPageDto extends createZodDto(
+  paginated(inventoryLocation),
+) {}
+export class RawMaterialDto extends createZodDto(rawMaterial) {}
+export class RawMaterialPageDto extends createZodDto(paginated(rawMaterial)) {}
+export class PackagingItemDto extends createZodDto(packagingItem) {}
+export class PackagingItemPageDto extends createZodDto(
+  paginated(packagingItem),
+) {}
+export class InventoryLotDto extends createZodDto(inventoryLot) {}
+export class InventoryLotPageDto extends createZodDto(
+  paginated(inventoryLot),
+) {}
+export class InventoryTransactionPageDto extends createZodDto(
+  paginated(inventoryTransaction),
+) {}
+export class StockAllocationDto extends createZodDto(stockAllocation) {}
+export class StockAllocationPageDto extends createZodDto(
+  paginated(stockAllocation),
+) {}

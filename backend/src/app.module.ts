@@ -8,6 +8,7 @@ import { AgreementsModule } from './modules/agreements/agreements.module';
 import { PurchaseOrdersModule } from './modules/purchase-orders/purchase-orders.module';
 import { BpomModule } from './modules/bpom/bpom.module';
 import { DepositsModule } from './modules/deposits/deposits.module';
+import { InventoryModule } from './modules/inventory/inventory.module';
 import { ProductionModule } from './modules/production/production.module';
 import { ReconciliationsModule } from './modules/reconciliations/reconciliations.module';
 import { FinanceModule } from './modules/finance/finance.module';
@@ -40,6 +41,7 @@ import { DocumentsModule } from './modules/documents/documents.module';
     DepositsModule,
     ReconciliationsModule,
     ProductionModule,
+    InventoryModule,
     AgreementsModule,
     UsersModule,
     DashboardModule,
