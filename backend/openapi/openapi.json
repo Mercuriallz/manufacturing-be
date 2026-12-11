@@ -422,6 +422,15 @@
             "schema": {
               "type": "number"
             }
+          },
+          {
+            "name": "inline",
+            "required": false,
+            "in": "query",
+            "description": "1 = tampilkan di browser (PDF/gambar); selain itu diunduh",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {

@@ -14,7 +14,12 @@ import {
   Query,
   Redirect,
 } from '@nestjs/common';
-import { ApiCreatedResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
+import {
+  ApiCreatedResponse,
+  ApiOkResponse,
+  ApiQuery,
+  ApiTags,
+} from '@nestjs/swagger';
 import { SkipAudit } from '../../common/audit/audit.decorators';
 import type { AuthUser } from '../../common/auth/auth.types';
 import { CurrentUser } from '../../common/auth/current-user.decorator';
@@ -99,6 +104,11 @@ export class DocumentsController {
   }
 
   @Get(':id/versions/:v/download')
+  @ApiQuery({
+    name: 'inline',
+    required: false,
+    description: '1 = tampilkan di browser (PDF/gambar); selain itu diunduh',
+  })
   @Redirect()
   @CheckAbility('read', 'Document')
   async download(
@@ -106,9 +116,16 @@ export class DocumentsController {
     @Param('v', ParseIntPipe) v: number,
     @CurrentUser() user: AuthUser,
     @CurrentAbility() ability: AppAbility,
+    @Query('inline') inline?: string,
   ) {
     return {
-      url: await this.documents.download(id(docId), v, user, ability),
+      url: await this.documents.download(
+        id(docId),
+        v,
+        user,
+        ability,
+        inline === '1' || inline === 'true',
+      ),
       statusCode: 302,
     };
   }

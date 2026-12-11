@@ -11,6 +11,9 @@
 import { PrismaPg } from '@prisma/adapter-pg';
 import * as argon2 from 'argon2';
 import { PrismaClient } from '../src/generated/prisma/client';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import * as path from 'node:path';
+import { renderDocument, type DocCtx } from './demo-docs';
 
 if (process.env.NODE_ENV === 'production') {
   console.error('Data demo tidak boleh dijalankan di production.');
@@ -104,11 +107,18 @@ class Session {
   }
 
   async login(email: string) {
-    const res = await fetch(`${API}/auth/login`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ email, password: PASSWORD }),
-    });
+    let res: Response;
+    for (let attempt = 0; ; attempt++) {
+      res = await fetch(`${API}/auth/login`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ email, password: PASSWORD }),
+      });
+      // login dibatasi 10x/menit: tunggu giliran alih-alih gagal
+      if (res.status !== 429 || attempt >= 3) break;
+      console.log('  (batas login tercapai, menunggu 65 detik)');
+      await new Promise((r) => setTimeout(r, 65_000));
+    }
     if (!res.ok)
       throw new Error(
         `Login ${email} gagal (${res.status}): ${await res.text()}`,
@@ -139,6 +149,48 @@ class Session {
   }
   get = <T = any>(p: string) => this.call<T>('GET', p);
   post = <T = any>(p: string, b?: unknown) => this.call<T>('POST', p, b);
+  patch = <T = any>(p: string, b?: unknown) => this.call<T>('PATCH', p, b);
+  put = <T = any>(p: string, b?: unknown) => this.call<T>('PUT', p, b);
+
+  /** Unggah berkas PDF kecil lewat alur presigned (S3 maupun disk lokal) lalu tautkan ke entitas. */
+  async upload(
+    name: string,
+    links: { entityType: string; entityId: string }[],
+    docType = 'lampiran',
+    docCategory = 'kerja_sama',
+  ): Promise<string> {
+    const bytes = Buffer.from(`%PDF-1.4\n% ${name}\n%%EOF\n`);
+    const up = await this.post<{
+      uploadUrl: string;
+      storagePath: string;
+      headers: Record<string, string>;
+    }>('/documents/upload-url', {
+      fileName: `${name}.pdf`,
+      mimeType: 'application/pdf',
+      size: bytes.length,
+    });
+    const url = up.uploadUrl.startsWith('/')
+      ? `${API.replace(/\/api\/v1$/, '')}${up.uploadUrl}`
+      : up.uploadUrl;
+    const put = await fetch(url, {
+      method: 'PUT',
+      headers: up.headers,
+      body: bytes,
+    });
+    if (!put.ok)
+      throw new Error(
+        `Unggah ${name} gagal: ${put.status} ${await put.text()}`,
+      );
+    const doc = await this.post<{ id: string }>('/documents', {
+      name,
+      docType,
+      docCategory,
+      storagePath: up.storagePath,
+      mimeType: 'application/pdf',
+      links,
+    });
+    return doc.id;
+  }
 }
 
 const dayOffset = (n: number) => {
@@ -397,11 +449,813 @@ async function seedPurchaseOrders() {
   );
 }
 
+/**
+ * Data massal: banyak klien, produk, proyek, perjanjian, BPOM, PO, dan tugas dalam berbagai status, supaya daftar,
+ * filter, dashboard, laporan, dan deadline punya isi. Dibuat lewat API (aturan bisnis sungguhan). Idempoten:
+ * dilewati bila klien berawalan "Massal" sudah ada. Langkah yang gagal dicatat lalu dilewati, bukan menghentikan seed.
+ */
+const MARKER = 'Massal';
+const CLIENT_NAMES = [
+  ['PT Massal Ayu Kosmetika', 'Ayu Beauty', 'badan_usaha'],
+  ['PT Massal Kirana Skincare', 'Kirana', 'badan_usaha'],
+  ['PT Massal Lestari Naturals', 'Lestari', 'badan_usaha'],
+  ['CV Massal Pesona Cantik', 'Pesona', 'badan_usaha'],
+  ['PT Massal Dewi Sri Cosmetics', 'Dewi Sri', 'badan_usaha'],
+  ['PT Massal Nusantara Glow', 'NusaGlow', 'badan_usaha'],
+  ['CV Massal Jamu Wangi', 'Jamu Wangi', 'badan_usaha'],
+  ['PT Massal Samudra Beauty', 'Samudra', 'badan_usaha'],
+  ['Massal Putri Anindya', 'Anindya Care', 'perorangan'],
+  ['PT Massal Bumi Herbal', 'Bumi Herbal', 'badan_usaha'],
+  ['CV Massal Senja Ayu', 'Senja', 'badan_usaha'],
+  ['PT Massal Cahaya Kulit', 'Cahaya', 'badan_usaha'],
+] as const;
+const PRODUCT_KINDS = [
+  ['Serum Niacinamide 10%', 'Serum'],
+  ['Serum Hyaluronic', 'Serum'],
+  ['Krim Siang SPF30', 'Krim'],
+  ['Krim Malam Retinol', 'Krim'],
+  ['Sabun Cuci Muka Aloe', 'Sabun'],
+  ['Toner Centella', 'Toner'],
+  ['Sunscreen Gel SPF50', 'Tabir surya'],
+  ['Body Lotion Shea', 'Losion'],
+  ['Masker Lumpur Hijau', 'Masker'],
+  ['Minyak Rambut Argan', 'Perawatan rambut'],
+  ['Lip Balm Madu', 'Bibir'],
+  ['Micellar Water', 'Pembersih'],
+] as const;
+
+async function seedBulk(ids: Record<RoleCode, string>) {
+  const mk = (r: RoleCode) => new Session(r);
+  const cs = mk('CS');
+  await cs.login(ACCOUNTS.find((a) => a.role === 'CS')!.email);
+  // Gelombang: pertama tanpa akhiran, kedua berakhiran " II". Setelah gelombang kedua, dilewati.
+  const w2 = await cs.get<{ data: unknown[] }>(`/clients?q=${MARKER}%20II`);
+  if (w2.data.length) {
+    console.log('Data massal sudah ada; dilewati.');
+    return;
+  }
+  const w1 = await cs.get<{ data: unknown[] }>(`/clients?q=${MARKER}`);
+  const SFX = w1.data.length ? ' II' : '';
+  const s = { CS: cs } as Record<RoleCode, Session>;
+  for (const a of ACCOUNTS.filter((x) => x.role !== 'CS')) {
+    s[a.role] = mk(a.role);
+    await s[a.role].login(a.email);
+  }
+  const stat = { ok: 0, skipped: 0 };
+  const skipLog: string[] = [];
+  const attempt = async <T>(
+    label: string,
+    fn: () => Promise<T>,
+  ): Promise<T | undefined> => {
+    try {
+      const r = await fn();
+      stat.ok++;
+      return r;
+    } catch (e) {
+      stat.skipped++;
+      if (skipLog.length < 12)
+        skipLog.push(`${label}: ${(e as Error).message.slice(0, 160)}`);
+      return undefined;
+    }
+  };
+  const tr = (
+    who: RoleCode,
+    res: string,
+    id: string,
+    action: string,
+    note?: string,
+  ) =>
+    attempt(`${res}/${id} ${action}`, () =>
+      s[who].post(`/${res}/${id}/transitions`, { action, note }),
+    );
+  const reasons = (
+    await s.CS.get<{ data: { id: string; name: string }[] }>('/delay-reasons')
+  ).data;
+
+  // ── Klien + kontak ───────────────────────────────────────────
+  const clients: { id: string; name: string }[] = [];
+  let ci = 0;
+  for (const [legalName, brandName, entityType] of CLIENT_NAMES) {
+    ci++;
+    const c = await attempt(`klien ${legalName}`, () =>
+      s.CS.post('/clients', {
+        legalName: legalName + SFX,
+        brandName,
+        entityType,
+        nib:
+          entityType === 'badan_usaha'
+            ? `91000${String(ci).padStart(8, '0')}`
+            : undefined,
+        address: `Jl. Contoh No. ${ci * 7}, ${['Jakarta', 'Bandung', 'Surabaya', 'Semarang', 'Yogyakarta', 'Medan'][ci % 6]}`,
+        phone: `021-77${String(ci).padStart(5, '0')}`,
+        email: `halo${ci}@massal.demo`,
+        contacts: [
+          {
+            name: `Kontak Utama ${ci}`,
+            position: 'Pemilik merek',
+            phoneWa: `0812000${String(ci).padStart(4, '0')}`,
+            email: `utama${ci}@massal.demo`,
+            isPrimary: true,
+          },
+          {
+            name: `Staf Pembelian ${ci}`,
+            position: 'Purchasing',
+            phoneWa: `0813000${String(ci).padStart(4, '0')}`,
+          },
+        ],
+      }),
+    );
+    if (c) clients.push({ id: c.id, name: legalName + SFX });
+  }
+  // sebagian aktif, dua tetap lead, satu nonaktif
+  for (const [i, c] of clients.entries()) {
+    if (i < 9) await tr('CS', 'clients', c.id, 'activate');
+  }
+  if (clients[8]) await tr('CS', 'clients', clients[8].id, 'deactivate');
+  console.log(`  klien: ${clients.length}`);
+
+  // ── Produk + alur sampel ─────────────────────────────────────
+  const products: { id: string; clientId: string; stage: string }[] = [];
+  const stages = [
+    'belum',
+    'pengembangan',
+    'siap',
+    'menunggu',
+    'revisi',
+    'disetujui',
+    'disetujui',
+    'disetujui',
+  ] as const;
+  let pi = 0;
+  for (const [i, c] of clients.entries()) {
+    const n = 2 + (i % 3);
+    for (let k = 0; k < n; k++) {
+      const [name, category] = PRODUCT_KINDS[(pi + k) % PRODUCT_KINDS.length];
+      const stage = stages[(pi + k) % stages.length];
+      const p = await attempt(`produk ${name}`, () =>
+        s.CS.post('/products', {
+          clientId: c.id,
+          name: `${name} (${clients[i].name.split(' ').slice(-1)[0]})`,
+          category,
+          shelfLifeMonths: [18, 24, 30, 36][(pi + k) % 4],
+          formulaRef: `FRM-${String(pi + k + 100)}`,
+        }),
+      );
+      if (!p) continue;
+      products.push({ id: p.id, clientId: c.id, stage });
+    }
+    pi += n;
+  }
+  for (const p of products) {
+    if (p.stage === 'belum') continue;
+    await tr('CS', 'products', p.id, 'start_development');
+    if (p.stage === 'pengembangan') continue;
+    await tr('CS', 'products', p.id, 'mark_ready');
+    if (p.stage === 'siap') continue;
+    await tr('CS', 'products', p.id, 'send_to_client');
+    if (p.stage === 'menunggu') continue;
+    if (p.stage === 'revisi') {
+      await attempt('tanggapan revisi', () =>
+        s.CS.post(`/products/${p.id}/samples/response`, {
+          result: 'revisi',
+          clientResponseDate: dayOffset(-5),
+          revisionNotes: 'Aroma terlalu kuat, mohon dikurangi.',
+        }),
+      );
+      await tr('CS', 'products', p.id, 'request_revision');
+      continue;
+    }
+    const ba = await attempt('BA sampel', () =>
+      s.CS.upload(
+        'Berita Acara Persetujuan Sampel',
+        [{ entityType: 'products', entityId: p.id }],
+        'berita_acara_sampel',
+        'produk',
+      ),
+    );
+    if (!ba) continue;
+    await attempt('tanggapan setuju', () =>
+      s.CS.post(`/products/${p.id}/samples/response`, {
+        result: 'disetujui',
+        clientResponseDate: dayOffset(-10),
+        approvalDocId: ba,
+      }),
+    );
+    await tr('CS', 'products', p.id, 'approve');
+  }
+  console.log(`  produk: ${products.length}`);
+
+  // ── Proyek + intake + perjanjian ─────────────────────────────
+  const projects: { id: string; clientId: string; name: string }[] = [];
+  const active = clients.slice(0, 9);
+  for (const [i, c] of active.entries()) {
+    const own = products.filter((p) => p.clientId === c.id).map((p) => p.id);
+    const pr = await attempt(`proyek ${c.name}`, () =>
+      s.LEGAL.post('/projects', {
+        clientId: c.id,
+        name: `Kerja Sama ${c.name.replace(/^(PT|CV) Massal /, '')} ${2026 + (i % 2)}`,
+        startDate: dayOffset(-60 + i * 7),
+        picCsId: ids.CS,
+        picLegalId: ids.LEGAL,
+        picOpsId: ids.OPS,
+        productIds: own,
+        notes: 'Proyek data massal.',
+      }),
+    );
+    if (pr) projects.push({ id: pr.id, clientId: c.id, name: pr.name });
+  }
+  for (const [i, p] of projects.entries()) {
+    if (i === 0) continue; // tetap lead baru
+    await tr('LEGAL', 'projects', p.id, 'start_review');
+    if (i === 1) continue;
+    if (i === 2) {
+      await tr('LEGAL', 'projects', p.id, 'request_documents');
+      continue;
+    }
+    if (i === 3) {
+      await tr(
+        'LEGAL',
+        'projects',
+        p.id,
+        'reject',
+        'Klien belum siap melanjutkan',
+      );
+      continue;
+    }
+    await tr('LEGAL', 'projects', p.id, 'mark_ready');
+  }
+  console.log(`  proyek: ${projects.length}`);
+
+  const agreements: string[] = [];
+  const agrPlan = [
+    'draft',
+    'review',
+    'menunggu_ttd',
+    'ditandatangani',
+    'ditandatangani',
+    'ditandatangani',
+  ] as const;
+  for (const [i, status] of agrPlan.entries()) {
+    const p =
+      projects[4 + (i % Math.max(1, projects.length - 4))] ?? projects[i];
+    if (!p) continue;
+    const endOffsets = [400, 400, 400, 25, 80, 300];
+    const a = await attempt(`perjanjian ${i}`, () =>
+      s.LEGAL.post('/agreements', {
+        projectId: p.id,
+        agreementNo: `PKS-MASSAL${SFX.trim()}-${String(i + 1).padStart(3, '0')}`,
+        startDate: dayOffset(endOffsets[i] - 365),
+        endDate: dayOffset(endOffsets[i]),
+        specialTerms: 'Perjanjian maklon (data massal).',
+      }),
+    );
+    if (!a) continue;
+    agreements.push(a.id);
+    await attempt('klausul', () =>
+      s.LEGAL.post(`/agreements/${a.id}/clauses`, {
+        articleRef: `Pasal ${3 + i}`,
+        obligationType: 'pembayaran',
+        clauseText: 'Pembayaran sesuai termin yang disepakati.',
+      }),
+    );
+    await attempt('klausul 2', () =>
+      s.LEGAL.post(`/agreements/${a.id}/clauses`, {
+        articleRef: `Pasal ${9 + i}`,
+        obligationType: 'kerahasiaan',
+        clauseText: 'Para pihak menjaga kerahasiaan formula.',
+      }),
+    );
+    if (status === 'draft') continue;
+    await attempt('naskah', () =>
+      s.LEGAL.upload(
+        `Naskah PKS-MASSAL-${i + 1}`,
+        [{ entityType: 'agreements', entityId: a.id }],
+        'perjanjian',
+      ),
+    );
+    await tr('LEGAL', 'agreements', a.id, 'submit_review');
+    if (status === 'review') continue;
+    await tr('DIR', 'agreements', a.id, 'approve');
+    if (status === 'menunggu_ttd') continue;
+    await attempt('tgl TTD', () =>
+      s.LEGAL.patch(`/agreements/${a.id}`, {
+        signedDate: dayOffset(endOffsets[i] - 365 - 2),
+      }),
+    );
+    await tr('LEGAL', 'agreements', a.id, 'mark_signed');
+  }
+  console.log(`  perjanjian: ${agreements.length}`);
+
+  // ── BPOM ─────────────────────────────────────────────────────
+  const approved = products.filter((p) => p.stage === 'disetujui');
+  const bpomPlan = [
+    'persiapan',
+    'siap',
+    'diajukan',
+    'perbaikan',
+    'terbit',
+    'terbit',
+    'menunggu_dok',
+    'khusus',
+  ] as const;
+  let bi = 0;
+  for (const p of approved) {
+    const plan = bpomPlan[bi % bpomPlan.length];
+    bi++;
+    const b = await attempt(`bpom ${p.id}`, () =>
+      s.CS.post('/bpom-notifications', {
+        productId: p.id,
+        picUserId: ids.PIC_TEKNIS,
+      }),
+    );
+    if (!b) continue;
+    if (plan === 'persiapan') continue;
+    await attempt('bpom tgl ajuan', () =>
+      s.CS.patch(`/bpom-notifications/${b.id}`, {
+        submittedDate: dayOffset(-120 + bi * 9),
+      }),
+    );
+    await tr('CS', 'bpom-notifications', b.id, 'mark_ready');
+    if (plan === 'siap') continue;
+    await tr('CS', 'bpom-notifications', b.id, 'submit');
+    if (plan === 'diajukan') continue;
+    if (plan === 'perbaikan') {
+      await tr('CS', 'bpom-notifications', b.id, 'request_revision');
+      continue;
+    }
+    if (plan === 'menunggu_dok') {
+      await tr('CS', 'bpom-notifications', b.id, 'request_documents');
+      continue;
+    }
+    if (plan === 'khusus') {
+      await tr('CS', 'bpom-notifications', b.id, 'mark_special');
+      continue;
+    }
+    // terbit: satu lama (deadline 6 bulan sudah terlewat), satu baru
+    const noticeOffset = bi === 5 ? -200 : -40;
+    const notice = dayOffset(noticeOffset);
+    await attempt('bpom data terbit', () =>
+      s.CS.patch(`/bpom-notifications/${b.id}`, {
+        submittedDate: dayOffset(noticeOffset - 14),
+        notificationNo: `NA1826${String(1000 + bi)}`,
+        noticeDate: notice,
+        issuedDate: notice,
+        expiryDate: dayOffset(1200),
+      }),
+    );
+    await tr('CS', 'bpom-notifications', b.id, 'issue');
+  }
+  console.log('  BPOM: dibuat untuk produk yang sampelnya disetujui');
+
+  // ── Purchase Order ───────────────────────────────────────────
+  let poCount = 0;
+  const poPlan = [
+    'draft',
+    'draft',
+    'verifikasi',
+    'verifikasi_legal',
+    'menunggu_approval',
+    'menunggu_ttd',
+    'aktif',
+    'aktif',
+    'induk',
+    'induk_aktif',
+    'batal',
+    'dalam_pembatalan',
+  ] as const;
+  for (const [i, plan] of poPlan.entries()) {
+    const c = active[i % active.length];
+    const own = approved.filter((p) => p.clientId === c.id);
+    const prod = own[0] ?? products.find((p) => p.clientId === c.id);
+    if (!prod) continue;
+    const isInduk = plan.startsWith('induk');
+    const qty = isInduk ? '12000' : String(1000 + i * 500);
+    const po = await attempt(`PO ${plan}`, () =>
+      s.CS.post('/purchase-orders', {
+        poType: isInduk ? 'induk' : 'sekaligus',
+        clientId: c.id,
+        paymentTerms: isInduk
+          ? 'Deposit 30% dari nilai PO Induk'
+          : 'DP 50% saat PO aktif, pelunasan sebelum serah terima',
+        items: [
+          {
+            productId: prod.id,
+            qtyOrdered: qty,
+            uom: 'pcs',
+            unitPrice: String(18000 + i * 1500),
+          },
+        ],
+      }),
+    );
+    if (!po) continue;
+    poCount++;
+    if (isInduk)
+      for (let n = 1; n <= 3; n++)
+        await attempt('tahap', () =>
+          s.CS.post(`/purchase-orders/${po.id}/stages`, {
+            stageNo: n,
+            plannedQty: '4000',
+            plannedDate: dayOffset(30 * n),
+          }),
+        );
+    if (plan === 'draft') continue;
+    if (plan === 'batal') {
+      await tr('CS', 'purchase-orders', po.id, 'cancel');
+      continue;
+    }
+    await tr('CS', 'purchase-orders', po.id, 'submit');
+    if (plan === 'verifikasi') continue;
+    await tr('LEGAL', 'purchase-orders', po.id, 'verify_legal');
+    if (plan === 'verifikasi_legal') continue;
+    await tr('OPS', 'purchase-orders', po.id, 'verify_ops');
+    await tr('CS', 'purchase-orders', po.id, 'verify_ok');
+    if (plan === 'menunggu_approval') continue;
+    await tr('DIR', 'purchase-orders', po.id, 'approve');
+    if (plan === 'menunggu_ttd') continue;
+    await attempt('tgl TTD PO', () =>
+      s.CS.patch(`/purchase-orders/${po.id}`, {
+        clientSignedDate: dayOffset(-3 - i),
+      }),
+    );
+    await attempt('PO bertanda tangan', () =>
+      s.CS.upload(
+        `PO bertanda tangan ${po.poNo ?? i}`,
+        [{ entityType: 'purchase_orders', entityId: po.id }],
+        'po_bertanda_tangan',
+        'kerja_sama',
+      ),
+    );
+    await tr('CS', 'purchase-orders', po.id, 'client_signed');
+    if (plan === 'dalam_pembatalan')
+      await tr(
+        'CS',
+        'purchase-orders',
+        po.id,
+        'request_cancel',
+        'Klien membatalkan rencana produksi',
+      );
+  }
+  console.log(`  PO: ${poCount}`);
+
+  // ── Tugas ────────────────────────────────────────────────────
+  const titles = [
+    'Kumpulkan dokumen legalitas klien',
+    'Siapkan formula uji',
+    'Uji stabilitas dipercepat',
+    'Kirim sampel ke klien',
+    'Follow-up tanggapan sampel',
+    'Susun draf addendum',
+    'Verifikasi kemasan primer',
+    'Cek ketersediaan bahan baku',
+    'Siapkan dokumen BPOM',
+    'Rapat evaluasi proyek',
+    'Perbarui data kontak klien',
+    'Review klausul pembayaran',
+  ];
+  const picRoles: RoleCode[] = ['PIC_TEKNIS', 'CS', 'LEGAL', 'FINANCE', 'OPS'];
+  let ti = 0;
+  const taskPlan = [
+    'belum',
+    'proses',
+    'proses',
+    'menunggu_klien',
+    'menunggu_internal',
+    'revisi',
+    'selesai',
+    'selesai',
+    'batal',
+  ] as const;
+  for (let n = 0; n < 36; n++) {
+    const c = clients[n % clients.length];
+    const pic = picRoles[n % picRoles.length];
+    const plan = taskPlan[n % taskPlan.length];
+    const t = await attempt('tugas', () =>
+      s.OPS.post('/tasks', {
+        entityType:
+          n % 3 === 0 && products[n % products.length] ? 'products' : 'clients',
+        entityId:
+          n % 3 === 0 && products[n % products.length]
+            ? products[n % products.length].id
+            : c.id,
+        title: `${titles[n % titles.length]} (${c.name.replace(/^(PT|CV) Massal /, '')})`,
+        picUserId: ids[pic],
+        startDate: dayOffset(-20 + (n % 25)),
+        evidenceRequired: plan === 'selesai',
+      }),
+    );
+    if (!t) continue;
+    ti++;
+    if (plan === 'belum') continue;
+    const me = s[pic];
+    const run = (a: string) =>
+      attempt(`tugas ${t.id} ${a}`, () =>
+        me.post(`/tasks/${t.id}/transitions`, { action: a }),
+      );
+    await run('start');
+    if (plan === 'proses') continue;
+    if (plan === 'selesai') {
+      await attempt('bukti', () =>
+        me.upload(
+          `Bukti tugas ${t.id}`,
+          [{ entityType: 'tasks', entityId: t.id }],
+          'bukti',
+          'operasional',
+        ),
+      );
+      await run('complete');
+      continue;
+    }
+    if (plan === 'batal') {
+      await run('cancel');
+      continue;
+    }
+    const reason = reasons[(n * 3) % reasons.length];
+    await attempt('penyebab', () =>
+      me.put(`/tasks/${t.id}/delay-reason`, {
+        delayReasonId: reason.id,
+        delayNote: 'Menunggu pihak terkait (data massal).',
+      }),
+    );
+    await run(
+      plan === 'menunggu_klien'
+        ? 'wait_client'
+        : plan === 'menunggu_internal'
+          ? 'wait_internal'
+          : 'request_revision',
+    );
+  }
+  console.log(`  tugas: ${ti}`);
+  console.log(
+    `Data massal selesai: ${stat.ok} langkah berhasil, ${stat.skipped} dilewati.`,
+  );
+  for (const l of skipLog) console.log(`   - ${l}`);
+}
+
+const iso = (d?: Date | null) => (d ? d.toISOString().slice(0, 10) : null);
+
+/** Tambah dokumen (NIB/NPWP klien, spesifikasi produk, dokumen BPOM, brief proyek) untuk entitas yang belum punya dokumen. */
+async function seedDocuments() {
+  const cs = new Session('CS');
+  await cs.login(ACCOUNTS.find((a) => a.role === 'CS')!.email);
+  const has = async (type: string) =>
+    new Set(
+      (
+        await prisma.documentLink.findMany({
+          where: { entityType: type, deletedAt: null },
+          select: { entityId: true },
+        })
+      ).map((l) => l.entityId),
+    );
+  let n = 0;
+  const add = async (
+    name: string,
+    type: string,
+    id: bigint,
+    docType: string,
+    cat: string,
+  ) => {
+    try {
+      await cs.upload(
+        name,
+        [{ entityType: type, entityId: String(id) }],
+        docType,
+        cat,
+      );
+      n++;
+    } catch (e) {
+      console.log(
+        `   - dokumen dilewati (${name}): ${(e as Error).message.slice(0, 120)}`,
+      );
+    }
+  };
+  const hasC = await has('clients');
+  for (const c of await prisma.client.findMany({
+    where: { deletedAt: null },
+  })) {
+    if (hasC.has(c.id)) continue;
+    await add(`NIB ${c.legalName}`, 'clients', c.id, 'dokumen_klien', 'klien');
+    await add(`NPWP ${c.legalName}`, 'clients', c.id, 'dokumen_klien', 'klien');
+  }
+  const hasP = await has('products');
+  for (const p of await prisma.product.findMany({
+    where: { deletedAt: null },
+    take: 60,
+  })) {
+    if (hasP.has(p.id)) continue;
+    await add(
+      `Spesifikasi ${p.name}`,
+      'products',
+      p.id,
+      'dokumen_produk',
+      'produk',
+    );
+  }
+  const hasB = await has('bpom_notifications');
+  for (const b of await prisma.bpomNotification.findMany({
+    where: { deletedAt: null },
+    include: { product: true },
+  })) {
+    if (hasB.has(b.id)) continue;
+    await add(
+      `Dokumen Notifikasi BPOM ${b.product.name}`,
+      'bpom_notifications',
+      b.id,
+      'dokumen_bpom',
+      'produk',
+    );
+  }
+  const hasJ = await has('projects');
+  for (const j of await prisma.project.findMany({
+    where: { deletedAt: null },
+  })) {
+    if (hasJ.has(j.id)) continue;
+    await add(
+      `Brief Proyek ${j.name}`,
+      'projects',
+      j.id,
+      'generic',
+      'kerja_sama',
+    );
+  }
+  console.log(`Dokumen tambahan dibuat: ${n}`);
+}
+
+/** Timpa berkas dummy di penyimpanan lokal dengan PDF yang menyerupai dokumen aslinya, sesuai data entitas tertaut. */
+async function backfillDocuments() {
+  if (process.env.S3_BUCKET) {
+    console.log(
+      'S3 aktif: isi berkas tidak ditimpa (hanya untuk penyimpanan lokal).',
+    );
+    return;
+  }
+  const root = path.resolve(process.env.STORAGE_LOCAL_DIR || './storage');
+  const docs = await prisma.document.findMany({
+    where: { deletedAt: null },
+    include: {
+      documentVersionsByDocument: true,
+      documentLinksByDocument: { where: { deletedAt: null } },
+    },
+  });
+  let ok = 0;
+  for (const d of docs) {
+    const link = d.documentLinksByDocument[0];
+    const ctx: DocCtx = {
+      docType: d.docType ?? 'generic',
+      name: d.name,
+      docNumber: d.docNumber,
+      docDate: iso(d.docDate) ?? iso(d.createdAt),
+    };
+    if (link) {
+      const id = link.entityId;
+      let clientId: bigint | null = null;
+      if (link.entityType === 'clients') clientId = id;
+      if (link.entityType === 'products') {
+        const p = await prisma.product.findUnique({ where: { id } });
+        if (p) {
+          clientId = p.clientId;
+          ctx.product = {
+            name: p.name,
+            code: p.productCode,
+            category: p.category,
+            shelfLife: p.shelfLifeMonths,
+            formulaRef: p.formulaRef,
+            spec: p.specification,
+          };
+        }
+      }
+      if (link.entityType === 'projects') {
+        const j = await prisma.project.findUnique({ where: { id } });
+        if (j) {
+          clientId = j.clientId;
+          ctx.project = { name: j.name, code: j.projectCode };
+        }
+      }
+      if (link.entityType === 'agreements') {
+        const a = await prisma.agreement.findUnique({
+          where: { id },
+          include: { project: true, agreementClausesByAgreement: true },
+        });
+        if (a) {
+          clientId = a.project.clientId;
+          ctx.project = { name: a.project.name, code: a.project.projectCode };
+          ctx.agreement = {
+            no: a.agreementNo,
+            start: iso(a.startDate),
+            end: iso(a.endDate),
+            signed: iso(a.signedDate),
+            status: a.signStatus,
+            clauses: a.agreementClausesByAgreement.map((c) => ({
+              ref: c.articleRef,
+              type: c.obligationType,
+              text: c.clauseText,
+            })),
+          };
+        }
+      }
+      if (link.entityType === 'purchase_orders') {
+        const po = await prisma.purchaseOrder.findUnique({
+          where: { id },
+          include: { purchaseOrderItemsByPo: { include: { product: true } } },
+        });
+        if (po) {
+          clientId = po.clientId;
+          ctx.po = {
+            no: po.poNo,
+            type: po.poType,
+            status: po.status,
+            total: po.totalValue.toString(),
+            terms: po.paymentTerms,
+            signed: iso(po.clientSignedDate),
+            items: po.purchaseOrderItemsByPo.map((i) => ({
+              product: i.product.name,
+              qty: i.qtyOrdered.toString(),
+              uom: i.uom,
+              price: i.unitPrice?.toString() ?? null,
+              subtotal: i.subtotal?.toString() ?? null,
+            })),
+          };
+        }
+      }
+      if (link.entityType === 'bpom_notifications') {
+        const b = await prisma.bpomNotification.findUnique({
+          where: { id },
+          include: { product: true },
+        });
+        if (b) {
+          clientId = b.product.clientId;
+          ctx.bpom = {
+            product: b.product.name,
+            no: b.notificationNo,
+            submitted: iso(b.submittedDate),
+            notice: iso(b.noticeDate),
+            issued: iso(b.issuedDate),
+            expiry: iso(b.expiryDate),
+            status: b.status,
+          };
+        }
+      }
+      if (link.entityType === 'tasks') {
+        const t = await prisma.task.findUnique({ where: { id } });
+        if (t) {
+          const pic = t.picUserId
+            ? await prisma.user.findUnique({ where: { id: t.picUserId } })
+            : null;
+          ctx.task = {
+            title: t.title,
+            pic: pic?.name ?? null,
+            start: iso(t.startDate),
+            status: t.status,
+            note: t.delayNote,
+          };
+          if (t.entityType === 'products') {
+            const p = await prisma.product.findUnique({
+              where: { id: t.entityId },
+            });
+            clientId = p?.clientId ?? null;
+          } else if (t.entityType === 'projects') {
+            clientId =
+              (await prisma.project.findUnique({ where: { id: t.entityId } }))
+                ?.clientId ?? null;
+          } else if (t.entityType === 'clients') clientId = t.entityId;
+        }
+      }
+      if (clientId) {
+        const c = await prisma.client.findUnique({ where: { id: clientId } });
+        if (c)
+          ctx.client = {
+            name: c.legalName,
+            address: c.address,
+            nib: c.nib,
+            email: c.email,
+          };
+      }
+    }
+    const bytes = await renderDocument(ctx);
+    for (const v of d.documentVersionsByDocument) {
+      const file = path.join(root, v.storagePath);
+      if (!existsSync(file)) continue;
+      mkdirSync(path.dirname(file), { recursive: true });
+      writeFileSync(file, bytes);
+      ok++;
+    }
+  }
+  console.log(
+    `Berkas dokumen diganti dengan PDF realistis: ${ok} dari ${docs.length} dokumen.`,
+  );
+}
+
 async function main() {
+  if (process.env.DEMO_DOCS_ONLY) {
+    await backfillDocuments();
+    return;
+  }
   const ids = await ensureAccounts();
   console.log('Akun demo siap.');
   await seedData(ids);
   await seedPurchaseOrders();
+  await seedBulk(ids);
+  await seedDocuments();
+  await backfillDocuments();
   console.log(`\nLogin (kata sandi sama untuk semua: ${PASSWORD})`);
   for (const a of ACCOUNTS) console.log(`  ${a.role.padEnd(10)} ${a.email}`);
 }

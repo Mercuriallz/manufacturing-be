@@ -12,6 +12,18 @@ import { Injectable, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Env } from '../../config/env';
 
+const INLINE_TYPES: Record<string, string> = {
+  pdf: 'application/pdf',
+  png: 'image/png',
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+};
+
+/** Tipe MIME untuk tampil di browser; hanya PDF dan gambar. `null` berarti harus diunduh. */
+export function inlineMime(filename: string): string | null {
+  return INLINE_TYPES[filename.split('.').pop()?.toLowerCase() ?? ''] ?? null;
+}
+
 /** Port penyimpanan berkas; implementasi S3/MinIO di bawah, fake di test. */
 export abstract class ObjectStorage {
   abstract presignPut(
@@ -20,7 +32,7 @@ export abstract class ObjectStorage {
   ): Promise<string>;
   abstract presignGet(
     key: string,
-    opts: { filename: string; expiresInSeconds: number },
+    opts: { filename: string; expiresInSeconds: number; inline?: boolean },
   ): Promise<string>;
   abstract exists(key: string): Promise<boolean>;
 }
@@ -90,16 +102,18 @@ export class S3ObjectStorage extends ObjectStorage {
 
   async presignGet(
     key: string,
-    o: { filename: string; expiresInSeconds: number },
+    o: { filename: string; expiresInSeconds: number; inline?: boolean },
   ) {
     const { client, bucket } = this.get();
-    const disposition = `attachment; filename*=UTF-8''${encodeURIComponent(o.filename)}`;
+    const mime = o.inline ? inlineMime(o.filename) : null;
+    const disposition = `${mime ? 'inline' : 'attachment'}; filename*=UTF-8''${encodeURIComponent(o.filename)}`;
     return getSignedUrl(
       client,
       new GetObjectCommand({
         Bucket: bucket,
         Key: key,
         ResponseContentDisposition: disposition,
+        ...(mime ? { ResponseContentType: mime } : {}),
       }),
       { expiresIn: o.expiresInSeconds },
     );
@@ -129,6 +143,7 @@ export interface LocalToken {
   contentType?: string;
   size?: number;
   filename?: string;
+  inline?: boolean;
   exp: number;
 }
 
@@ -203,12 +218,16 @@ export class LocalObjectStorage extends ObjectStorage {
     );
   }
 
-  presignGet(key: string, o: { filename: string; expiresInSeconds: number }) {
+  presignGet(
+    key: string,
+    o: { filename: string; expiresInSeconds: number; inline?: boolean },
+  ) {
     return Promise.resolve(
       `/api/v1/files/local/${this.token({
         op: 'get',
         key,
         filename: o.filename,
+        inline: o.inline,
         exp: Math.floor(Date.now() / 1000) + o.expiresInSeconds,
       })}`,
     );

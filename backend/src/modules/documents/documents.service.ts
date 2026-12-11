@@ -452,6 +452,7 @@ export class DocumentsService {
     versionNo: number,
     user: AuthUser,
     ability: AppAbility,
+    inline = false,
   ) {
     const doc = await this.findVisible(id, user, ability);
     const version = await this.prisma.client.documentVersion.findFirst({
@@ -464,12 +465,13 @@ export class DocumentsService {
       .replace(/^[0-9a-f-]{36}-/, '');
     const url = await this.storage.presignGet(version.storagePath, {
       filename,
+      inline,
       expiresInSeconds: DOWNLOAD_TTL_S,
     });
     await this.activity.record({
       entityType: 'documents',
       entityId: doc.id,
-      action: 'document.downloaded',
+      action: inline ? 'document.viewed' : 'document.downloaded',
       after: { versionNo },
     });
     return url;

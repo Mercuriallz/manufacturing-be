@@ -16,7 +16,7 @@ import { ApiExcludeController } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
 import { Public } from '../../common/auth/public.decorator';
 import { SkipAudit } from '../../common/audit/audit.decorators';
-import { LocalObjectStorage } from './object-storage';
+import { inlineMime, LocalObjectStorage } from './object-storage';
 
 /**
  * Endpoint unggah/unduh untuk penyimpanan lokal. Otorisasi ada pada token bertanda tangan di URL (dibuat setelah
@@ -94,12 +94,13 @@ export class FilesController {
     const file = this.storage.resolve(t.key);
     const stat = await fs.stat(file).catch(() => null);
     if (!stat?.isFile()) throw new NotFoundException('Berkas tidak ditemukan.');
-    res.setHeader('Content-Type', 'application/octet-stream');
+    const mime = t.inline ? inlineMime(t.filename ?? '') : null;
+    res.setHeader('Content-Type', mime ?? 'application/octet-stream');
     res.setHeader('Content-Length', String(stat.size));
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader(
       'Content-Disposition',
-      `attachment; filename*=UTF-8''${encodeURIComponent(t.filename ?? 'berkas')}`,
+      `${mime ? 'inline' : 'attachment'}; filename*=UTF-8''${encodeURIComponent(t.filename ?? 'berkas')}`,
     );
     createReadStream(file).pipe(res);
   }
