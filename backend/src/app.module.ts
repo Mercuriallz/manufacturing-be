@@ -9,6 +9,7 @@ import { PurchaseOrdersModule } from './modules/purchase-orders/purchase-orders.
 import { BpomModule } from './modules/bpom/bpom.module';
 import { DeadlinesModule } from './modules/deadlines/deadlines.module';
 import { DashboardModule } from './modules/dashboard/dashboard.module';
+import { ReportsModule } from './modules/reports/reports.module';
 import { HolidaysModule } from './modules/holidays/holidays.module';
 import { UsersModule } from './modules/users/users.module';
 import { ClientsModule } from './modules/clients/clients.module';
@@ -34,6 +35,7 @@ import { DocumentsModule } from './modules/documents/documents.module';
     AgreementsModule,
     UsersModule,
     DashboardModule,
+    ReportsModule,
     HolidaysModule,
     ActivityLogsModule,
   ],

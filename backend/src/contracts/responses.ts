@@ -724,3 +724,58 @@ export class PoPageDto extends createZodDto(paginated(purchaseOrder)) {}
 export class PoItemDto extends createZodDto(poItem) {}
 export class PoStageDto extends createZodDto(poStage) {}
 export class PoCommitmentDto extends createZodDto(poCommitment) {}
+
+const reportFilter = z.object({
+  key: z.enum([
+    'from',
+    'to',
+    'status',
+    'picUserId',
+    'clientId',
+    'party',
+    'table',
+  ]),
+  label: z.string(),
+  type: z.enum(['date', 'select', 'user', 'client']),
+  options: z
+    .array(z.object({ value: z.string(), label: z.string() }))
+    .optional(),
+});
+export class ReportCatalogDto extends createZodDto(
+  z.object({
+    data: z.array(
+      z.object({
+        code: z.string(),
+        name: z.string(),
+        description: z.string(),
+        roles: z.array(z.string()),
+        filters: z.array(reportFilter),
+      }),
+    ),
+    /** Laporan yang menunggu modulnya dibangun. */
+    pending: z.array(
+      z.object({ code: z.string(), name: z.string(), needs: z.string() }),
+    ),
+  }),
+) {}
+export class ReportResultDto extends createZodDto(
+  z.object({
+    code: z.string(),
+    name: z.string(),
+    columns: z.array(
+      z.object({
+        key: z.string(),
+        label: z.string(),
+        type: z.enum(['text', 'date', 'int', 'percent']).optional(),
+      }),
+    ),
+    rows: z.array(
+      z.record(z.string(), z.union([z.string(), z.number(), z.null()])),
+    ),
+    meta: z.object({
+      page: z.number(),
+      pageSize: z.number(),
+      total: z.number(),
+    }),
+  }),
+) {}

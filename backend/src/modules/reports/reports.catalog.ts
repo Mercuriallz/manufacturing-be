@@ -1,0 +1,147 @@
+import type { FilterDef, ReportDef } from './reports.types';
+
+const opt = (pairs: [string, string][]) =>
+  pairs.map(([value, label]) => ({ value, label }));
+
+const FROM: FilterDef = { key: 'from', label: 'Dari tanggal', type: 'date' };
+const TO: FilterDef = { key: 'to', label: 'Sampai tanggal', type: 'date' };
+const PIC: FilterDef = { key: 'picUserId', label: 'PIC', type: 'user' };
+
+export const RAW_TABLES = [
+  'clients',
+  'products',
+  'projects',
+  'agreements',
+  'bpom_notifications',
+  'purchase_orders',
+  'purchase_order_items',
+  'tasks',
+  'deadlines',
+] as const;
+export type RawTable = (typeof RAW_TABLES)[number];
+
+/**
+ * Laporan yang datanya sudah ada di aplikasi. Hak akses per laporan mengikuti kolom "Pengguna" di PRD (Laporan dan ekspor).
+ * "Direktur, semua fungsi untuk bagiannya" (RP-01): peran selain Direktur dan Ops hanya melihat tugas miliknya sendiri.
+ */
+export const REPORTS: ReportDef[] = [
+  {
+    code: 'RP-01',
+    name: 'Keterlambatan',
+    description:
+      'Tugas terlambat atau sedang menunggu, lengkap dengan penyebab, pihak penyebab, dan lama keterlambatan. Peran selain Direktur dan Operasional hanya melihat tugasnya sendiri.',
+    roles: ['DIR', 'CS', 'LEGAL', 'OPS', 'FINANCE'],
+    filters: [
+      FROM,
+      TO,
+      PIC,
+      {
+        key: 'party',
+        label: 'Pihak penyebab',
+        type: 'select',
+        options: opt([
+          ['klien', 'Klien'],
+          ['perusahaan', 'Perusahaan'],
+          ['eksternal', 'Eksternal'],
+          ['belum', 'Belum dicatat'],
+        ]),
+      },
+    ],
+  },
+  {
+    code: 'RP-02',
+    name: 'Kinerja per PIC',
+    description:
+      'Per PIC: tugas selesai tepat waktu, selesai terlambat, dan beban yang masih berjalan.',
+    roles: ['DIR'],
+    filters: [FROM, TO],
+  },
+  {
+    code: 'RP-03',
+    name: 'Status proyek dan produk',
+    description:
+      'Posisi tiap produk: sampel, BPOM, proyek, dan PO yang memuatnya.',
+    roles: ['DIR', 'CS'],
+    filters: [
+      { key: 'clientId', label: 'Klien', type: 'client' },
+      {
+        key: 'status',
+        label: 'Status sampel',
+        type: 'select',
+        options: opt([
+          ['belum', 'Belum dimulai'],
+          ['pengembangan', 'Dalam pengembangan'],
+          ['siap', 'Sampel siap'],
+          ['menunggu', 'Menunggu tanggapan klien'],
+          ['disetujui', 'Disetujui'],
+          ['revisi', 'Perlu revisi'],
+          ['batal', 'Dibatalkan'],
+        ]),
+      },
+    ],
+  },
+  {
+    code: 'RP-04',
+    name: 'Deadline kontraktual',
+    description:
+      'Deadline berjalan dan terlewat beserta pasal sumber, tanggal peristiwa, dan sisa hari.',
+    roles: ['DIR', 'LEGAL'],
+    filters: [
+      FROM,
+      TO,
+      {
+        key: 'status',
+        label: 'Status',
+        type: 'select',
+        options: opt([
+          ['berjalan', 'Berjalan'],
+          ['terlewat', 'Terlewat'],
+          ['terpenuhi', 'Terpenuhi'],
+          ['dibatalkan', 'Dibatalkan'],
+        ]),
+      },
+    ],
+  },
+  {
+    code: 'RP-10',
+    name: 'Ekspor data mentah',
+    description:
+      'Seluruh kolom satu tabel inti untuk audit atau analisis di luar aplikasi. Setiap ekspor dicatat di riwayat aktivitas.',
+    roles: ['DIR'],
+    filters: [
+      {
+        key: 'table',
+        label: 'Tabel',
+        type: 'select',
+        options: opt([
+          ['clients', 'Klien'],
+          ['products', 'Produk'],
+          ['projects', 'Proyek'],
+          ['agreements', 'Perjanjian'],
+          ['bpom_notifications', 'Notifikasi BPOM'],
+          ['purchase_orders', 'Purchase Order'],
+          ['purchase_order_items', 'Item Purchase Order'],
+          ['tasks', 'Tugas'],
+          ['deadlines', 'Deadline'],
+        ]),
+      },
+    ],
+  },
+];
+
+/** Laporan yang butuh modul yang belum dibangun. Ditampilkan agar jelas bukan terlewat. */
+export const PENDING_REPORTS = [
+  {
+    code: 'RP-05',
+    name: 'Keuangan operasional',
+    needs: 'modul invoice dan pembayaran',
+  },
+  { code: 'RP-06', name: 'Deposit', needs: 'modul Deposit' },
+  {
+    code: 'RP-07',
+    name: 'Produksi dan penyelesaian',
+    needs: 'modul produksi dan QC',
+  },
+  { code: 'RP-08', name: 'Persediaan', needs: 'modul persediaan' },
+  { code: 'RP-09', name: 'Komplain', needs: 'modul komplain' },
+];
