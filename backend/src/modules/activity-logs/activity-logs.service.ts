@@ -42,6 +42,7 @@ const HISTORY_ENTITIES = {
   invoice_requests: 'InvoiceRequest',
   invoices: 'Invoice',
   payments: 'Payment',
+  deposits: 'Deposit',
   documents: 'Document',
 } as const;
 type HistoryType = keyof typeof HISTORY_ENTITIES;
@@ -128,6 +129,7 @@ export class ActivityLogsService {
         this.prisma.client.invoiceRequest.count({ where }),
       invoices: () => this.prisma.client.invoice.count({ where }),
       payments: () => this.prisma.client.payment.count({ where }),
+      deposits: () => this.prisma.client.deposit.count({ where }),
       documents: async () =>
         (await this.documents.isVisible(id, user, ability)) ? 1 : 0,
     }[type]();

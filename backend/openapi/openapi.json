@@ -3957,6 +3957,280 @@
         ]
       }
     },
+    "/api/v1/deposits": {
+      "get": {
+        "operationId": "DepositsList",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 9007199254740991,
+              "default": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "pageSize",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 200,
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ditagih",
+                "diterima",
+                "ditahan",
+                "dalam_pemeriksaan",
+                "siap_kembali",
+                "dikembalikan",
+                "hak_perusahaan",
+                "penyelesaian_lain"
+              ]
+            }
+          },
+          {
+            "name": "masterPoId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "pattern": "^\\d+$",
+              "type": "string"
+            }
+          },
+          {
+            "name": "clientId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "pattern": "^\\d+$",
+              "type": "string"
+            }
+          },
+          {
+            "name": "refundOverdue",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DepositPageDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "finance"
+        ]
+      }
+    },
+    "/api/v1/deposits/{id}": {
+      "get": {
+        "operationId": "DepositsGet",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DepositDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "finance"
+        ]
+      }
+    },
+    "/api/v1/deposits/{id}/commitment": {
+      "post": {
+        "operationId": "DepositsSetCommitment",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetCommitmentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DepositDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "finance"
+        ]
+      }
+    },
+    "/api/v1/deposits/{id}/transfers": {
+      "post": {
+        "operationId": "DepositsRecordTransfer",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordTransferDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Transaksi pengembalian dicatat."
+          }
+        },
+        "tags": [
+          "finance"
+        ]
+      }
+    },
+    "/api/v1/deposits/{id}/available-transitions": {
+      "get": {
+        "operationId": "DepositsAvailableTransitions",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AvailableTransitionsDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "finance"
+        ]
+      }
+    },
+    "/api/v1/deposits/{id}/transitions": {
+      "post": {
+        "operationId": "DepositsTransition",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TransitionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransitionResultDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "finance"
+        ]
+      }
+    },
     "/api/v1/agreements": {
       "post": {
         "operationId": "AgreementsCreate",
@@ -12699,6 +12973,526 @@
           }
         },
         "required": [
+          "proofDocId"
+        ],
+        "additionalProperties": false
+      },
+      "DepositPageDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "masterPoId": {
+                  "type": "string"
+                },
+                "invoiceId": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "amount": {
+                  "type": "string"
+                },
+                "receivedDate": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "ditagih",
+                    "diterima",
+                    "ditahan",
+                    "dalam_pemeriksaan",
+                    "siap_kembali",
+                    "dikembalikan",
+                    "hak_perusahaan",
+                    "penyelesaian_lain"
+                  ]
+                },
+                "commitmentCompletedDate": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "refundDueDate": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "decisionApprovalId": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "isRefundOverdue": {
+                  "type": "boolean"
+                },
+                "masterPo": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "poNo": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string"
+                    },
+                    "clientId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "poNo",
+                    "status",
+                    "clientId"
+                  ]
+                },
+                "client": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "legalName": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "legalName"
+                  ]
+                },
+                "invoice": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "invoiceNo": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "invoiceNo",
+                    "status"
+                  ],
+                  "nullable": true
+                },
+                "approval": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string"
+                    },
+                    "currentStep": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "nullable": true
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "status",
+                    "currentStep"
+                  ],
+                  "nullable": true
+                },
+                "transfers": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "txnType": {
+                        "type": "string"
+                      },
+                      "amount": {
+                        "type": "string"
+                      },
+                      "txnDate": {
+                        "type": "string"
+                      },
+                      "proofDocId": {
+                        "type": "string",
+                        "nullable": true
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "txnType",
+                      "amount",
+                      "txnDate",
+                      "proofDocId"
+                    ]
+                  }
+                },
+                "settlement": {
+                  "type": "object",
+                  "properties": {
+                    "commitmentCompleted": {
+                      "type": "boolean"
+                    },
+                    "unpaidInvoiceCount": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "openRequestCount": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "commitmentCompleted",
+                    "unpaidInvoiceCount",
+                    "openRequestCount"
+                  ]
+                },
+                "createdAt": {
+                  "type": "string"
+                },
+                "createdBy": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "updatedAt": {
+                  "type": "string"
+                },
+                "updatedBy": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "deletedAt": {
+                  "type": "string",
+                  "nullable": true
+                }
+              },
+              "required": [
+                "id",
+                "masterPoId",
+                "invoiceId",
+                "amount",
+                "receivedDate",
+                "status",
+                "commitmentCompletedDate",
+                "refundDueDate",
+                "decisionApprovalId",
+                "isRefundOverdue",
+                "masterPo",
+                "client",
+                "invoice",
+                "approval",
+                "transfers",
+                "createdAt",
+                "createdBy",
+                "updatedAt",
+                "updatedBy",
+                "deletedAt"
+              ]
+            }
+          },
+          "meta": {
+            "type": "object",
+            "properties": {
+              "page": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "pageSize": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "total": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "page",
+              "pageSize",
+              "total"
+            ]
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
+      },
+      "DepositDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "masterPoId": {
+            "type": "string"
+          },
+          "invoiceId": {
+            "type": "string",
+            "nullable": true
+          },
+          "amount": {
+            "type": "string"
+          },
+          "receivedDate": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ditagih",
+              "diterima",
+              "ditahan",
+              "dalam_pemeriksaan",
+              "siap_kembali",
+              "dikembalikan",
+              "hak_perusahaan",
+              "penyelesaian_lain"
+            ]
+          },
+          "commitmentCompletedDate": {
+            "type": "string",
+            "nullable": true
+          },
+          "refundDueDate": {
+            "type": "string",
+            "nullable": true
+          },
+          "decisionApprovalId": {
+            "type": "string",
+            "nullable": true
+          },
+          "isRefundOverdue": {
+            "type": "boolean"
+          },
+          "masterPo": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "poNo": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              },
+              "clientId": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "poNo",
+              "status",
+              "clientId"
+            ]
+          },
+          "client": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "legalName": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "legalName"
+            ]
+          },
+          "invoice": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "invoiceNo": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "invoiceNo",
+              "status"
+            ],
+            "nullable": true
+          },
+          "approval": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              },
+              "currentStep": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991,
+                "nullable": true
+              }
+            },
+            "required": [
+              "id",
+              "status",
+              "currentStep"
+            ],
+            "nullable": true
+          },
+          "transfers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "txnType": {
+                  "type": "string"
+                },
+                "amount": {
+                  "type": "string"
+                },
+                "txnDate": {
+                  "type": "string"
+                },
+                "proofDocId": {
+                  "type": "string",
+                  "nullable": true
+                }
+              },
+              "required": [
+                "id",
+                "txnType",
+                "amount",
+                "txnDate",
+                "proofDocId"
+              ]
+            }
+          },
+          "settlement": {
+            "type": "object",
+            "properties": {
+              "commitmentCompleted": {
+                "type": "boolean"
+              },
+              "unpaidInvoiceCount": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "openRequestCount": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "commitmentCompleted",
+              "unpaidInvoiceCount",
+              "openRequestCount"
+            ]
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "createdBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "updatedAt": {
+            "type": "string"
+          },
+          "updatedBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "deletedAt": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "masterPoId",
+          "invoiceId",
+          "amount",
+          "receivedDate",
+          "status",
+          "commitmentCompletedDate",
+          "refundDueDate",
+          "decisionApprovalId",
+          "isRefundOverdue",
+          "masterPo",
+          "client",
+          "invoice",
+          "approval",
+          "transfers",
+          "createdAt",
+          "createdBy",
+          "updatedAt",
+          "updatedBy",
+          "deletedAt"
+        ]
+      },
+      "SetCommitmentDto": {
+        "type": "object",
+        "properties": {
+          "completedDate": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          }
+        },
+        "required": [
+          "completedDate"
+        ],
+        "additionalProperties": false
+      },
+      "RecordTransferDto": {
+        "type": "object",
+        "properties": {
+          "txnDate": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "proofDocId": {
+            "type": "string",
+            "pattern": "^\\d+$"
+          }
+        },
+        "required": [
+          "txnDate",
           "proofDocId"
         ],
         "additionalProperties": false

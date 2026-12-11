@@ -454,6 +454,37 @@ async function main() {
       },
     });
 
+  // Deposit (BR-12/13): pengembalian = satu langkah Direktur; keputusan atas Deposit PO batal = periksa Legal lalu setujui Direktur
+  const hasRefundWorkflow = await prisma.approvalWorkflow.findFirst({
+    where: { transactionType: 'deposit_refund', deletedAt: null },
+  });
+  if (!hasRefundWorkflow)
+    await prisma.approvalWorkflow.create({
+      data: {
+        transactionType: 'deposit_refund',
+        mode: 'salah_satu',
+        approvalWorkflowStepsByWorkflow: {
+          create: [{ stepNo: 1, stepKind: 'setujui', roleId: roleId.DIR }],
+        },
+      },
+    });
+  const hasDecisionWorkflow = await prisma.approvalWorkflow.findFirst({
+    where: { transactionType: 'deposit_decision', deletedAt: null },
+  });
+  if (!hasDecisionWorkflow)
+    await prisma.approvalWorkflow.create({
+      data: {
+        transactionType: 'deposit_decision',
+        mode: 'semua_berurutan',
+        approvalWorkflowStepsByWorkflow: {
+          create: [
+            { stepNo: 1, stepKind: 'periksa', roleId: roleId.LEGAL },
+            { stepNo: 2, stepKind: 'setujui', roleId: roleId.DIR },
+          ],
+        },
+      },
+    });
+
   // deadline_rules
   for (const d of CONTRACTUAL) {
     const data = {

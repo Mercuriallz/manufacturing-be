@@ -878,6 +878,58 @@ export const payment = z.object({
   }),
   ...audit,
 });
+export const deposit = z.object({
+  id,
+  masterPoId: id,
+  invoiceId: nid,
+  /** Nilai Deposit (30% PO Induk), dicatat terpisah dari pembayaran tahap (BR-11). */
+  amount: z.string(),
+  receivedDate: nts,
+  status: z.enum(E.DepositsStatus),
+  commitmentCompletedDate: nts,
+  /** Batas pengembalian (DL-04, 7 Hari Kerja); dihitung sistem. */
+  refundDueDate: nts,
+  decisionApprovalId: nid,
+  /** Dihitung sistem: siap kembali dan lewat batas pengembalian. */
+  isRefundOverdue: z.boolean(),
+  masterPo: z.object({
+    id,
+    poNo: z.string(),
+    status: z.string(),
+    clientId: id,
+  }),
+  client: z.object({ id, legalName: z.string() }),
+  invoice: z
+    .object({ id, invoiceNo: z.string(), status: z.string() })
+    .nullable(),
+  approval: z
+    .object({
+      id,
+      status: z.string(),
+      currentStep: z.number().int().nullable(),
+    })
+    .nullable(),
+  transfers: z.array(
+    z.object({
+      id,
+      txnType: z.string(),
+      amount: z.string(),
+      txnDate: z.string(),
+      proofDocId: nid,
+    }),
+  ),
+  /** Syarat pengembalian (BR-12); hanya pada detail. */
+  settlement: z
+    .object({
+      commitmentCompleted: z.boolean(),
+      unpaidInvoiceCount: z.number().int(),
+      openRequestCount: z.number().int(),
+    })
+    .optional(),
+  ...audit,
+});
+export class DepositDto extends createZodDto(deposit) {}
+export class DepositPageDto extends createZodDto(paginated(deposit)) {}
 export class InvoiceRequestDto extends createZodDto(invoiceRequest) {}
 export class InvoiceRequestPageDto extends createZodDto(
   paginated(invoiceRequest),
