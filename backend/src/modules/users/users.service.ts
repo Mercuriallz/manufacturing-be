@@ -54,6 +54,38 @@ export class UsersService {
     private readonly clock: ClockService,
   ) {}
 
+  async directory(role?: string) {
+    const rows = await this.prisma.client.user.findMany({
+      where: {
+        isActive: true,
+        ...(role
+          ? {
+              userRolesByUser: {
+                some: { deletedAt: null, role: { code: role } },
+              },
+            }
+          : {}),
+      },
+      select: {
+        id: true,
+        name: true,
+        userRolesByUser: {
+          where: { deletedAt: null },
+          select: { role: { select: { code: true } } },
+        },
+      },
+      orderBy: { name: 'asc' },
+      take: 500,
+    });
+    return {
+      data: rows.map((u) => ({
+        id: u.id,
+        name: u.name,
+        roles: u.userRolesByUser.map((r) => r.role.code),
+      })),
+    };
+  }
+
   /**
    * Daftar pengguna. Yang punya izin penuh (Direktur) melihat semua. Peran ber-scope `assigned` (Manager Operasional)
    * hanya melihat daftar PIC Teknis, secukupnya untuk menunjuk PIC (FR-UA-04), bukan seluruh akun.

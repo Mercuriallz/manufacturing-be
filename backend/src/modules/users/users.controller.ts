@@ -8,7 +8,8 @@ import {
   Put,
   Query,
 } from '@nestjs/common';
-import { ApiTags } from '@nestjs/swagger';
+import { ApiOkResponse, ApiQuery, ApiTags } from '@nestjs/swagger';
+import { UserDirectoryListDto } from '../../contracts/responses';
 import { SkipAudit } from '../../common/audit/audit.decorators';
 import type { AuthUser } from '../../common/auth/auth.types';
 import { CurrentUser } from '../../common/auth/current-user.decorator';
@@ -36,6 +37,18 @@ export class UsersController {
   @CheckAbility('read', 'User')
   list(@Query() q: ListUsersDto, @CurrentAbility() ability: AppAbility) {
     return this.users.list(q, ability);
+  }
+
+  /**
+   * Direktori nama untuk memilih PIC (proyek, tugas): id, nama, dan kode peran akun aktif. Tanpa email/telepon.
+   * Hanya memberi pilihan di UI; siapa boleh menunjuk siapa tetap diperiksa di endpoint yang menerima PIC.
+   */
+  @Get('users/directory')
+  @CheckAbility('read', 'Task')
+  @ApiQuery({ name: 'role', required: false })
+  @ApiOkResponse({ type: UserDirectoryListDto })
+  directory(@Query('role') role?: string) {
+    return this.users.directory(role);
   }
 
   @Get('users/:id')

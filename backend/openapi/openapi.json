@@ -3516,6 +3516,36 @@
         ]
       }
     },
+    "/api/v1/users/directory": {
+      "get": {
+        "operationId": "UsersDirectory",
+        "parameters": [
+          {
+            "name": "role",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserDirectoryListDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "users"
+        ]
+      }
+    },
     "/api/v1/users/{id}": {
       "get": {
         "operationId": "UsersGet",
@@ -10736,6 +10766,39 @@
         },
         "required": [
           "summary"
+        ]
+      },
+      "UserDirectoryListDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "roles": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "roles"
+              ]
+            }
+          }
+        },
+        "required": [
+          "data"
         ]
       },
       "CreateUserDto": {

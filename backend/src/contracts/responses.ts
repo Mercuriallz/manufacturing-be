@@ -315,6 +315,14 @@ export const delayReason = z.object({
 export class DelayReasonListDto extends createZodDto(
   z.object({ data: z.array(delayReason) }),
 ) {}
+export const userDirectoryItem = z.object({
+  id,
+  name: z.string(),
+  roles: z.array(z.string()),
+});
+export class UserDirectoryListDto extends createZodDto(
+  z.object({ data: z.array(userDirectoryItem) }),
+) {}
 export class TaskDto extends createZodDto(task) {}
 export class TaskDetailDto extends createZodDto(taskDetail) {}
 export class TaskPageDto extends createZodDto(paginated(task)) {}
