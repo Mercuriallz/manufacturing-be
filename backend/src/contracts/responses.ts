@@ -963,6 +963,52 @@ export class DocumentSignatureDto extends createZodDto(documentSignature) {}
 export class SignatureVerificationDto extends createZodDto(
   signatureVerification,
 ) {}
+export const reconciliation = z.object({
+  id,
+  poId: id,
+  batchId: nid,
+  depositId: nid,
+  reconType: z.enum(E.ReconciliationsReconType),
+  calculationBasis: ns,
+  qtyInitial: ns,
+  qtyActual: ns,
+  /** Dihitung sistem: qty aktual dikurangi qty awal. */
+  qtyDiff: ns,
+  adjustmentValue: ns,
+  approvalRequestId: nid,
+  settledDate: nts,
+  status: z.enum(E.ReconciliationsStatus),
+  po: z.object({
+    id,
+    poNo: z.string(),
+    status: z.string(),
+    parentPoId: nid,
+    clientId: id,
+  }),
+  client: z.object({ id, legalName: z.string() }),
+  deposit: z.object({ id, status: z.string(), amount: z.string() }).nullable(),
+  approval: z
+    .object({
+      id,
+      status: z.string(),
+      currentStep: z.number().int().nullable(),
+    })
+    .nullable(),
+  transactions: z.array(
+    z.object({
+      id,
+      txnType: z.string(),
+      amount: z.string(),
+      txnDate: z.string(),
+      proofDocId: nid,
+    }),
+  ),
+  ...audit,
+});
+export class ReconciliationDto extends createZodDto(reconciliation) {}
+export class ReconciliationPageDto extends createZodDto(
+  paginated(reconciliation),
+) {}
 export class DepositDto extends createZodDto(deposit) {}
 export class DepositPageDto extends createZodDto(paginated(deposit)) {}
 export class InvoiceRequestDto extends createZodDto(invoiceRequest) {}

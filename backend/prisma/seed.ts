@@ -490,6 +490,21 @@ async function main() {
       },
     });
 
+  // Rekonsiliasi (FR-FN-05): satu langkah setujui oleh Direktur (default; angka/langkah lain = konfigurasi perusahaan)
+  const hasReconWorkflow = await prisma.approvalWorkflow.findFirst({
+    where: { transactionType: 'reconciliation', deletedAt: null },
+  });
+  if (!hasReconWorkflow)
+    await prisma.approvalWorkflow.create({
+      data: {
+        transactionType: 'reconciliation',
+        mode: 'salah_satu',
+        approvalWorkflowStepsByWorkflow: {
+          create: [{ stepNo: 1, stepKind: 'setujui', roleId: roleId.DIR }],
+        },
+      },
+    });
+
   // deadline_rules
   for (const d of CONTRACTUAL) {
     const data = {

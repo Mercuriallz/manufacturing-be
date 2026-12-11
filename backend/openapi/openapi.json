@@ -4382,6 +4382,314 @@
         ]
       }
     },
+    "/api/v1/reconciliations": {
+      "get": {
+        "operationId": "ReconciliationsList",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 9007199254740991,
+              "default": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "pageSize",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 200,
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "draft",
+                "menunggu_approval",
+                "disetujui",
+                "selesai"
+              ]
+            }
+          },
+          {
+            "name": "reconType",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "kurang",
+                "lebih",
+                "biaya_tambahan",
+                "refund",
+                "rebate",
+                "deposit"
+              ]
+            }
+          },
+          {
+            "name": "poId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "pattern": "^\\d+$",
+              "type": "string"
+            }
+          },
+          {
+            "name": "depositId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "pattern": "^\\d+$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReconciliationPageDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "finance"
+        ]
+      },
+      "post": {
+        "operationId": "ReconciliationsCreate",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateReconciliationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReconciliationDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "finance"
+        ]
+      }
+    },
+    "/api/v1/reconciliations/{id}": {
+      "get": {
+        "operationId": "ReconciliationsGet",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReconciliationDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "finance"
+        ]
+      },
+      "patch": {
+        "operationId": "ReconciliationsUpdate",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateReconciliationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReconciliationDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "finance"
+        ]
+      }
+    },
+    "/api/v1/reconciliations/{id}/settlement": {
+      "post": {
+        "operationId": "ReconciliationsSettlement",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SettleReconciliationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReconciliationDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "finance"
+        ]
+      }
+    },
+    "/api/v1/reconciliations/{id}/available-transitions": {
+      "get": {
+        "operationId": "ReconciliationsAvailableTransitions",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AvailableTransitionsDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "finance"
+        ]
+      }
+    },
+    "/api/v1/reconciliations/{id}/transitions": {
+      "post": {
+        "operationId": "ReconciliationsTransition",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TransitionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransitionResultDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "finance"
+        ]
+      }
+    },
     "/api/v1/agreements": {
       "post": {
         "operationId": "AgreementsCreate",
@@ -13801,6 +14109,617 @@
         "required": [
           "txnDate",
           "proofDocId"
+        ],
+        "additionalProperties": false
+      },
+      "ReconciliationPageDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "poId": {
+                  "type": "string"
+                },
+                "batchId": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "depositId": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "reconType": {
+                  "type": "string",
+                  "enum": [
+                    "kurang",
+                    "lebih",
+                    "biaya_tambahan",
+                    "refund",
+                    "rebate",
+                    "deposit"
+                  ]
+                },
+                "calculationBasis": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "qtyInitial": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "qtyActual": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "qtyDiff": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "adjustmentValue": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "approvalRequestId": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "settledDate": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "draft",
+                    "menunggu_approval",
+                    "disetujui",
+                    "selesai"
+                  ]
+                },
+                "po": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "poNo": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string"
+                    },
+                    "parentPoId": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "clientId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "poNo",
+                    "status",
+                    "parentPoId",
+                    "clientId"
+                  ]
+                },
+                "client": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "legalName": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "legalName"
+                  ]
+                },
+                "deposit": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string"
+                    },
+                    "amount": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "status",
+                    "amount"
+                  ],
+                  "nullable": true
+                },
+                "approval": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string"
+                    },
+                    "currentStep": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "nullable": true
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "status",
+                    "currentStep"
+                  ],
+                  "nullable": true
+                },
+                "transactions": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "txnType": {
+                        "type": "string"
+                      },
+                      "amount": {
+                        "type": "string"
+                      },
+                      "txnDate": {
+                        "type": "string"
+                      },
+                      "proofDocId": {
+                        "type": "string",
+                        "nullable": true
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "txnType",
+                      "amount",
+                      "txnDate",
+                      "proofDocId"
+                    ]
+                  }
+                },
+                "createdAt": {
+                  "type": "string"
+                },
+                "createdBy": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "updatedAt": {
+                  "type": "string"
+                },
+                "updatedBy": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "deletedAt": {
+                  "type": "string",
+                  "nullable": true
+                }
+              },
+              "required": [
+                "id",
+                "poId",
+                "batchId",
+                "depositId",
+                "reconType",
+                "calculationBasis",
+                "qtyInitial",
+                "qtyActual",
+                "qtyDiff",
+                "adjustmentValue",
+                "approvalRequestId",
+                "settledDate",
+                "status",
+                "po",
+                "client",
+                "deposit",
+                "approval",
+                "transactions",
+                "createdAt",
+                "createdBy",
+                "updatedAt",
+                "updatedBy",
+                "deletedAt"
+              ]
+            }
+          },
+          "meta": {
+            "type": "object",
+            "properties": {
+              "page": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "pageSize": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "total": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "page",
+              "pageSize",
+              "total"
+            ]
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
+      },
+      "ReconciliationDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "poId": {
+            "type": "string"
+          },
+          "batchId": {
+            "type": "string",
+            "nullable": true
+          },
+          "depositId": {
+            "type": "string",
+            "nullable": true
+          },
+          "reconType": {
+            "type": "string",
+            "enum": [
+              "kurang",
+              "lebih",
+              "biaya_tambahan",
+              "refund",
+              "rebate",
+              "deposit"
+            ]
+          },
+          "calculationBasis": {
+            "type": "string",
+            "nullable": true
+          },
+          "qtyInitial": {
+            "type": "string",
+            "nullable": true
+          },
+          "qtyActual": {
+            "type": "string",
+            "nullable": true
+          },
+          "qtyDiff": {
+            "type": "string",
+            "nullable": true
+          },
+          "adjustmentValue": {
+            "type": "string",
+            "nullable": true
+          },
+          "approvalRequestId": {
+            "type": "string",
+            "nullable": true
+          },
+          "settledDate": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "menunggu_approval",
+              "disetujui",
+              "selesai"
+            ]
+          },
+          "po": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "poNo": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              },
+              "parentPoId": {
+                "type": "string",
+                "nullable": true
+              },
+              "clientId": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "poNo",
+              "status",
+              "parentPoId",
+              "clientId"
+            ]
+          },
+          "client": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "legalName": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "legalName"
+            ]
+          },
+          "deposit": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              },
+              "amount": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "status",
+              "amount"
+            ],
+            "nullable": true
+          },
+          "approval": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              },
+              "currentStep": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991,
+                "nullable": true
+              }
+            },
+            "required": [
+              "id",
+              "status",
+              "currentStep"
+            ],
+            "nullable": true
+          },
+          "transactions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "txnType": {
+                  "type": "string"
+                },
+                "amount": {
+                  "type": "string"
+                },
+                "txnDate": {
+                  "type": "string"
+                },
+                "proofDocId": {
+                  "type": "string",
+                  "nullable": true
+                }
+              },
+              "required": [
+                "id",
+                "txnType",
+                "amount",
+                "txnDate",
+                "proofDocId"
+              ]
+            }
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "createdBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "updatedAt": {
+            "type": "string"
+          },
+          "updatedBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "deletedAt": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "poId",
+          "batchId",
+          "depositId",
+          "reconType",
+          "calculationBasis",
+          "qtyInitial",
+          "qtyActual",
+          "qtyDiff",
+          "adjustmentValue",
+          "approvalRequestId",
+          "settledDate",
+          "status",
+          "po",
+          "client",
+          "deposit",
+          "approval",
+          "transactions",
+          "createdAt",
+          "createdBy",
+          "updatedAt",
+          "updatedBy",
+          "deletedAt"
+        ]
+      },
+      "CreateReconciliationDto": {
+        "type": "object",
+        "properties": {
+          "poId": {
+            "type": "string",
+            "pattern": "^\\d+$"
+          },
+          "reconType": {
+            "type": "string",
+            "enum": [
+              "kurang",
+              "lebih",
+              "biaya_tambahan",
+              "refund",
+              "rebate",
+              "deposit"
+            ]
+          },
+          "batchId": {
+            "type": "string",
+            "pattern": "^\\d+$",
+            "nullable": true
+          },
+          "depositId": {
+            "type": "string",
+            "pattern": "^\\d+$",
+            "nullable": true
+          },
+          "calculationBasis": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          },
+          "qtyInitial": {
+            "type": "string",
+            "pattern": "^\\d{1,15}(\\.\\d{1,3})?$",
+            "nullable": true
+          },
+          "qtyActual": {
+            "type": "string",
+            "pattern": "^\\d{1,15}(\\.\\d{1,3})?$",
+            "nullable": true
+          },
+          "adjustmentValue": {
+            "type": "string",
+            "pattern": "^\\d{1,16}(\\.\\d{1,2})?$",
+            "nullable": true
+          }
+        },
+        "required": [
+          "poId",
+          "reconType"
+        ],
+        "additionalProperties": false
+      },
+      "UpdateReconciliationDto": {
+        "type": "object",
+        "properties": {
+          "reconType": {
+            "type": "string",
+            "enum": [
+              "kurang",
+              "lebih",
+              "biaya_tambahan",
+              "refund",
+              "rebate",
+              "deposit"
+            ]
+          },
+          "batchId": {
+            "type": "string",
+            "pattern": "^\\d+$",
+            "nullable": true
+          },
+          "depositId": {
+            "type": "string",
+            "pattern": "^\\d+$",
+            "nullable": true
+          },
+          "calculationBasis": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          },
+          "qtyInitial": {
+            "type": "string",
+            "pattern": "^\\d{1,15}(\\.\\d{1,3})?$",
+            "nullable": true
+          },
+          "qtyActual": {
+            "type": "string",
+            "pattern": "^\\d{1,15}(\\.\\d{1,3})?$",
+            "nullable": true
+          },
+          "adjustmentValue": {
+            "type": "string",
+            "pattern": "^\\d{1,16}(\\.\\d{1,2})?$",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "SettleReconciliationDto": {
+        "type": "object",
+        "properties": {
+          "settledDate": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "proofDocId": {
+            "type": "string",
+            "pattern": "^\\d+$"
+          }
+        },
+        "required": [
+          "settledDate"
         ],
         "additionalProperties": false
       },
