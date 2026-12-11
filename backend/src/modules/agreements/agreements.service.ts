@@ -151,6 +151,7 @@ export class AgreementsService {
   async list(q: ListAgreementsDto, ability: AppAbility) {
     const filters: Prisma.AgreementWhereInput[] = [this.where(ability, 'read')];
     if (q.projectId) filters.push({ projectId: BigInt(q.projectId) });
+    if (q.clientId) filters.push({ project: { clientId: BigInt(q.clientId) } });
     if (q.signStatus) filters.push({ signStatus: q.signStatus });
     if (q.expiringWithinDays) {
       const today = this.clock.today();
@@ -165,6 +166,9 @@ export class AgreementsService {
     const [rows, total] = await Promise.all([
       this.prisma.client.agreement.findMany({
         where,
+        include: {
+          project: { select: { id: true, name: true, clientId: true } },
+        },
         orderBy: { id: 'desc' },
         ...skipTake(q),
       }),

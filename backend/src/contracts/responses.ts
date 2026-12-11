@@ -173,6 +173,10 @@ export const agreement = z.object({
   specialTerms: ns,
   ...audit,
 });
+/** Item daftar perjanjian: ditambah ringkasan proyek agar klien dapat ditampilkan. */
+export const agreementListItem = agreement.extend({
+  project: z.object({ id, name: z.string(), clientId: id }),
+});
 export const agreementDetail = agreement.extend({
   documentCount: z.number().int(),
   agreementClausesByAgreement: z.array(
@@ -328,7 +332,9 @@ export class TaskDetailDto extends createZodDto(taskDetail) {}
 export class TaskPageDto extends createZodDto(paginated(task)) {}
 export class AgreementDto extends createZodDto(agreement) {}
 export class AgreementDetailDto extends createZodDto(agreementDetail) {}
-export class AgreementPageDto extends createZodDto(paginated(agreement)) {}
+export class AgreementPageDto extends createZodDto(
+  paginated(agreementListItem),
+) {}
 export class DocumentDto extends createZodDto(document) {}
 export class DocumentDetailDto extends createZodDto(documentDetail) {}
 export class DocumentPageDto extends createZodDto(paginated(document)) {}

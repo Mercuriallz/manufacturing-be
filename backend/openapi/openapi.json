@@ -3283,6 +3283,15 @@
             }
           },
           {
+            "name": "clientId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "pattern": "^\\d+$",
+              "type": "string"
+            }
+          },
+          {
             "name": "signStatus",
             "required": false,
             "in": "query",
@@ -11088,6 +11097,25 @@
                 "deletedAt": {
                   "type": "string",
                   "nullable": true
+                },
+                "project": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "clientId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "clientId"
+                  ]
                 }
               },
               "required": [
@@ -11105,7 +11133,8 @@
                 "createdBy",
                 "updatedAt",
                 "updatedBy",
-                "deletedAt"
+                "deletedAt",
+                "project"
               ]
             }
           },

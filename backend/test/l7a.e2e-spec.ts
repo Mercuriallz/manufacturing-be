@@ -358,6 +358,26 @@ describe('L7(a) sampel, perjanjian, intake, klien mirip (e2e)', () => {
         .expect(400);
     });
 
+    it('daftar perjanjian dapat difilter per klien dan membawa ringkasan proyek', async () => {
+      const a = await setup();
+      const b = await setup();
+      const { clientId } = (
+        await as(app, a.legal.session)
+          .get(`${V}/projects/${a.proj.id}`)
+          .expect(200)
+      ).body as { clientId: string };
+      const res = await as(app, a.legal.session)
+        .get(`${V}/agreements?clientId=${clientId}`)
+        .expect(200);
+      const rows = res.body.data as {
+        id: string;
+        project: { clientId: string };
+      }[];
+      expect(rows.map((x) => x.id)).toContain(a.ag.id);
+      expect(rows.map((x) => x.id)).not.toContain(b.ag.id);
+      expect(rows.every((x) => x.project.clientId === clientId)).toBe(true);
+    });
+
     it('perjanjian yang akan berakhir dapat difilter (expiringWithinDays)', async () => {
       const { legal, proj } = await setup();
       const soon = new Date(Date.now() + 10 * 86_400_000)

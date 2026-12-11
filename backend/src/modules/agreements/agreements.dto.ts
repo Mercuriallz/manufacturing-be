@@ -29,6 +29,7 @@ export class UpdateAgreementDto extends createZodDto(
 export class ListAgreementsDto extends createZodDto(
   paginationSchema.extend({
     projectId: idString.optional(),
+    clientId: idString.optional(),
     signStatus: z
       .enum(['draft', 'review', 'menunggu_ttd', 'ditandatangani'])
       .optional(),
