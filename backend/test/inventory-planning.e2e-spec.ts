@@ -2,6 +2,7 @@ import { INestApplication } from '@nestjs/common';
 import { z } from 'zod';
 import * as R from '../src/contracts/responses';
 import { PrismaService } from '../src/common/prisma/prisma.service';
+import { InventoryAlertsService } from '../src/modules/inventory/inventory-alerts.service';
 import { ObjectStorage } from '../src/modules/documents/object-storage';
 import { FakeStorage, flow, V } from './support/flow';
 import { as, createApp, loginAs, uniq } from './support/helpers';
@@ -669,5 +670,61 @@ describe('Persediaan bagian 2 (e2e)', () => {
     expect(chk(await getRec(rec.id), 'raw_materials_available').isMet).toBe(
       false,
     );
+  });
+  it('job harian peringatan stok: Ops diberi tahu sekali, tidak berulang dalam jeda, dan diingatkan lagi setelah jeda', async () => {
+    const job = app.get(InventoryAlertsService);
+    const code = uniq('RM-');
+    const rm = (
+      await post(ops, '/raw-materials', {
+        code,
+        name: 'Job RM',
+        uom: 'kg',
+        minStock: '500',
+      }).expect(201)
+    ).body as { id: string };
+    await receive(rm.id, '10');
+    const mine = async (s: Sess) =>
+      (
+        (await get(s, '/notifications?pageSize=100').expect(200)).body.data as {
+          id: string;
+          message: string;
+          entityType: string;
+          entityId: string;
+        }[]
+      ).filter((n) => n.message.includes(code));
+
+    const first = await job.runDaily();
+    expect(first.notificationsCreated).toBeGreaterThanOrEqual(1);
+    const got = await mine(ops);
+    expect(got).toHaveLength(1);
+    expect(got[0].message).toMatch(/^Stok di bawah minimum: /);
+    expect(got[0]).toMatchObject({
+      entityType: 'raw_materials',
+      entityId: rm.id,
+    });
+    // peringatan stok hanya untuk Manager Operasional
+    expect(await mine(cs)).toHaveLength(0);
+    expect(await mine(dir)).toHaveLength(0);
+
+    // dijalankan ulang di hari yang sama: tidak ada notifikasi baru
+    expect((await job.runDaily()).notificationsCreated).toBe(0);
+    expect(await mine(ops)).toHaveLength(1);
+
+    // masih berlaku setelah jeda (7 hari) → diingatkan lagi, sekali
+    await prisma.raw.notification.updateMany({
+      where: { entityType: 'raw_materials', entityId: BigInt(rm.id) },
+      data: { sentAt: new Date(Date.now() - 8 * 86_400_000) },
+    });
+    expect((await job.runDaily()).notificationsCreated).toBe(1);
+    expect(await mine(ops)).toHaveLength(2);
+
+    // sudah tidak berlaku (stok dipenuhi) → tidak ada peringatan baru untuk item ini
+    await receive(rm.id, '600');
+    await prisma.raw.notification.updateMany({
+      where: { entityType: 'raw_materials', entityId: BigInt(rm.id) },
+      data: { sentAt: new Date(Date.now() - 30 * 86_400_000) },
+    });
+    await job.runDaily();
+    expect(await mine(ops)).toHaveLength(2);
   });
 });

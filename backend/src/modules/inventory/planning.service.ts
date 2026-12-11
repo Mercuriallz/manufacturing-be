@@ -51,6 +51,11 @@ export class PlanningService {
 
   // ---- BOM ----
 
+  /** Filter scope dari ability; tanpa ability (job sistem) tidak ada pembatasan. */
+  private scope<T>(ability: AppAbility | undefined, subject: string): T {
+    return (ability ? accessibleWhere(ability, 'read', subject) : {}) as T;
+  }
+
   private productWhere(ability: AppAbility, action: 'read' | 'update') {
     return accessibleWhere(
       ability,
@@ -196,7 +201,7 @@ export class PlanningService {
    * - `tidak_cukup`: kurang, dan sudah ada usulan PR (draft/diajukan) yang belum final.
    * - `perlu_pembelian`: kurang dan belum ada PR sama sekali; sistem menawarkan PR untuk kekurangannya.
    */
-  async materialCheck(poItemId: bigint, ability: AppAbility) {
+  async materialCheck(poItemId: bigint, ability?: AppAbility) {
     const c = this.prisma.client;
     const item = await c.purchaseOrderItem.findFirst({
       where: {
@@ -205,11 +210,10 @@ export class PlanningService {
         po: {
           AND: [
             { deletedAt: null },
-            accessibleWhere(
+            this.scope<Prisma.PurchaseOrderWhereInput>(
               ability,
-              'read',
               'PurchaseOrder',
-            ) as Prisma.PurchaseOrderWhereInput,
+            ),
           ],
         },
       },
@@ -370,7 +374,7 @@ export class PlanningService {
 
   // ---- peringatan (FR-IN-07) ----
 
-  async alerts(type: string | undefined, ability: AppAbility) {
+  async alerts(type: string | undefined, ability?: AppAbility) {
     const [expiryDays, horizonDays] = await Promise.all([
       this.settings.get<number>('inventory.expiry_warning_days', 30),
       this.settings.get<number>('inventory.plan_horizon_days', 30),
@@ -390,11 +394,10 @@ export class PlanningService {
       ref: { type: string; id: string };
       detail: Record<string, string | null>;
     }[] = [];
-    const lotWhere = accessibleWhere(
+    const lotWhere = this.scope<Prisma.InventoryBatchWhereInput>(
       ability,
-      'read',
       'InventoryBatch',
-    ) as Prisma.InventoryBatchWhereInput;
+    );
     const c = this.prisma.client;
 
     if (want('expiring_soon') || want('expired_with_stock')) {
@@ -544,11 +547,10 @@ export class PlanningService {
           po: {
             AND: [
               { status: 'aktif', deletedAt: null },
-              accessibleWhere(
+              this.scope<Prisma.PurchaseOrderWhereInput>(
                 ability,
-                'read',
                 'PurchaseOrder',
-              ) as Prisma.PurchaseOrderWhereInput,
+              ),
             ],
           },
         },

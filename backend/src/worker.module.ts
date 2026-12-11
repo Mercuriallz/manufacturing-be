@@ -6,6 +6,9 @@ import { PrismaModule } from './common/prisma/prisma.module';
 import { TimeModule } from './common/time/time.module';
 import { AppConfigModule } from './config/app-config.module';
 import type { Env } from './config/env';
+import { InventoryAlertsService } from './modules/inventory/inventory-alerts.service';
+import { PlanningService } from './modules/inventory/planning.service';
+import { StockService } from './modules/inventory/stock.service';
 import { DeadlineSchedulerService } from './modules/deadlines/deadline-scheduler.service';
 import {
   SCHEDULER_QUEUE,
@@ -35,6 +38,12 @@ import {
     }),
     BullModule.registerQueue({ name: SCHEDULER_QUEUE }),
   ],
-  providers: [DeadlineSchedulerService, SchedulerProcessor],
+  providers: [
+    DeadlineSchedulerService,
+    InventoryAlertsService,
+    PlanningService,
+    StockService,
+    SchedulerProcessor,
+  ],
 })
 export class WorkerModule {}

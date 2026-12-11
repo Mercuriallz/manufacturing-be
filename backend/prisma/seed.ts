@@ -319,6 +319,11 @@ const SETTINGS: [string, unknown, string][] = [
     'Peringatan lot mendekati kedaluwarsa (hari kalender). Asumsi, perlu konfirmasi Ops',
   ],
   [
+    'inventory.alert_renotify_days',
+    7,
+    'Peringatan stok yang sama tidak dikirim ulang ke orang yang sama dalam rentang ini (hari kalender). Asumsi',
+  ],
+  [
     'inventory.plan_horizon_days',
     30,
     'Peringatan "tidak cukup untuk rencana": PO dengan rencana produksi dalam rentang ini (hari kalender). Asumsi',

@@ -9,6 +9,7 @@ import {
   SuppliersController,
   TransactionsController,
 } from './inventory.controller';
+import { InventoryAlertsService } from './inventory-alerts.service';
 import { MastersService } from './masters.service';
 import {
   MaterialCheckController,
@@ -44,7 +45,13 @@ import { StockService } from './stock.service';
     PlanningService,
     PurchaseRequestsService,
     StockOpnamesService,
+    InventoryAlertsService,
   ],
-  exports: [MastersService, StockService, PlanningService],
+  exports: [
+    MastersService,
+    StockService,
+    PlanningService,
+    InventoryAlertsService,
+  ],
 })
 export class InventoryModule {}
