@@ -3209,6 +3209,754 @@
         ]
       }
     },
+    "/api/v1/invoice-requests": {
+      "post": {
+        "operationId": "InvoiceRequestsCreate",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateInvoiceRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvoiceRequestDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "finance"
+        ]
+      },
+      "get": {
+        "operationId": "InvoiceRequestsList",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 9007199254740991,
+              "default": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "pageSize",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 200,
+              "type": "string"
+            }
+          },
+          {
+            "name": "poId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "pattern": "^\\d+$",
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "diajukan",
+                "diperiksa",
+                "dikembalikan",
+                "diterbitkan"
+              ]
+            }
+          },
+          {
+            "name": "invoiceType",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "deposit",
+                "uang_muka",
+                "pelunasan",
+                "bpom",
+                "stabilitas",
+                "desain",
+                "kirim",
+                "reimburse"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvoiceRequestPageDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "finance"
+        ]
+      }
+    },
+    "/api/v1/invoice-requests/{id}": {
+      "get": {
+        "operationId": "InvoiceRequestsGet",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvoiceRequestDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "finance"
+        ]
+      },
+      "patch": {
+        "operationId": "InvoiceRequestsUpdate",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateInvoiceRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvoiceRequestDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "finance"
+        ]
+      }
+    },
+    "/api/v1/invoice-requests/{id}/available-transitions": {
+      "get": {
+        "operationId": "InvoiceRequestsAvailableTransitions",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AvailableTransitionsDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "finance"
+        ]
+      }
+    },
+    "/api/v1/invoice-requests/{id}/transitions": {
+      "post": {
+        "operationId": "InvoiceRequestsTransition",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TransitionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransitionResultDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "finance"
+        ]
+      }
+    },
+    "/api/v1/invoices": {
+      "post": {
+        "operationId": "InvoicesCreate",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateInvoiceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvoiceDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "finance"
+        ]
+      },
+      "get": {
+        "operationId": "InvoicesList",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 9007199254740991,
+              "default": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "pageSize",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 200,
+              "type": "string"
+            }
+          },
+          {
+            "name": "poId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "pattern": "^\\d+$",
+              "type": "string"
+            }
+          },
+          {
+            "name": "clientId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "pattern": "^\\d+$",
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "terbit",
+                "menunggu",
+                "sebagian",
+                "lunas",
+                "batal"
+              ]
+            }
+          },
+          {
+            "name": "invoiceType",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "deposit",
+                "uang_muka",
+                "pelunasan",
+                "bpom",
+                "stabilitas",
+                "desain",
+                "kirim",
+                "reimburse"
+              ]
+            }
+          },
+          {
+            "name": "overdue",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvoicePageDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "finance"
+        ]
+      }
+    },
+    "/api/v1/invoices/{id}": {
+      "get": {
+        "operationId": "InvoicesGet",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvoiceDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "finance"
+        ]
+      }
+    },
+    "/api/v1/invoices/{id}/available-transitions": {
+      "get": {
+        "operationId": "InvoicesAvailableTransitions",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AvailableTransitionsDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "finance"
+        ]
+      }
+    },
+    "/api/v1/invoices/{id}/transitions": {
+      "post": {
+        "operationId": "InvoicesTransition",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TransitionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransitionResultDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "finance"
+        ]
+      }
+    },
+    "/api/v1/payments": {
+      "post": {
+        "operationId": "PaymentsCreate",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePaymentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "finance"
+        ]
+      },
+      "get": {
+        "operationId": "PaymentsList",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 9007199254740991,
+              "default": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "pageSize",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 200,
+              "type": "string"
+            }
+          },
+          {
+            "name": "invoiceId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "pattern": "^\\d+$",
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "menunggu_verifikasi",
+                "terverifikasi",
+                "ditolak"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentPageDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "finance"
+        ]
+      }
+    },
+    "/api/v1/payments/{id}": {
+      "get": {
+        "operationId": "PaymentsGet",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "finance"
+        ]
+      },
+      "patch": {
+        "operationId": "PaymentsAttachProof",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePaymentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "finance"
+        ]
+      }
+    },
+    "/api/v1/payments/{id}/available-transitions": {
+      "get": {
+        "operationId": "PaymentsAvailableTransitions",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AvailableTransitionsDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "finance"
+        ]
+      }
+    },
+    "/api/v1/payments/{id}/transitions": {
+      "post": {
+        "operationId": "PaymentsTransition",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TransitionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransitionResultDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "finance"
+        ]
+      }
+    },
     "/api/v1/agreements": {
       "post": {
         "operationId": "AgreementsCreate",
@@ -10910,6 +11658,1050 @@
           "updatedBy",
           "deletedAt"
         ]
+      },
+      "CreateInvoiceRequestDto": {
+        "type": "object",
+        "properties": {
+          "poId": {
+            "type": "string",
+            "pattern": "^\\d+$"
+          },
+          "invoiceType": {
+            "type": "string",
+            "enum": [
+              "deposit",
+              "uang_muka",
+              "pelunasan",
+              "bpom",
+              "stabilitas",
+              "desain",
+              "kirim",
+              "reimburse"
+            ]
+          },
+          "amount": {
+            "type": "string",
+            "pattern": "^\\d{1,16}(\\.\\d{1,2})?$"
+          },
+          "billingBasis": {
+            "type": "string",
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "poId",
+          "invoiceType",
+          "amount"
+        ]
+      },
+      "InvoiceRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "poId": {
+            "type": "string"
+          },
+          "requestedBy": {
+            "type": "string"
+          },
+          "invoiceType": {
+            "type": "string",
+            "enum": [
+              "deposit",
+              "uang_muka",
+              "pelunasan",
+              "bpom",
+              "stabilitas",
+              "desain",
+              "kirim",
+              "reimburse"
+            ]
+          },
+          "amount": {
+            "type": "string"
+          },
+          "billingBasis": {
+            "type": "string",
+            "nullable": true
+          },
+          "basisConfirmedBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "diajukan",
+              "diperiksa",
+              "dikembalikan",
+              "diterbitkan"
+            ]
+          },
+          "po": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "poNo": {
+                "type": "string"
+              },
+              "clientId": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "poNo",
+              "clientId"
+            ]
+          },
+          "invoice": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "invoiceNo": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "draft",
+                  "terbit",
+                  "menunggu",
+                  "sebagian",
+                  "lunas",
+                  "terlambat",
+                  "batal"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "invoiceNo",
+              "status"
+            ],
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "createdBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "updatedAt": {
+            "type": "string"
+          },
+          "updatedBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "deletedAt": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "poId",
+          "requestedBy",
+          "invoiceType",
+          "amount",
+          "billingBasis",
+          "basisConfirmedBy",
+          "status",
+          "po",
+          "invoice",
+          "createdAt",
+          "createdBy",
+          "updatedAt",
+          "updatedBy",
+          "deletedAt"
+        ]
+      },
+      "InvoiceRequestPageDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "poId": {
+                  "type": "string"
+                },
+                "requestedBy": {
+                  "type": "string"
+                },
+                "invoiceType": {
+                  "type": "string",
+                  "enum": [
+                    "deposit",
+                    "uang_muka",
+                    "pelunasan",
+                    "bpom",
+                    "stabilitas",
+                    "desain",
+                    "kirim",
+                    "reimburse"
+                  ]
+                },
+                "amount": {
+                  "type": "string"
+                },
+                "billingBasis": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "basisConfirmedBy": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "diajukan",
+                    "diperiksa",
+                    "dikembalikan",
+                    "diterbitkan"
+                  ]
+                },
+                "po": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "poNo": {
+                      "type": "string"
+                    },
+                    "clientId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "poNo",
+                    "clientId"
+                  ]
+                },
+                "invoice": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "invoiceNo": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "draft",
+                        "terbit",
+                        "menunggu",
+                        "sebagian",
+                        "lunas",
+                        "terlambat",
+                        "batal"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "invoiceNo",
+                    "status"
+                  ],
+                  "nullable": true
+                },
+                "createdAt": {
+                  "type": "string"
+                },
+                "createdBy": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "updatedAt": {
+                  "type": "string"
+                },
+                "updatedBy": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "deletedAt": {
+                  "type": "string",
+                  "nullable": true
+                }
+              },
+              "required": [
+                "id",
+                "poId",
+                "requestedBy",
+                "invoiceType",
+                "amount",
+                "billingBasis",
+                "basisConfirmedBy",
+                "status",
+                "po",
+                "invoice",
+                "createdAt",
+                "createdBy",
+                "updatedAt",
+                "updatedBy",
+                "deletedAt"
+              ]
+            }
+          },
+          "meta": {
+            "type": "object",
+            "properties": {
+              "page": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "pageSize": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "total": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "page",
+              "pageSize",
+              "total"
+            ]
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
+      },
+      "UpdateInvoiceRequestDto": {
+        "type": "object",
+        "properties": {
+          "invoiceType": {
+            "type": "string",
+            "enum": [
+              "deposit",
+              "uang_muka",
+              "pelunasan",
+              "bpom",
+              "stabilitas",
+              "desain",
+              "kirim",
+              "reimburse"
+            ]
+          },
+          "amount": {
+            "type": "string",
+            "pattern": "^\\d{1,16}(\\.\\d{1,2})?$"
+          },
+          "billingBasis": {
+            "type": "string",
+            "maxLength": 2000
+          }
+        },
+        "additionalProperties": false
+      },
+      "CreateInvoiceDto": {
+        "type": "object",
+        "properties": {
+          "invoiceRequestId": {
+            "type": "string",
+            "pattern": "^\\d+$"
+          },
+          "issueDate": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "dueDate": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "billingBasis": {
+            "type": "string",
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "invoiceRequestId",
+          "dueDate"
+        ]
+      },
+      "InvoiceDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "invoiceNo": {
+            "type": "string"
+          },
+          "invoiceRequestId": {
+            "type": "string",
+            "nullable": true
+          },
+          "poId": {
+            "type": "string"
+          },
+          "clientId": {
+            "type": "string"
+          },
+          "invoiceType": {
+            "type": "string",
+            "enum": [
+              "deposit",
+              "uang_muka",
+              "pelunasan",
+              "bpom",
+              "stabilitas",
+              "desain",
+              "kirim",
+              "reimburse"
+            ]
+          },
+          "amount": {
+            "type": "string"
+          },
+          "issueDate": {
+            "type": "string",
+            "nullable": true
+          },
+          "dueDate": {
+            "type": "string",
+            "nullable": true
+          },
+          "sentToClientDate": {
+            "type": "string",
+            "nullable": true
+          },
+          "paidAmount": {
+            "type": "string"
+          },
+          "outstanding": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "terbit",
+              "menunggu",
+              "sebagian",
+              "lunas",
+              "terlambat",
+              "batal"
+            ]
+          },
+          "issuedBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "isOverdue": {
+            "type": "boolean"
+          },
+          "po": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "poNo": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "poNo"
+            ]
+          },
+          "client": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "legalName": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "legalName"
+            ]
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "createdBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "updatedAt": {
+            "type": "string"
+          },
+          "updatedBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "deletedAt": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "invoiceNo",
+          "invoiceRequestId",
+          "poId",
+          "clientId",
+          "invoiceType",
+          "amount",
+          "issueDate",
+          "dueDate",
+          "sentToClientDate",
+          "paidAmount",
+          "outstanding",
+          "status",
+          "issuedBy",
+          "isOverdue",
+          "po",
+          "client",
+          "createdAt",
+          "createdBy",
+          "updatedAt",
+          "updatedBy",
+          "deletedAt"
+        ]
+      },
+      "InvoicePageDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "invoiceNo": {
+                  "type": "string"
+                },
+                "invoiceRequestId": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "poId": {
+                  "type": "string"
+                },
+                "clientId": {
+                  "type": "string"
+                },
+                "invoiceType": {
+                  "type": "string",
+                  "enum": [
+                    "deposit",
+                    "uang_muka",
+                    "pelunasan",
+                    "bpom",
+                    "stabilitas",
+                    "desain",
+                    "kirim",
+                    "reimburse"
+                  ]
+                },
+                "amount": {
+                  "type": "string"
+                },
+                "issueDate": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "dueDate": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "sentToClientDate": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "paidAmount": {
+                  "type": "string"
+                },
+                "outstanding": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "draft",
+                    "terbit",
+                    "menunggu",
+                    "sebagian",
+                    "lunas",
+                    "terlambat",
+                    "batal"
+                  ]
+                },
+                "issuedBy": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "isOverdue": {
+                  "type": "boolean"
+                },
+                "po": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "poNo": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "poNo"
+                  ]
+                },
+                "client": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "legalName": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "legalName"
+                  ]
+                },
+                "createdAt": {
+                  "type": "string"
+                },
+                "createdBy": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "updatedAt": {
+                  "type": "string"
+                },
+                "updatedBy": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "deletedAt": {
+                  "type": "string",
+                  "nullable": true
+                }
+              },
+              "required": [
+                "id",
+                "invoiceNo",
+                "invoiceRequestId",
+                "poId",
+                "clientId",
+                "invoiceType",
+                "amount",
+                "issueDate",
+                "dueDate",
+                "sentToClientDate",
+                "paidAmount",
+                "outstanding",
+                "status",
+                "issuedBy",
+                "isOverdue",
+                "po",
+                "client",
+                "createdAt",
+                "createdBy",
+                "updatedAt",
+                "updatedBy",
+                "deletedAt"
+              ]
+            }
+          },
+          "meta": {
+            "type": "object",
+            "properties": {
+              "page": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "pageSize": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "total": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "page",
+              "pageSize",
+              "total"
+            ]
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
+      },
+      "CreatePaymentDto": {
+        "type": "object",
+        "properties": {
+          "invoiceId": {
+            "type": "string",
+            "pattern": "^\\d+$"
+          },
+          "amount": {
+            "type": "string",
+            "pattern": "^\\d{1,16}(\\.\\d{1,2})?$"
+          },
+          "paymentDate": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "proofDocId": {
+            "type": "string",
+            "pattern": "^\\d+$"
+          }
+        },
+        "required": [
+          "invoiceId",
+          "amount",
+          "paymentDate"
+        ]
+      },
+      "PaymentDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "invoiceId": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "string"
+          },
+          "paymentDate": {
+            "type": "string"
+          },
+          "proofDocId": {
+            "type": "string",
+            "nullable": true
+          },
+          "inputBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "verifiedBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "verifiedAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "menunggu_verifikasi",
+              "terverifikasi",
+              "ditolak"
+            ]
+          },
+          "invoice": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "invoiceNo": {
+                "type": "string"
+              },
+              "invoiceType": {
+                "type": "string",
+                "enum": [
+                  "deposit",
+                  "uang_muka",
+                  "pelunasan",
+                  "bpom",
+                  "stabilitas",
+                  "desain",
+                  "kirim",
+                  "reimburse"
+                ]
+              },
+              "amount": {
+                "type": "string"
+              },
+              "outstanding": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "draft",
+                  "terbit",
+                  "menunggu",
+                  "sebagian",
+                  "lunas",
+                  "terlambat",
+                  "batal"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "invoiceNo",
+              "invoiceType",
+              "amount",
+              "outstanding",
+              "status"
+            ]
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "createdBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "updatedAt": {
+            "type": "string"
+          },
+          "updatedBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "deletedAt": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "invoiceId",
+          "amount",
+          "paymentDate",
+          "proofDocId",
+          "inputBy",
+          "verifiedBy",
+          "verifiedAt",
+          "status",
+          "invoice",
+          "createdAt",
+          "createdBy",
+          "updatedAt",
+          "updatedBy",
+          "deletedAt"
+        ]
+      },
+      "PaymentPageDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "invoiceId": {
+                  "type": "string"
+                },
+                "amount": {
+                  "type": "string"
+                },
+                "paymentDate": {
+                  "type": "string"
+                },
+                "proofDocId": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "inputBy": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "verifiedBy": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "verifiedAt": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "menunggu_verifikasi",
+                    "terverifikasi",
+                    "ditolak"
+                  ]
+                },
+                "invoice": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "invoiceNo": {
+                      "type": "string"
+                    },
+                    "invoiceType": {
+                      "type": "string",
+                      "enum": [
+                        "deposit",
+                        "uang_muka",
+                        "pelunasan",
+                        "bpom",
+                        "stabilitas",
+                        "desain",
+                        "kirim",
+                        "reimburse"
+                      ]
+                    },
+                    "amount": {
+                      "type": "string"
+                    },
+                    "outstanding": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "draft",
+                        "terbit",
+                        "menunggu",
+                        "sebagian",
+                        "lunas",
+                        "terlambat",
+                        "batal"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "invoiceNo",
+                    "invoiceType",
+                    "amount",
+                    "outstanding",
+                    "status"
+                  ]
+                },
+                "createdAt": {
+                  "type": "string"
+                },
+                "createdBy": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "updatedAt": {
+                  "type": "string"
+                },
+                "updatedBy": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "deletedAt": {
+                  "type": "string",
+                  "nullable": true
+                }
+              },
+              "required": [
+                "id",
+                "invoiceId",
+                "amount",
+                "paymentDate",
+                "proofDocId",
+                "inputBy",
+                "verifiedBy",
+                "verifiedAt",
+                "status",
+                "invoice",
+                "createdAt",
+                "createdBy",
+                "updatedAt",
+                "updatedBy",
+                "deletedAt"
+              ]
+            }
+          },
+          "meta": {
+            "type": "object",
+            "properties": {
+              "page": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "pageSize": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "total": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "page",
+              "pageSize",
+              "total"
+            ]
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
+      },
+      "UpdatePaymentDto": {
+        "type": "object",
+        "properties": {
+          "proofDocId": {
+            "type": "string",
+            "pattern": "^\\d+$"
+          }
+        },
+        "required": [
+          "proofDocId"
+        ],
+        "additionalProperties": false
       },
       "CreateAgreementDto": {
         "type": "object",

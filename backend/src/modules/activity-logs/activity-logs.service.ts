@@ -38,6 +38,9 @@ const HISTORY_ENTITIES = {
   bpom_notifications: 'BpomNotification',
   deadlines: 'Deadline',
   purchase_orders: 'PurchaseOrder',
+  invoice_requests: 'InvoiceRequest',
+  invoices: 'Invoice',
+  payments: 'Payment',
 } as const;
 type HistoryType = keyof typeof HISTORY_ENTITIES;
 
@@ -118,6 +121,10 @@ export class ActivityLogsService {
         this.prisma.client.bpomNotification.count({ where }),
       deadlines: () => this.prisma.client.deadline.count({ where }),
       purchase_orders: () => this.prisma.client.purchaseOrder.count({ where }),
+      invoice_requests: () =>
+        this.prisma.client.invoiceRequest.count({ where }),
+      invoices: () => this.prisma.client.invoice.count({ where }),
+      payments: () => this.prisma.client.payment.count({ where }),
     }[type]();
     if (!exists) return notFound('Data');
     const logWhere = { entityType, entityId: id };

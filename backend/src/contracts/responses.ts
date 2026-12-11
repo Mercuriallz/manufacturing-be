@@ -814,3 +814,75 @@ export class ApprovalWorkflowListDto extends createZodDto(
     roles: z.array(z.object({ id, code: z.string(), name: z.string() })),
   }),
 ) {}
+
+// ── Keuangan: permintaan invoice, invoice, pembayaran ────────────────────────
+export const invoiceRequest = z.object({
+  id,
+  poId: id,
+  requestedBy: id,
+  invoiceType: z.enum(E.InvoiceRequestsInvoiceType),
+  amount: z.string(),
+  billingBasis: ns,
+  basisConfirmedBy: nid,
+  status: z.enum(E.InvoiceRequestsStatus),
+  po: z.object({ id, poNo: z.string(), clientId: id }),
+  /** Invoice yang masih berlaku dari permintaan ini (null sebelum diterbitkan). */
+  invoice: z
+    .object({
+      id,
+      invoiceNo: z.string(),
+      status: z.enum(E.InvoicesStatus),
+    })
+    .nullable(),
+  ...audit,
+});
+export const invoice = z.object({
+  id,
+  invoiceNo: z.string(),
+  invoiceRequestId: nid,
+  poId: id,
+  clientId: id,
+  invoiceType: z.enum(E.InvoicesInvoiceType),
+  amount: z.string(),
+  issueDate: nts,
+  dueDate: nts,
+  sentToClientDate: nts,
+  /** Total pembayaran terverifikasi; dihitung sistem. */
+  paidAmount: z.string(),
+  outstanding: z.string(),
+  status: z.enum(E.InvoicesStatus),
+  issuedBy: nid,
+  /** Dihitung sistem: lewat jatuh tempo dan belum lunas atau batal. */
+  isOverdue: z.boolean(),
+  po: z.object({ id, poNo: z.string() }),
+  client: z.object({ id, legalName: z.string() }),
+  ...audit,
+});
+export const payment = z.object({
+  id,
+  invoiceId: id,
+  amount: z.string(),
+  paymentDate: ts,
+  proofDocId: nid,
+  inputBy: nid,
+  verifiedBy: nid,
+  verifiedAt: nts,
+  status: z.enum(E.PaymentsStatus),
+  invoice: z.object({
+    id,
+    invoiceNo: z.string(),
+    invoiceType: z.enum(E.InvoicesInvoiceType),
+    amount: z.string(),
+    outstanding: z.string(),
+    status: z.enum(E.InvoicesStatus),
+  }),
+  ...audit,
+});
+export class InvoiceRequestDto extends createZodDto(invoiceRequest) {}
+export class InvoiceRequestPageDto extends createZodDto(
+  paginated(invoiceRequest),
+) {}
+export class InvoiceDto extends createZodDto(invoice) {}
+export class InvoicePageDto extends createZodDto(paginated(invoice)) {}
+export class PaymentDto extends createZodDto(payment) {}
+export class PaymentPageDto extends createZodDto(paginated(payment)) {}

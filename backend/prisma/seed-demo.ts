@@ -996,6 +996,150 @@ async function seedBulk(ids: Record<RoleCode, string>) {
 
 const iso = (d?: Date | null) => (d ? d.toISOString().slice(0, 10) : null);
 
+/**
+ * Data keuangan: permintaan invoice (CS) → penerbitan, pengiriman, pembayaran (Finance), lewat API supaya semua
+ * aturan bisnis berlaku. Menyebar ke semua status: diajukan, diperiksa, dikembalikan, terbit, menunggu, sebagian,
+ * lunas, terlambat, dan pembayaran menunggu verifikasi atau ditolak. Idempoten: dilewati bila sudah ada permintaan.
+ */
+async function seedFinance() {
+  const cs = new Session('CS');
+  const fin = new Session('FINANCE');
+  await cs.login(ACCOUNTS.find((a) => a.role === 'CS')!.email);
+  await fin.login(ACCOUNTS.find((a) => a.role === 'FINANCE')!.email);
+  const have = await fin.get<{ meta: { total: number } }>(
+    '/invoice-requests?pageSize=1',
+  );
+  if (have.meta.total > 0) {
+    console.log('Data keuangan sudah ada; dilewati.');
+    return;
+  }
+  const pos = await prisma.purchaseOrder.findMany({
+    where: { status: 'aktif', frozen: false, deletedAt: null },
+    orderBy: { id: 'asc' },
+    take: 16,
+  });
+  let ok = 0;
+  const skipped: string[] = [];
+  const step = async (label: string, fn: () => Promise<unknown>) => {
+    try {
+      await fn();
+      ok++;
+    } catch (e) {
+      skipped.push(`${label}: ${(e as Error).message.slice(0, 140)}`);
+    }
+  };
+  const money = (v: { toString(): string }, pct: number) =>
+    (Math.round(Number(v.toString()) * pct) / 100).toFixed(2);
+  const bukti = (name: string, payId: string) =>
+    fin.upload(
+      name,
+      [{ entityType: 'payments', entityId: payId }],
+      'bukti_transfer',
+      'keuangan',
+    );
+
+  for (const [i, po] of pos.entries()) {
+    const poId = String(po.id);
+    const induk = po.poType === 'induk';
+    const type = induk ? 'deposit' : 'uang_muka';
+    const amount = induk
+      ? money(po.totalValue, Number(po.depositPct ?? 30))
+      : money(po.totalValue, Number(po.dpPct ?? 50));
+    const scenario = i % 8;
+    let req: { id: string } | undefined;
+    await step(`permintaan ${po.poNo}`, async () => {
+      req = await cs.post('/invoice-requests', {
+        poId,
+        invoiceType: type,
+        amount,
+        billingBasis: induk
+          ? 'Deposit sesuai PO Induk yang telah ditandatangani klien'
+          : 'Uang muka sesuai PO yang telah ditandatangani klien',
+      });
+    });
+    if (!req) continue;
+    const r = req;
+    if (scenario === 0) continue; // tetap diajukan
+    if (scenario === 1) {
+      await step('periksa', () =>
+        fin.post(`/invoice-requests/${r.id}/transitions`, {
+          action: 'start_review',
+        }),
+      );
+      continue;
+    }
+    if (scenario === 2) {
+      await step('kembalikan', () =>
+        fin.post(`/invoice-requests/${r.id}/transitions`, {
+          action: 'return',
+          note: 'Dasar tagihan belum sesuai dengan termin di PO, mohon dicek ulang.',
+        }),
+      );
+      continue;
+    }
+    // sisanya diterbitkan; skenario 7 sudah lewat jatuh tempo
+    let inv: { id: string; invoiceNo: string } | undefined;
+    await step(`terbit ${po.poNo}`, async () => {
+      inv = await fin.post('/invoices', {
+        invoiceRequestId: r.id,
+        issueDate: scenario === 7 ? dayOffset(-60) : dayOffset(-5),
+        dueDate: scenario === 7 ? dayOffset(-30) : dayOffset(25),
+      });
+    });
+    if (!inv || scenario === 3) continue; // 3: terbit, belum dikirim
+    const invoice = inv;
+    await upload(fin, `Invoice ${invoice.invoiceNo}`, invoice.id);
+    await step('kirim', () =>
+      fin.post(`/invoices/${invoice.id}/transitions`, { action: 'send' }),
+    );
+    const pay = async (value: string, verdict?: 'verify' | 'reject') => {
+      const p = await fin.post<{ id: string }>('/payments', {
+        invoiceId: invoice.id,
+        amount: value,
+        paymentDate: dayOffset(-2),
+      });
+      await bukti(`Bukti Transfer ${invoice.invoiceNo}`, p.id);
+      const docs = await fin.get<{ data: { id: string }[] }>(
+        `/documents?entityType=payments&entityId=${p.id}`,
+      );
+      await fin.patch(`/payments/${p.id}`, { proofDocId: docs.data[0].id });
+      if (verdict === 'verify')
+        await fin.post(`/payments/${p.id}/transitions`, { action: 'verify' });
+      if (verdict === 'reject')
+        await fin.post(`/payments/${p.id}/transitions`, {
+          action: 'reject',
+          note: 'Nominal pada bukti tidak sama dengan mutasi rekening.',
+        });
+    };
+    if (scenario === 4)
+      await step('bayar sebagian', () =>
+        pay(money({ toString: () => amount }, 40), 'verify'),
+      );
+    if (scenario === 5) await step('bayar lunas', () => pay(amount, 'verify'));
+    if (scenario === 6) {
+      await step('bayar menunggu', () =>
+        pay(money({ toString: () => amount }, 30)),
+      );
+      await step('bayar ditolak', () =>
+        pay(money({ toString: () => amount }, 20), 'reject'),
+      );
+    }
+  }
+  console.log(
+    `Data keuangan selesai: ${ok} langkah berhasil, ${skipped.length} dilewati.`,
+  );
+  for (const l of skipped) console.log(`   - ${l}`);
+
+  async function upload(f: Session, name: string, invoiceId: string) {
+    await f.upload(
+      name,
+      [{ entityType: 'invoices', entityId: invoiceId }],
+      'invoice',
+      'keuangan',
+    );
+  }
+}
+
 /** Tambah dokumen (NIB/NPWP klien, spesifikasi produk, dokumen BPOM, brief proyek) untuk entitas yang belum punya dokumen. */
 async function seedDocuments() {
   const cs = new Session('CS');
@@ -1197,6 +1341,40 @@ async function backfillDocuments() {
           };
         }
       }
+      if (link.entityType === 'invoices') {
+        const v = await prisma.invoice.findUnique({
+          where: { id },
+          include: { po: true },
+        });
+        if (v) {
+          clientId = v.clientId;
+          ctx.invoice = {
+            no: v.invoiceNo,
+            type: v.invoiceType,
+            amount: v.amount.toString(),
+            issue: iso(v.issueDate),
+            due: iso(v.dueDate),
+            status: v.status,
+            paid: v.paidAmount.toString(),
+            poNo: v.po.poNo,
+          };
+        }
+      }
+      if (link.entityType === 'payments') {
+        const pay = await prisma.payment.findUnique({
+          where: { id },
+          include: { invoice: true },
+        });
+        if (pay) {
+          clientId = pay.invoice.clientId;
+          ctx.payment = {
+            amount: pay.amount.toString(),
+            date: iso(pay.paymentDate) ?? '',
+            invoiceNo: pay.invoice.invoiceNo,
+            status: pay.status,
+          };
+        }
+      }
       if (link.entityType === 'tasks') {
         const t = await prisma.task.findUnique({ where: { id } });
         if (t) {
@@ -1257,6 +1435,7 @@ async function main() {
   await seedData(ids);
   await seedPurchaseOrders();
   await seedBulk(ids);
+  await seedFinance();
   await seedDocuments();
   await backfillDocuments();
   console.log(`\nLogin (kata sandi sama untuk semua: ${PASSWORD})`);

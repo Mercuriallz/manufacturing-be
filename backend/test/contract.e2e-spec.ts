@@ -161,7 +161,10 @@ describe('Kontrak response API (e2e)', () => {
       R.agreementDetail,
       await get(legal.session, `/agreements/${ag.id}`),
     );
-    conforms(R.paginated(R.agreement), await get(legal.session, '/agreements'));
+    conforms(
+      R.paginated(R.agreementListItem),
+      await get(legal.session, '/agreements'),
+    );
 
     // approval + riwayat perjanjian
     await f.document(legal.session, [

@@ -60,6 +60,22 @@ export interface DocCtx {
     expiry?: string | null;
     status: string;
   };
+  invoice?: {
+    no: string;
+    type: string;
+    amount: string;
+    issue?: string | null;
+    due?: string | null;
+    status: string;
+    paid?: string | null;
+    poNo: string;
+  };
+  payment?: {
+    amount: string;
+    date: string;
+    invoiceNo: string;
+    status: string;
+  };
   task?: {
     title: string;
     pic?: string | null;
@@ -670,6 +686,75 @@ async function generic(c: DocCtx) {
   return d.save();
 }
 
+const INVOICE_LABEL: Record<string, string> = {
+  deposit: 'Deposit PO Induk',
+  uang_muka: 'Uang muka produksi',
+  pelunasan: 'Pelunasan produksi',
+  bpom: 'Pengurusan Notifikasi BPOM',
+  stabilitas: 'Uji stabilitas',
+  desain: 'Desain kemasan',
+  kirim: 'Biaya pengiriman',
+  reimburse: 'Penggantian biaya',
+};
+
+async function invoiceDoc(c: DocCtx) {
+  const v = c.invoice;
+  const d = await Doc.create(c.name);
+  d.title('INVOICE', `Nomor: ${v?.no ?? '-'}`);
+  d.kv([
+    ['Ditagihkan kepada', c.client?.name ?? '-'],
+    ['Alamat', c.client?.address ?? '-'],
+    ['Nomor PO', v?.poNo ?? '-'],
+    ['Tanggal terbit', tgl(v?.issue)],
+    ['Jatuh tempo', tgl(v?.due)],
+  ]);
+  d.table(
+    ['No', 'Keterangan', 'Jumlah'],
+    [
+      [
+        '1',
+        `${INVOICE_LABEL[v?.type ?? ''] ?? v?.type ?? 'Tagihan'} (PO ${v?.poNo ?? '-'})`,
+        rp(v?.amount),
+      ],
+    ],
+    [1, 8, 3],
+    ['l', 'l', 'r'],
+  );
+  d.p(`Total tagihan: ${rp(v?.amount)}`, { bold: true, gap: 4 });
+  if (v?.paid && Number(v.paid) > 0)
+    d.p(`Telah dibayar: ${rp(v.paid)}`, { gap: 4 });
+  d.p(
+    'Pembayaran ditransfer ke rekening PT Maklon Kosmetika Nusantara: Bank Contoh 000-123-4567 (rekening fiktif untuk data demo). Mohon cantumkan nomor invoice pada berita transfer.',
+    { size: 9, gap: 10 },
+  );
+  d.p(place(c), { gap: 8 });
+  d.signatures(
+    ['Diterbitkan oleh', 'Finance'],
+    ['Diterima oleh', c.client?.name ?? 'Klien'],
+    true,
+  );
+  return d.save();
+}
+
+async function buktiTransfer(c: DocCtx) {
+  const p = c.payment;
+  const d = await Doc.create(c.name);
+  d.title('BUKTI TRANSFER', 'Salinan bukti pembayaran dari klien');
+  d.kv([
+    ['Pengirim', c.client?.name ?? '-'],
+    ['Penerima', COMPANY],
+    ['Tanggal transfer', tgl(p?.date)],
+    ['Nominal', rp(p?.amount)],
+    ['Berita transfer', `Pembayaran ${p?.invoiceNo ?? '-'}`],
+    ['Status transaksi', 'Berhasil'],
+  ]);
+  d.p(
+    'Bukti ini diunggah sebagai lampiran pembayaran dan diperiksa Finance terhadap mutasi rekening sebelum diverifikasi.',
+    { size: 9, italic: true },
+  );
+  return d.save();
+}
+
 export async function renderDocument(c: DocCtx): Promise<Uint8Array> {
   switch (c.docType) {
     case 'berita_acara_sampel':
@@ -685,6 +770,10 @@ export async function renderDocument(c: DocCtx): Promise<Uint8Array> {
     case 'bukti':
     case 'bukti_tugas':
       return buktiTugas(c);
+    case 'invoice':
+      return invoiceDoc(c);
+    case 'bukti_transfer':
+      return buktiTransfer(c);
     case 'dokumen_klien':
       return dokumenKlien(c);
     case 'dokumen_produk':
