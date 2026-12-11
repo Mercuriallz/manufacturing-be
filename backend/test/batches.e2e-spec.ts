@@ -394,6 +394,87 @@ describe('Batch dan QC (e2e)', () => {
     expect(JSON.stringify(hist.body)).toContain('production_batches.start');
   });
 
+  it('Batch tidak dimulai selama bahan BOM kurang; bisa setelah stok diisi, diluluskan, dan dialokasikan', async () => {
+    const { product, itemId, recId } = await activePo();
+    const tag = String(Date.now()).slice(-6);
+    await prisma.raw.productionRecord.update({
+      where: { id: BigInt(recId) },
+      data: { status: 'siap', readiness: 'siap' },
+    });
+    const rm = (
+      await as(app, ops)
+        .post(`${V}/raw-materials`)
+        .send({ code: `RM-B${tag}`, name: 'Bahan Batch', uom: 'kg' })
+        .expect(201)
+    ).body as { id: string };
+    await as(app, ops)
+      .put(`${V}/products/${product.id}/bom`)
+      .send({
+        lines: [
+          {
+            itemType: 'raw_material',
+            itemId: rm.id,
+            qtyPerUnit: '0.5',
+            uom: 'kg',
+          },
+        ],
+      })
+      .expect(200);
+    const b = (
+      await newBatch(recId, `BM-${tag}`, '10', '2026-12-01').expect(201)
+    ).body;
+
+    // stok habis: ditolak, pesan menyebut bahan dan kekurangannya; tombol terblokir di available-transitions
+    const blocked = await bTr(b.id, 'start').expect(422);
+    expect(codes(blocked.body)).toEqual(['MATERIAL_SHORTAGE']);
+    expect(JSON.stringify(blocked.body)).toContain(
+      `RM-B${tag} Bahan Batch kurang 5 kg`,
+    );
+    const av = (
+      await as(app, ops)
+        .get(`${V}/production-batches/${b.id}/available-transitions`)
+        .expect(200)
+    ).body;
+    expect(
+      av.transitions.find((t: { action: string }) => t.action === 'start'),
+    ).toMatchObject({ allowed: false });
+
+    // stok diisi tetapi belum lulus mutu / belum dialokasikan: tetap ditolak
+    const lot = (
+      await as(app, ops)
+        .post(`${V}/inventory/lots`)
+        .send({
+          itemType: 'raw_material',
+          itemId: rm.id,
+          supplierLotNo: `L-${tag}`,
+          receivedDate: '2026-12-01',
+          qty: '8',
+        })
+        .expect(201)
+    ).body as { id: string };
+    expect(codes((await bTr(b.id, 'start').expect(422)).body)).toEqual([
+      'MATERIAL_SHORTAGE',
+    ]);
+    await as(app, ops)
+      .post(`${V}/inventory/lots/${lot.id}/transitions`)
+      .send({ action: 'release' })
+      .expect(200);
+    // alokasi sebagian (3 dari 5 kg) → masih kurang 2
+    await as(app, ops)
+      .post(`${V}/inventory/allocations`)
+      .send({ inventoryBatchId: lot.id, poItemId: String(itemId), qty: '3' })
+      .expect(201);
+    expect(
+      JSON.stringify((await bTr(b.id, 'start').expect(422)).body),
+    ).toContain('kurang 2 kg');
+    // alokasi penuh → boleh mulai
+    await as(app, ops)
+      .post(`${V}/inventory/allocations`)
+      .send({ inventoryBatchId: lot.id, poItemId: String(itemId), qty: '2' })
+      .expect(201);
+    await bTr(b.id, 'start').expect(200);
+  });
+
   it('retained sample ditolak untuk Batch yang belum selesai diproduksi', async () => {
     const { recId } = await activePo();
     await prisma.raw.productionRecord.update({

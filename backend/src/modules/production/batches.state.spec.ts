@@ -10,6 +10,7 @@ const bctx = (o: Partial<BatchCtx> = {}): BatchCtx => ({
   delayReasonId: null,
   delayRequiresNote: false,
   delayNote: null,
+  materialShortages: [],
   ...o,
 });
 const qctx = (o: Partial<QcCtx> = {}): QcCtx => ({
@@ -50,6 +51,18 @@ describe('batchMachine', () => {
       'PO_NOT_ACTIVE',
       'PRODUCTION_DATE_REQUIRED',
     ]);
+  });
+
+  it('start dan resume ditolak selama bahan BOM kurang; boleh lagi setelah terisi', async () => {
+    const short = ['Bahan RM-1 kurang 5 kg'];
+    expect(
+      await bReasons('menunggu', 'start', { materialShortages: short }),
+    ).toEqual(['MATERIAL_SHORTAGE']);
+    expect(
+      await bReasons('tertunda', 'resume', { materialShortages: short }),
+    ).toEqual(['MATERIAL_SHORTAGE']);
+    expect(await bReasons('menunggu', 'start', {})).toEqual([]);
+    expect(await bReasons('tertunda', 'resume', {})).toEqual([]);
   });
 
   it('delay butuh penyebab; "Lainnya" butuh catatan', async () => {

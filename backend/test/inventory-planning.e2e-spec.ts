@@ -613,7 +613,11 @@ describe('Persediaan bagian 2 (e2e)', () => {
       rec.id,
       'mark_ready',
     ).expect(422);
-    expect(JSON.stringify(blocked.body)).toContain('Bahan awal telah tersedia');
+    expect(codes(blocked.body)).toContain('MATERIAL_SHORTAGE');
+    expect(JSON.stringify(blocked.body)).toContain(
+      'Bahan Kesiapan kurang 5 kg',
+    );
+    expect(JSON.stringify(blocked.body)).toContain('Kemasan');
 
     // stok ada tetapi belum dialokasikan → belum terpenuhi (lot karantina pun tidak dihitung)
     const rmLot = await receive(rm.id, '8');

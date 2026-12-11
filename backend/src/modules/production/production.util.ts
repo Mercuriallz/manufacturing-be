@@ -59,3 +59,85 @@ export async function allBatchesPassed(tx: DbTx, recordId: bigint) {
   });
   return rows.length > 0 && rows.every((b) => b.status === 'lulus');
 }
+
+/**
+ * Bahan/kemasan BOM yang belum tertutup untuk item PO: alokasi aktif ke item PO lebih kecil dari kebutuhan
+ * (qty BOM × qty PO − yang sudah terpakai). Mengembalikan pesan per bahan (bahasa Indonesia) untuk alasan penolakan.
+ * Produk tanpa BOM mengembalikan daftar kosong: kebutuhan tidak dapat dihitung, sehingga tidak ada yang diblokir.
+ */
+export async function materialShortages(
+  tx: DbTx,
+  poItemId: bigint,
+): Promise<string[]> {
+  const item = await tx.purchaseOrderItem.findFirstOrThrow({
+    where: { id: poItemId },
+    select: { productId: true, qtyOrdered: true },
+  });
+  const bom = await tx.productBom.findMany({
+    where: { productId: item.productId, deletedAt: null },
+    orderBy: { id: 'asc' },
+  });
+  if (!bom.length) return [];
+  const allocs = await tx.stockAllocation.findMany({
+    where: {
+      poItemId,
+      deletedAt: null,
+      status: { in: ['aktif', 'dipakai'] },
+    },
+    select: {
+      qty: true,
+      status: true,
+      inventoryBatch: { select: { itemType: true, itemId: true } },
+    },
+  });
+  const [raws, packs] = await Promise.all([
+    tx.rawMaterial.findMany({
+      where: {
+        id: {
+          in: bom
+            .filter((b) => b.itemType === 'raw_material')
+            .map((b) => b.itemId),
+        },
+      },
+      select: { id: true, code: true, name: true },
+    }),
+    tx.packagingItem.findMany({
+      where: {
+        id: {
+          in: bom
+            .filter((b) => b.itemType === 'packaging')
+            .map((b) => b.itemId),
+        },
+      },
+      select: { id: true, code: true, name: true },
+    }),
+  ]);
+  const names = new Map<string, string>([
+    ...raws.map(
+      (r) => [`raw_material:${r.id}`, `${r.code} ${r.name}`] as const,
+    ),
+    ...packs.map((p) => [`packaging:${p.id}`, `${p.code} ${p.name}`] as const),
+  ]);
+  const out: string[] = [];
+  for (const b of bom) {
+    const mine = allocs.filter(
+      (a) =>
+        a.inventoryBatch.itemType === b.itemType &&
+        a.inventoryBatch.itemId === b.itemId,
+    );
+    const sum = (st: string) =>
+      mine
+        .filter((a) => a.status === st)
+        .reduce((x, a) => x.plus(a.qty), new Prisma.Decimal(0));
+    const need = Prisma.Decimal.max(
+      b.qtyPerUnit.mul(item.qtyOrdered).minus(sum('dipakai')),
+      0,
+    );
+    const short = need.minus(sum('aktif'));
+    if (short.gt(0))
+      out.push(
+        `${b.itemType === 'packaging' ? 'Kemasan' : 'Bahan'} ${names.get(`${b.itemType}:${b.itemId}`) ?? `#${b.itemId}`} kurang ${short.toString()} ${b.uom}; tunggu stok diisi ulang, luluskan mutunya, lalu alokasikan ke PO ini.`,
+      );
+  }
+  return out;
+}

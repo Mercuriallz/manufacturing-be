@@ -12,6 +12,8 @@ export interface BatchCtx {
   delayReasonId: bigint | null;
   delayRequiresNote: boolean;
   delayNote: string | null;
+  /** Bahan/kemasan BOM yang belum teralokasi penuh; Batch tidak dimulai/dilanjutkan sampai terisi. */
+  materialShortages: string[];
 }
 
 const ref = (c: BatchCtx) => ({
@@ -35,12 +37,24 @@ function startGuard(c: BatchCtx): GuardResult {
       message: `PO berstatus "${c.poStatus}"; produksi hanya untuk PO aktif.`,
       ref: ref(c),
     });
+  for (const message of c.materialShortages)
+    r.push({ code: 'MATERIAL_SHORTAGE', message, ref: ref(c) });
   if (!c.productionDate)
     r.push({
       code: 'PRODUCTION_DATE_REQUIRED',
       message: 'Tanggal produksi Batch belum diisi.',
       ref: ref(c),
     });
+  return r.length ? r : true;
+}
+
+/** Produksi dilanjutkan hanya bila bahan/kemasan BOM sudah terisi lagi. */
+function resumeGuard(c: BatchCtx): GuardResult {
+  const r = c.materialShortages.map((message) => ({
+    code: 'MATERIAL_SHORTAGE',
+    message,
+    ref: ref(c),
+  }));
   return r.length ? r : true;
 }
 
@@ -110,7 +124,13 @@ export const batchMachine = defineMachine<BatchStatus, BatchCtx>('batch', {
     },
   },
   tertunda: {
-    resume: { to: 'produksi', permission: update, guard: () => true },
+    resume: {
+      to: 'produksi',
+      permission: update,
+      guard: resumeGuard,
+      blockedCode: 'BATCH_RESUME_BLOCKED',
+      blockedMessage: 'Batch belum dapat dilanjutkan.',
+    },
   },
   selesai: {
     submit_qc: {

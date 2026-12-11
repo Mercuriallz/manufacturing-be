@@ -10,7 +10,11 @@ import { ClockService } from '../../common/time/clock.service';
 import { Prisma } from '../../generated/prisma/client';
 import { DeadlineEngine } from '../deadlines/deadline-engine.service';
 import { day, err, notify } from '../finance/finance.util';
-import { allBatchesPassed, quantities } from './production.util';
+import {
+  allBatchesPassed,
+  materialShortages,
+  quantities,
+} from './production.util';
 import {
   CreateProductionRecordDto,
   ListProductionRecordsDto,
@@ -708,8 +712,19 @@ export class ProductionService {
         },
       },
     });
+    const shortages = await materialShortages(tx, rec.poItemId);
     const unmet = rec.readinessChecksByProductionRecord
-      .filter((c) => c.templateItem.isRequired && !c.isMet)
+      .filter(
+        (c) =>
+          c.templateItem.isRequired &&
+          !c.isMet &&
+          // kekurangan bahan sudah dijelaskan per bahan; label umum tidak diulang
+          !(
+            shortages.length &&
+            c.templateItem.autoEvent &&
+            c.templateItem.autoEvent in INVENTORY_EVENTS
+          ),
+      )
       .sort(
         (a, b) => (a.templateItem.sortNo ?? 0) - (b.templateItem.sortNo ?? 0),
       )
@@ -719,6 +734,7 @@ export class ProductionService {
       poStatus: rec.poItem.po.status,
       poType: rec.poItem.po.poType,
       unmetLabels: unmet,
+      materialShortages: shortages,
       packagingIssue: await this.packagingIssue(tx, rec.poItem.productId),
       batchCount: batchStates.length,
       batchesInProgress: batchStates.filter((b) =>

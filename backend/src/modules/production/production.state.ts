@@ -9,6 +9,8 @@ export interface ProductionCtx {
   poType: string;
   /** Label prasyarat wajib yang belum terpenuhi. */
   unmetLabels: string[];
+  /** Bahan/kemasan BOM yang belum teralokasi penuh (satu pesan per bahan). Kosong bila tercukupi atau tanpa BOM. */
+  materialShortages: string[];
   /** Kemasan khusus yang belum disetujui desain + biayanya (BR-04); null = tidak ada masalah. */
   packagingIssue: string | null;
   /** Jumlah Batch (belum dihapus) dan yang masih menunggu/berjalan/tertunda. */
@@ -36,6 +38,8 @@ function readyGuard(c: ProductionCtx): GuardResult {
       message: `Prasyarat belum terpenuhi: ${label}.`,
       ref: ref(c),
     });
+  for (const message of c.materialShortages)
+    r.push({ code: 'MATERIAL_SHORTAGE', message, ref: ref(c) });
   if (c.packagingIssue)
     r.push({
       code: 'PACKAGING_NOT_APPROVED',

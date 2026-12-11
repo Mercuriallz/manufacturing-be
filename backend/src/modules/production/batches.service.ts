@@ -18,7 +18,7 @@ import {
   UpdateBatchDto,
 } from './batches.dto';
 import { BatchCtx, BatchStatus } from './batches.state';
-import { quantities } from './production.util';
+import { materialShortages, quantities } from './production.util';
 
 const include = {
   delayReason: { select: { id: true, name: true, requiresNote: true } },
@@ -403,6 +403,7 @@ export class BatchesService {
         productionRecord: {
           select: {
             status: true,
+            poItemId: true,
             poItem: { select: { po: { select: { status: true } } } },
           },
         },
@@ -419,6 +420,10 @@ export class BatchesService {
       delayReasonId: b.delayReasonId,
       delayRequiresNote: b.delayReason?.requiresNote ?? false,
       delayNote: b.delayNote,
+      materialShortages: await materialShortages(
+        tx,
+        b.productionRecord.poItemId,
+      ),
     };
     return {
       status: b.status as BatchStatus,

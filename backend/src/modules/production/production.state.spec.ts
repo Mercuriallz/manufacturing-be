@@ -5,6 +5,7 @@ const base: ProductionCtx = {
   poStatus: 'aktif',
   poType: 'sekaligus',
   unmetLabels: [],
+  materialShortages: [],
   packagingIssue: null,
   batchCount: 0,
   batchesInProgress: 0,
@@ -32,6 +33,17 @@ describe('productionMachine', () => {
         ],
       }),
     ).toEqual(['READINESS_ITEM_UNMET', 'READINESS_ITEM_UNMET']);
+  });
+
+  it('bahan BOM yang kurang menghalangi Siap Produksi, satu alasan per bahan', async () => {
+    expect(
+      await reasons('menunggu', 'mark_ready', {
+        materialShortages: [
+          'Bahan RM-1 kurang 5 kg',
+          'Kemasan PK-1 kurang 10 pcs',
+        ],
+      }),
+    ).toEqual(['MATERIAL_SHORTAGE', 'MATERIAL_SHORTAGE']);
   });
 
   it('BR-04: kemasan khusus yang belum disetujui menghalangi', async () => {
