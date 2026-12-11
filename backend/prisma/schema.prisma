@@ -850,12 +850,14 @@ model StockAllocation {
 }
 
 model StockOpname {
-  id         BigInt   @id @default(autoincrement())
-  opnameDate DateTime @map("opname_date") @db.Date
-  locationId BigInt?  @map("location_id")
-  status     String   @default("draft")
+  id                BigInt   @id @default(autoincrement())
+  opnameDate        DateTime @map("opname_date") @db.Date
+  locationId        BigInt?  @map("location_id")
+  approvalRequestId BigInt?  @map("approval_request_id")
+  status            String   @default("draft")
 
-  location InventoryLocation? @relation("stock_opname_location_id", fields: [locationId], references: [id])
+  location        InventoryLocation? @relation("stock_opname_location_id", fields: [locationId], references: [id])
+  approvalRequest ApprovalRequest?   @relation("stock_opname_approval_request_id", fields: [approvalRequestId], references: [id])
 
   stockOpnameLinesByStockOpname StockOpnameLine[] @relation("stock_opname_lines_stock_opname_id")
 
@@ -866,6 +868,7 @@ model StockOpname {
   deletedAt DateTime? @map("deleted_at") @db.Timestamptz
 
   @@index([locationId])
+  @@index([approvalRequestId])
   @@map("stock_opname")
 }
 
@@ -1424,7 +1427,7 @@ model DelayReason {
   party        String
   requiresNote Boolean @default(false) @map("requires_note")
 
-  productionBatchesByDelayReason ProductionBatch[] @relation("production_batches_delay_reason_id")
+  productionBatchesByDelayReason ProductionBatch[]  @relation("production_batches_delay_reason_id")
   productionRecordsByDelayReason ProductionRecord[] @relation("production_records_delay_reason_id")
   tasksByDelayReason             Task[]             @relation("tasks_delay_reason_id")
 
@@ -1495,6 +1498,7 @@ model ApprovalRequest {
 
   purchaseOrdersByApprovalRequest   PurchaseOrder[]   @relation("purchase_orders_approval_request_id")
   purchaseRequestsByApprovalRequest PurchaseRequest[] @relation("purchase_requests_approval_request_id")
+  stockOpnamesByApprovalRequest     StockOpname[]     @relation("stock_opname_approval_request_id")
   depositsByDecisionApproval        Deposit[]         @relation("deposits_decision_approval_id")
   reconciliationsByApprovalRequest  Reconciliation[]  @relation("reconciliations_approval_request_id")
   approvalRecordsByApprovalRequest  ApprovalRecord[]  @relation("approval_records_approval_request_id")

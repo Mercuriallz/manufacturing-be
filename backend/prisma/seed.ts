@@ -37,7 +37,7 @@ const MATRIX: Record<string, string[]> = {
   purchase_orders: ['S', 'K', 'V', 'V+S', '-', 'L'],
   approvals: ['S', 'U', 'V', 'U+V+S', 'U', 'V'],
   production: ['L', 'L', 'L', 'K', 'K*', '-'],
-  inventory: ['L', 'L', 'L', 'K', 'L*', 'L'], // BRD §5: Legal = Lihat
+  inventory: ['L+S', 'L', 'L', 'K', 'L*', 'L'], // BRD §5: Legal = Lihat. Direktur menyetujui PR dan selisih opname (asumsi, matriks approval persediaan belum diputuskan)
   qc: ['L', 'L', 'L', 'K', 'K*', '-'],
   invoices_payments: ['L+S', 'U', 'L', 'V', '-', 'K'],
   deposits_reconciliation: ['S', 'K', 'V', 'V+S', '-', 'K'],
@@ -314,6 +314,16 @@ const SETTINGS: [string, unknown, string][] = [
   ['app.timezone', 'Asia/Jakarta', 'Zona waktu seluruh perhitungan tanggal'],
   ['scheduler.daily_run_at', '07:00', 'Jam scheduler deadline harian (WIB)'],
   [
+    'inventory.expiry_warning_days',
+    30,
+    'Peringatan lot mendekati kedaluwarsa (hari kalender). Asumsi, perlu konfirmasi Ops',
+  ],
+  [
+    'inventory.plan_horizon_days',
+    30,
+    'Peringatan "tidak cukup untuk rencana": PO dengan rencana produksi dalam rentang ini (hari kalender). Asumsi',
+  ],
+  [
     'calendar.working_days',
     [1, 2, 3, 4, 5],
     'Hari kerja (1=Senin … 7=Minggu). Asumsi: Senin–Jumat, perlu konfirmasi Legal',
@@ -504,6 +514,23 @@ async function main() {
         },
       },
     });
+
+  // Purchase Request dan stock opname (FR-IN-05/06): satu langkah setujui oleh Direktur (default; konfigurasi perusahaan)
+  for (const transactionType of ['purchase_request', 'stock_opname']) {
+    const exists = await prisma.approvalWorkflow.findFirst({
+      where: { transactionType, deletedAt: null },
+    });
+    if (!exists)
+      await prisma.approvalWorkflow.create({
+        data: {
+          transactionType,
+          mode: 'salah_satu',
+          approvalWorkflowStepsByWorkflow: {
+            create: [{ stepNo: 1, stepKind: 'setujui', roleId: roleId.DIR }],
+          },
+        },
+      });
+  }
 
   // deadline_rules
   for (const d of CONTRACTUAL) {

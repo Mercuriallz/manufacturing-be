@@ -74,7 +74,7 @@ export class StockService {
     return p && { ...p, uom: 'pcs' };
   }
 
-  private async itemsFor(rows: { itemType: string; itemId: bigint }[]) {
+  async itemsFor(rows: { itemType: string; itemId: bigint }[]) {
     const raw = [
       ...new Set(
         rows.filter((r) => r.itemType === 'raw_material').map((r) => r.itemId),
@@ -395,6 +395,31 @@ export class StockService {
         qtyAllocated: allocated,
         ...(p.toLocationId && { locationId: p.toLocationId }),
       },
+    });
+  }
+
+  /**
+   * Menerapkan selisih stock opname yang sudah disetujui sebagai transaksi `opname` (satu-satunya pembuat jenis ini).
+   * Dipanggil dari persetujuan opname di dalam transaksi database yang sama.
+   */
+  async applyOpnameVariance(
+    tx: DbTx,
+    lotId: bigint,
+    delta: Prisma.Decimal,
+    userId: bigint,
+    opnameId: bigint,
+  ) {
+    const lot = await tx.inventoryBatch.findFirstOrThrow({
+      where: { id: lotId },
+      select: { itemType: true, itemId: true },
+    });
+    const item = await this.itemInfo(tx, lot.itemType, lot.itemId);
+    await this.post(tx, lotId, {
+      txnType: 'opname',
+      delta,
+      uom: item?.uom ?? 'pcs',
+      notes: `Stock opname #${opnameId}`,
+      userId,
     });
   }
 

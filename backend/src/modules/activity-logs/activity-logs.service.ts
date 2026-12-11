@@ -48,6 +48,8 @@ const HISTORY_ENTITIES = {
   production_batches: 'ProductionBatch',
   qc_records: 'QcRecord',
   inventory_batches: 'InventoryBatch',
+  purchase_requests: 'PurchaseRequest',
+  stock_opname: 'StockOpname',
   documents: 'Document',
 } as const;
 type HistoryType = keyof typeof HISTORY_ENTITIES;
@@ -143,6 +145,9 @@ export class ActivityLogsService {
       qc_records: () => this.prisma.client.qcRecord.count({ where }),
       inventory_batches: () =>
         this.prisma.client.inventoryBatch.count({ where }),
+      purchase_requests: () =>
+        this.prisma.client.purchaseRequest.count({ where }),
+      stock_opname: () => this.prisma.client.stockOpname.count({ where }),
       documents: async () =>
         (await this.documents.isVisible(id, user, ability)) ? 1 : 0,
     }[type]();

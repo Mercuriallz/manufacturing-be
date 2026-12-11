@@ -401,8 +401,12 @@ describe('Kesesuaian BRD', () => {
         expect(actions('LEGAL', m)).toEqual(['view']);
     });
     it('§5 Persediaan: Direktur, CS, dan Legal Lihat; Manager Operasional Kelola', () => {
-      for (const r of ['DIR', 'CS', 'LEGAL'])
+      for (const r of ['CS', 'LEGAL'])
         expect(actions(r, 'inventory')).toEqual(['view']);
+      // Asumsi (BRD XV.1: matriks approval persediaan belum diputuskan): Direktur Lihat + Setujui untuk Purchase Request
+      // dan selisih stock opname; tidak mengelola (tidak membuat/mengubah stok).
+      expect(actions('DIR', 'inventory')).toEqual(['approve', 'view']);
+      expect(has('DIR', 'inventory', 'manage')).toBe(false);
       expect(has('OPS', 'inventory', 'manage')).toBe(true);
     });
     it('§4A Direktur: menyetujui PO/Perjanjian/Deposit/Surat; mengelola hanya dashboard, tugas, dan pengguna', () => {

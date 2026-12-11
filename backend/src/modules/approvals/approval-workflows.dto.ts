@@ -3,7 +3,12 @@ import { z } from 'zod';
 import { idString } from '../../common/http/ids';
 
 /** Jenis transaksi yang sudah memanggil Approval Workflow. Jenis baru ditambah bersama modulnya (invoice, Deposit, dst). */
-export const WORKFLOW_TRANSACTION_TYPES = ['agreement', 'po'] as const;
+export const WORKFLOW_TRANSACTION_TYPES = [
+  'agreement',
+  'po',
+  'purchase_request',
+  'stock_opname',
+] as const;
 
 /** Uang selalu string desimal (aturan emas #9). */
 const money = z

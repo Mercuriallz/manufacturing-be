@@ -1284,3 +1284,149 @@ export class StockAllocationDto extends createZodDto(stockAllocation) {}
 export class StockAllocationPageDto extends createZodDto(
   paginated(stockAllocation),
 ) {}
+
+// ---- Persediaan bagian 2 (F4-c): BOM, material-check, Purchase Request, stock opname, peringatan ----
+const itemRef = z.object({
+  id,
+  code: z.string(),
+  name: z.string(),
+  uom: z.string(),
+});
+const itemTypeEnum = z.enum(E.InventoryBatchesItemType);
+export const productBom = z.object({
+  productId: id,
+  lines: z.array(
+    z.object({
+      id,
+      itemType: z.enum(E.ProductBomsItemType),
+      itemId: id,
+      qtyPerUnit: z.string(),
+      uom: z.string(),
+      item: itemRef,
+    }),
+  ),
+});
+const materialStatus = z.enum([
+  'siap_digunakan',
+  'tersedia',
+  'menunggu_penerimaan',
+  'tidak_cukup',
+  'perlu_pembelian',
+]);
+export const materialCheck = z.object({
+  poItemId: id,
+  po: z.object({ id, poNo: z.string(), status: z.string() }),
+  product: z.object({ id, productCode: z.string(), name: z.string() }),
+  qtyOrdered: z.string(),
+  /** `bom_belum_ada` bila produk belum punya BOM; kebutuhan tidak dapat dihitung. */
+  status: z.union([materialStatus, z.literal('bom_belum_ada')]),
+  lines: z.array(
+    z.object({
+      itemType: itemTypeEnum,
+      itemId: id,
+      item: itemRef,
+      qtyPerUnit: z.string(),
+      required: z.string(),
+      used: z.string(),
+      physical: z.string(),
+      allocatedToItem: z.string(),
+      freeAvailable: z.string(),
+      quarantine: z.string(),
+      onOrder: z.string(),
+      proposed: z.string(),
+      shortage: z.string(),
+      status: materialStatus,
+      suggestedQty: ns,
+    }),
+  ),
+  /** Isi siap kirim ke `POST /purchase-requests` bila ada kekurangan yang belum punya PR. */
+  suggestedPurchaseRequest: z
+    .object({
+      poItemId: id,
+      items: z.array(
+        z.object({ itemType: itemTypeEnum, itemId: id, qty: z.string() }),
+      ),
+    })
+    .nullable(),
+});
+export const purchaseRequest = z.object({
+  id,
+  prNo: z.string(),
+  requestedBy: id,
+  poItemId: nid,
+  approvalRequestId: nid,
+  status: z.enum(E.PurchaseRequestsStatus),
+  ...audit,
+  poNo: ns,
+  approval: z
+    .object({
+      id,
+      status: z.string(),
+      currentStep: z.number().int().nullable(),
+    })
+    .nullable(),
+  items: z.array(
+    z.object({
+      id,
+      itemType: itemTypeEnum,
+      itemId: id,
+      qty: z.string(),
+      item: itemRef,
+    }),
+  ),
+});
+export const stockOpname = z.object({
+  id,
+  opnameDate: ts,
+  locationId: nid,
+  approvalRequestId: nid,
+  status: z.enum(E.StockOpnameStatus),
+  ...audit,
+  location: z.object({ id, code: z.string(), name: z.string() }).nullable(),
+  approval: z
+    .object({
+      id,
+      status: z.string(),
+      currentStep: z.number().int().nullable(),
+    })
+    .nullable(),
+  lines: z.array(
+    z.object({
+      id,
+      inventoryBatchId: id,
+      supplierLotNo: ns,
+      item: itemRef.nullable(),
+      qtySystem: z.string(),
+      qtyCounted: ns,
+      /** Dihitung sistem: hasil hitung − saldo sistem. */
+      variance: ns,
+    }),
+  ),
+});
+export const stockAlerts = z.object({
+  generatedAt: z.string(),
+  alerts: z.array(
+    z.object({
+      type: z.enum([
+        'below_min',
+        'insufficient_for_plan',
+        'expiring_soon',
+        'expired_with_stock',
+        'unused_special_packaging',
+      ]),
+      severity: z.enum(['peringatan', 'kritis']),
+      message: z.string(),
+      ref: z.object({ type: z.string(), id: z.string() }),
+      detail: z.record(z.string(), z.string().nullable()),
+    }),
+  ),
+});
+export class ProductBomDto extends createZodDto(productBom) {}
+export class MaterialCheckDto extends createZodDto(materialCheck) {}
+export class PurchaseRequestDto extends createZodDto(purchaseRequest) {}
+export class PurchaseRequestPageDto extends createZodDto(
+  paginated(purchaseRequest),
+) {}
+export class StockOpnameDto extends createZodDto(stockOpname) {}
+export class StockOpnamePageDto extends createZodDto(paginated(stockOpname)) {}
+export class StockAlertsDto extends createZodDto(stockAlerts) {}
