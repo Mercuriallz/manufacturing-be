@@ -57,6 +57,8 @@ export class ListDeadlinesDto extends createZodDto(
     entityType: z.string().trim().max(50).optional(),
     entityId: idString.optional(),
     dueBefore: z.iso.date().optional(),
+    /** Batas bawah jatuh tempo (inklusif); bersama `dueBefore` membentuk rentang untuk kalender. */
+    dueAfter: z.iso.date().optional(),
     /** `open` = berjalan + terlewat. */
     scope: z.enum(['open', 'all']).default('all'),
   }),

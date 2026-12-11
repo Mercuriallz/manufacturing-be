@@ -102,6 +102,7 @@ export class DeadlinesService {
     if (q.entityType) filters.push({ entityType: q.entityType });
     if (q.entityId) filters.push({ entityId: BigInt(q.entityId) });
     if (q.dueBefore) filters.push({ dueDate: { lte: day(q.dueBefore) } });
+    if (q.dueAfter) filters.push({ dueDate: { gte: day(q.dueAfter) } });
     const where = { AND: filters };
     const [rows, total] = await Promise.all([
       this.prisma.client.deadline.findMany({

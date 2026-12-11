@@ -82,6 +82,26 @@ describe('Deadline Engine (e2e)', () => {
     expect(dl.daysLeft).toBeGreaterThan(0);
   });
 
+  it('filter rentang jatuh tempo (dueAfter..dueBefore) untuk kalender', async () => {
+    const legal = await loginAs(app, 'LEGAL');
+    const { dl } = await newDeadline(legal.session, '2027-05-01'); // jatuh tempo 2027-05-15
+    const inRange = await as(app, legal.session)
+      .get(
+        `${V}/deadlines?dueAfter=2027-05-01&dueBefore=2027-05-31&pageSize=100`,
+      )
+      .expect(200);
+    expect(inRange.body.data.map((x: Dl) => x.id)).toContain(dl.id);
+    const outRange = await as(app, legal.session)
+      .get(
+        `${V}/deadlines?dueAfter=2027-05-16&dueBefore=2027-05-31&pageSize=100`,
+      )
+      .expect(200);
+    expect(outRange.body.data.map((x: Dl) => x.id)).not.toContain(dl.id);
+    await as(app, legal.session)
+      .get(`${V}/deadlines?dueAfter=bukan-tanggal`)
+      .expect((r) => expect(r.status).toBe(400));
+  });
+
   it('negatif: tanpa tanggal peristiwa ditolak (BR-05), peristiwa modul lain & rule nonaktif ditolak, peran yang bukan penanggung jawab 403', async () => {
     const legal = await loginAs(app, 'LEGAL');
     const cs = await loginAs(app, 'CS');
