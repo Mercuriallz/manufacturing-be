@@ -20,14 +20,12 @@ const day = (d: Date | null) => (d ? d.toISOString().slice(0, 10) : null);
 /** Bagian BRD §26–28 yang menunggu modulnya; dikirim ke UI supaya layar jujur soal apa yang belum ada. */
 const WAITING = {
   cs: [
-    'Klien yang menunggu persetujuan PO',
     'Jadwal produksi yang perlu diinformasikan',
     'Invoice yang perlu ditindaklanjuti',
     'Jadwal pengiriman atau pengambilan',
     'Komplain yang belum diselesaikan',
   ],
   legal: [
-    'PO yang memerlukan pemeriksaan',
     'Pemberitahuan yang harus dikirim',
     'Teguran yang sedang berjalan',
     'Kewajiban yang belum dipenuhi',
@@ -115,6 +113,13 @@ export class RoleDashboardsService {
         { status: { in: OPEN_BPOM_STATUSES } },
       ],
     };
+    // PO yang sudah disetujui internal dan menunggu klien menandatangani (BRD §26)
+    const awaitingClientPo: Prisma.PurchaseOrderWhereInput = {
+      AND: [
+        this.w<Prisma.PurchaseOrderWhereInput>(ability, 'PurchaseOrder'),
+        { status: 'menunggu_ttd_klien' },
+      ],
+    };
     const awaitingSample: Prisma.ProductWhereInput = {
       AND: [b.product, { sampleStatus: 'menunggu' }],
     };
@@ -131,6 +136,8 @@ export class RoleDashboardsService {
       sampleProducts,
       productsInBpom,
       inBpomList,
+      posAwaitingClient,
+      awaitingPoList,
     ] = await Promise.all([
       db.client.count({
         where: { AND: [b.client, { relationshipStatus: 'lead' }] },
@@ -188,10 +195,22 @@ export class RoleDashboardsService {
           },
         },
       }),
+      db.purchaseOrder.count({ where: awaitingClientPo }),
+      db.purchaseOrder.findMany({
+        where: awaitingClientPo,
+        orderBy: { id: 'asc' },
+        take: LIST_LIMIT,
+        select: {
+          id: true,
+          poNo: true,
+          client: { select: { legalName: true } },
+        },
+      }),
     ]);
     return {
       generatedAt: this.clock.now().toISOString(),
       counts: {
+        posAwaitingClient,
         productsInBpom,
         newClients,
         clientsAwaitingDocuments,
@@ -219,6 +238,12 @@ export class RoleDashboardsService {
         detail: n.status,
         clientName: n.product.client.legalName,
         ref: { type: 'bpom_notifications', id: String(n.id) },
+      })),
+      awaitingPo: awaitingPoList.map((po) => ({
+        id: String(po.id),
+        title: po.poNo,
+        clientName: po.client.legalName,
+        ref: { type: 'purchase_orders', id: String(po.id) },
       })),
       awaitingSample: sampleProducts.map((p) => ({
         id: String(p.id),
@@ -254,6 +279,13 @@ export class RoleDashboardsService {
       60,
     );
     const warnUntil = new Date(today.getTime() + warnDays * 86_400_000);
+    // PO yang menunggu pemeriksaan kesesuaian perjanjian oleh Legal (FR-PO-05, BRD §27)
+    const poNeedsLegal: Prisma.PurchaseOrderWhereInput = {
+      AND: [
+        this.w<Prisma.PurchaseOrderWhereInput>(ability, 'PurchaseOrder'),
+        { status: 'verifikasi', legalVerifiedAt: null },
+      ],
+    };
     const unsigned: Prisma.AgreementWhereInput = {
       AND: [b.agreement, { signStatus: { not: 'ditandatangani' } }],
     };
@@ -271,6 +303,8 @@ export class RoleDashboardsService {
       overdueDeadlines,
       firstProductionNear,
       deadlineList,
+      posToVerify,
+      posToVerifyList,
     ] = await Promise.all([
       db.agreement.count({ where: expiring }),
       db.agreement.count({ where: unsigned }),
@@ -324,11 +358,23 @@ export class RoleDashboardsService {
           rule: { select: { code: true, name: true } },
         },
       }),
+      db.purchaseOrder.count({ where: poNeedsLegal }),
+      db.purchaseOrder.findMany({
+        where: poNeedsLegal,
+        orderBy: { id: 'asc' },
+        take: LIST_LIMIT,
+        select: {
+          id: true,
+          poNo: true,
+          client: { select: { legalName: true } },
+        },
+      }),
     ]);
     return {
       generatedAt: this.clock.now().toISOString(),
       expiringWithinDays: EXPIRING_WITHIN_DAYS,
       counts: {
+        posToVerify,
         agreementsExpiring,
         agreementsUnsigned,
         agreementsDraft,
@@ -340,6 +386,13 @@ export class RoleDashboardsService {
         overdueDeadlines,
         firstProductionNear,
       },
+      posToVerify: posToVerifyList.map((po) => ({
+        id: String(po.id),
+        title: po.poNo,
+        clientName: po.client.legalName,
+        detail: 'Menunggu verifikasi Legal',
+        ref: { type: 'purchase_orders', id: String(po.id) },
+      })),
       deadlineWarningDays: warnDays,
       deadlines: deadlineList.map((d) => ({
         id: String(d.id),

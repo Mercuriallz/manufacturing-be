@@ -63,5 +63,17 @@ export class ListTasksDto extends createZodDto(
       .enum(['true', 'false'])
       .transform((v) => v === 'true')
       .optional(),
+    /** Task terlambat/menunggu yang belum punya penyebab (FR-TK-03). */
+    needsDelayReason: z
+      .enum(['true', 'false'])
+      .transform((v) => v === 'true')
+      .optional(),
+  }),
+) {}
+
+export class SetDelayReasonDto extends createZodDto(
+  z.object({
+    delayReasonId: idString.nullable(),
+    note: z.string().trim().max(1000).optional(),
   }),
 ) {}

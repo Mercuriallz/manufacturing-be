@@ -1,4 +1,9 @@
-import { TaskDetailDto, TaskDto, TaskPageDto } from '../../contracts/responses';
+import {
+  DelayReasonListDto,
+  TaskDetailDto,
+  TaskDto,
+  TaskPageDto,
+} from '../../contracts/responses';
 import {
   Body,
   Controller,
@@ -6,6 +11,7 @@ import {
   Param,
   Patch,
   Post,
+  Put,
   Query,
 } from '@nestjs/common';
 import { ApiCreatedResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
@@ -24,6 +30,7 @@ import {
   AssignTaskDto,
   CreateTaskDto,
   ListTasksDto,
+  SetDelayReasonDto,
   UpdateTaskDto,
 } from './tasks.dto';
 import { DeadlineEngine } from '../deadlines/deadline-engine.service';
@@ -59,6 +66,8 @@ export class TasksController extends StateMachineController<
           status: to,
           // `completed_at` hanya terisi lewat transisi ke selesai
           ...(to === 'selesai' && { completedAt: this.clock.now() }),
+          // kembali dikerjakan: penyebab tertunda sebelumnya dilepas (riwayatnya tetap di activity log)
+          ...(to === 'proses' && { delayReasonId: null, delayNote: null }),
         },
       });
       // task selesai (bukti sudah lolos guard) memenuhi deadline-nya
@@ -104,6 +113,17 @@ export class TasksController extends StateMachineController<
     return this.tasks.update(parseId(id), dto, ability);
   }
 
+  @Put(':id/delay-reason')
+  @CheckAbility('update', 'Task')
+  @ApiOkResponse({ type: TaskDto })
+  setDelayReason(
+    @Param('id') id: string,
+    @Body() dto: SetDelayReasonDto,
+    @CurrentAbility() ability: AppAbility,
+  ) {
+    return this.tasks.setDelayReason(parseId(id), dto, ability);
+  }
+
   @Post(':id/assign')
   @CheckAbility('delegate', 'Task')
   @ApiCreatedResponse({ type: TaskDto })
@@ -114,5 +134,19 @@ export class TasksController extends StateMachineController<
     @CurrentUser() user: AuthUser,
   ) {
     return this.tasks.assign(parseId(id), dto, ability, user.id);
+  }
+}
+
+/** Kategori penyebab keterlambatan (BRD §23): dibaca siapa pun yang boleh melihat task. */
+@ApiTags('tasks')
+@Controller('delay-reasons')
+export class DelayReasonsController {
+  constructor(private readonly tasks: TasksService) {}
+
+  @Get()
+  @CheckAbility('read', 'Task')
+  @ApiOkResponse({ type: DelayReasonListDto })
+  list() {
+    return this.tasks.listDelayReasons().then((rows) => ({ data: rows }));
   }
 }

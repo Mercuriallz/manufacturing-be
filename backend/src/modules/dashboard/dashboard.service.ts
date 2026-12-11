@@ -7,12 +7,19 @@ import { ClockService } from '../../common/time/clock.service';
 const EXPIRING_WITHIN_DAYS = 90;
 const ATTENTION_LIMIT_PER_KIND = 5;
 const CLOSED_TASK = ['selesai', 'batal'];
+/** Task terbuka yang terlambat (dihitung sistem) atau sedang menunggu/revisi: butuh penyebab (FR-TK-03). */
+const DELAYED = {
+  status: { notIn: CLOSED_TASK },
+  OR: [
+    { isOverdue: true },
+    { status: { in: ['menunggu_klien', 'menunggu_internal', 'revisi'] } },
+  ],
+};
 const day = (d: Date | null) => (d ? d.toISOString().slice(0, 10) : null);
 
 /**
- * Dashboard Direktur (BRD §25). Hanya memuat angka dari modul yang sudah ada; PO, produksi, invoice, Deposit, BPOM,
- * dan komplain menyusul bersama modulnya. "Terlambat" memakai `tasks.is_overdue`, yang akan diisi Deadline Engine
- * (Fase 3), jadi sampai saat itu nilainya 0.
+ * Dashboard Direktur (BRD §25). Hanya memuat angka dari modul yang sudah ada; produksi, invoice, Deposit, dan komplain
+ * menyusul bersama modulnya. "Terlambat" memakai `tasks.is_overdue` yang dihitung Deadline Engine.
  */
 @Injectable()
 export class DashboardService {
@@ -52,6 +59,10 @@ export class DashboardService {
       overdueList,
       reviewList,
       expiringList,
+      activePurchaseOrders,
+      poApprovalList,
+      delayGroups,
+      noReasonDelayed,
     ] = await Promise.all([
       db.client.count({ where: { relationshipStatus: 'aktif' } }),
       db.client.count({ where: { relationshipStatus: 'lead' } }),
@@ -87,7 +98,37 @@ export class DashboardService {
         take: ATTENTION_LIMIT_PER_KIND,
         select: { id: true, agreementNo: true, endDate: true },
       }),
+      db.purchaseOrder.count({ where: { status: 'aktif' } }),
+      // Keputusan Direktur: persetujuan PO dan keputusan pembatalan (BRD §25)
+      db.purchaseOrder.findMany({
+        where: { status: { in: ['menunggu_approval', 'dalam_pembatalan'] } },
+        orderBy: { id: 'asc' },
+        take: ATTENTION_LIMIT_PER_KIND,
+        select: { id: true, poNo: true, status: true },
+      }),
+      // Sebaran penyebab keterlambatan per pihak (BRD §23): klien, perusahaan, eksternal
+      db.task.groupBy({
+        by: ['delayReasonId'],
+        where: { ...DELAYED, delayReasonId: { not: null } },
+        _count: { _all: true },
+      }),
+      db.task.count({ where: { ...DELAYED, delayReasonId: null } }),
     ]);
+    const parties = await db.delayReason.findMany({
+      select: { id: true, party: true },
+    });
+    const partyOf = new Map(parties.map((r) => [r.id, r.party]));
+    const delayByParty = {
+      klien: 0,
+      perusahaan: 0,
+      eksternal: 0,
+      tanpaPenyebab: noReasonDelayed,
+    };
+    for (const g of delayGroups) {
+      const party = partyOf.get(g.delayReasonId!) as
+        'klien' | 'perusahaan' | 'eksternal' | undefined;
+      if (party && party in delayByParty) delayByParty[party] += g._count._all;
+    }
 
     return {
       generatedAt: this.clock.now().toISOString(),
@@ -103,7 +144,9 @@ export class DashboardService {
         overdueTasks,
         agreementsAwaitingApproval,
         agreementsExpiring,
+        activePurchaseOrders,
       },
+      delayByParty,
       attention: [
         ...overdueList.map((t) => ({
           kind: 'task_overdue' as const,
@@ -118,6 +161,16 @@ export class DashboardService {
           detail: 'Perjanjian menunggu persetujuan Direktur',
           date: null,
           ref: { type: 'agreements', id: String(a.id) },
+        })),
+        ...poApprovalList.map((po) => ({
+          kind: 'po_decision' as const,
+          title: po.poNo,
+          detail:
+            po.status === 'dalam_pembatalan'
+              ? 'PO menunggu keputusan pembatalan Direktur'
+              : 'PO menunggu persetujuan Direktur',
+          date: null,
+          ref: { type: 'purchase_orders', id: String(po.id) },
         })),
         ...expiringList.map((a) => ({
           kind: 'agreement_expiring' as const,

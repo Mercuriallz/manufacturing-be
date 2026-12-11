@@ -13,6 +13,7 @@ import {
   AssignTaskDto,
   CreateTaskDto,
   ListTasksDto,
+  SetDelayReasonDto,
   UpdateTaskDto,
 } from './tasks.dto';
 import { TaskCtx, TaskStatus } from './tasks.state';
@@ -45,12 +46,18 @@ export class TasksService {
 
   /** Muat task + konteks guard untuk state machine. */
   async loadForTransition(id: bigint, tx: DbTx) {
-    const task = await tx.task.findFirst({ where: { id } });
+    const task = await tx.task.findFirst({
+      where: { id },
+      include: { delayReason: { select: { requiresNote: true } } },
+    });
     if (!task) return notFound('Task');
     const ctx: TaskCtx = {
       taskId: id,
       evidenceRequired: task.evidenceRequired,
       evidenceCount: await this.evidenceCount(id, tx),
+      delayReasonId: task.delayReasonId,
+      delayReasonRequiresNote: task.delayReason?.requiresNote ?? false,
+      delayNote: task.delayNote,
     };
     return {
       status: task.status as TaskStatus,
@@ -169,6 +176,16 @@ export class TasksService {
     if (q.picUserId) filters.push({ picUserId: BigInt(q.picUserId) });
     if (q.status) filters.push({ status: q.status });
     if (q.overdue !== undefined) filters.push({ isOverdue: q.overdue });
+    // Task terlambat atau menunggu yang belum punya penyebab (FR-TK-03)
+    if (q.needsDelayReason)
+      filters.push({
+        status: { notIn: FINAL },
+        delayReasonId: null,
+        OR: [
+          { isOverdue: true },
+          { status: { in: ['menunggu_klien', 'menunggu_internal', 'revisi'] } },
+        ],
+      });
     if (q.q) filters.push({ title: { contains: q.q, mode: 'insensitive' } });
     const where = { AND: filters };
     const [rows, total] = await Promise.all([
@@ -229,6 +246,77 @@ export class TasksService {
           entityType: 'tasks',
           entityId: id,
           action: 'task.updated',
+          before,
+          after,
+        },
+        tx,
+      );
+      return after;
+    });
+  }
+
+  /** Daftar kategori penyebab keterlambatan (BRD §23), termasuk pihak penyebab (klien/perusahaan/eksternal). */
+  listDelayReasons() {
+    return this.prisma.client.delayReason.findMany({
+      where: { deletedAt: null },
+      orderBy: { id: 'asc' },
+    });
+  }
+
+  /**
+   * Catat penyebab tertunda (FR-TK-03). `delayReasonId: null` menghapusnya. "Lainnya" wajib catatan.
+   * Boleh diisi pada task terbuka mana pun, termasuk yang terlambat otomatis (BR-02).
+   */
+  async setDelayReason(
+    id: bigint,
+    dto: SetDelayReasonDto,
+    ability: AppAbility,
+  ) {
+    return this.prisma.client.$transaction(async (tx) => {
+      const before = await this.findWritable(id, ability, tx);
+      this.assertOpen(before.status as TaskStatus);
+      let reasonId: bigint | null = null;
+      if (dto.delayReasonId !== null) {
+        const reason = await tx.delayReason.findFirst({
+          where: { id: BigInt(dto.delayReasonId), deletedAt: null },
+        });
+        if (!reason)
+          throw new BusinessRuleError(
+            'DELAY_REASON_INVALID',
+            'Penyebab keterlambatan tidak dikenal.',
+            [
+              {
+                code: 'DELAY_REASON_INVALID',
+                message: 'Kategori penyebab tidak ditemukan.',
+              },
+            ],
+          );
+        if (reason.requiresNote && !dto.note?.trim())
+          throw new BusinessRuleError(
+            'DELAY_NOTE_REQUIRED',
+            'Penyebab "Lainnya" wajib disertai catatan.',
+            [
+              {
+                code: 'DELAY_NOTE_REQUIRED',
+                message: 'Isi catatan untuk penyebab "Lainnya".',
+                ref: { type: 'tasks', id: String(id) },
+              },
+            ],
+          );
+        reasonId = reason.id;
+      }
+      const after = await tx.task.update({
+        where: { id },
+        data: {
+          delayReasonId: reasonId,
+          delayNote: reasonId ? (dto.note?.trim() ?? null) : null,
+        },
+      });
+      await this.activity.record(
+        {
+          entityType: 'tasks',
+          entityId: id,
+          action: 'task.delay_reason_set',
           before,
           after,
         },

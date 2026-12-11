@@ -305,6 +305,16 @@ export class ProjectDto extends createZodDto(project) {}
 export class ProjectCreatedDto extends createZodDto(projectCreated) {}
 export class ProjectDetailDto extends createZodDto(projectDetail) {}
 export class ProjectPageDto extends createZodDto(paginated(project)) {}
+export const delayReason = z.object({
+  id,
+  name: z.string(),
+  /** Pihak penyebab: klien, perusahaan, atau eksternal. */
+  party: z.string(),
+  requiresNote: z.boolean(),
+});
+export class DelayReasonListDto extends createZodDto(
+  z.object({ data: z.array(delayReason) }),
+) {}
 export class TaskDto extends createZodDto(task) {}
 export class TaskDetailDto extends createZodDto(taskDetail) {}
 export class TaskPageDto extends createZodDto(paginated(task)) {}
@@ -369,6 +379,7 @@ export const DASHBOARD_ATTENTION_KINDS = [
   'task_overdue',
   'agreement_review',
   'agreement_expiring',
+  'po_decision',
 ] as const;
 export const dashboardDirector = z.object({
   generatedAt: ts,
@@ -384,6 +395,14 @@ export const dashboardDirector = z.object({
     overdueTasks: z.number().int(),
     agreementsAwaitingApproval: z.number().int(),
     agreementsExpiring: z.number().int(),
+    activePurchaseOrders: z.number().int(),
+  }),
+  /** Task terlambat atau menunggu, dikelompokkan menurut pihak penyebab (BRD §23). */
+  delayByParty: z.object({
+    klien: z.number().int(),
+    perusahaan: z.number().int(),
+    eksternal: z.number().int(),
+    tanpaPenyebab: z.number().int(),
   }),
   /** "Critical Attention": persoalan yang perlu perhatian atau keputusan Direktur, terdesak lebih dulu. */
   attention: z.array(
@@ -419,8 +438,10 @@ export const dashboardCs = z.object({
     myOpenTasks: z.number().int(),
     followUpsToday: z.number().int(),
     approvalsWaiting: z.number().int(),
+    posAwaitingClient: z.number().int(),
   }),
   followUps: z.array(dashItem),
+  awaitingPo: z.array(dashItem),
   awaitingDocuments: z.array(dashItem),
   awaitingSample: z.array(dashItem),
   inBpom: z.array(dashItem),
@@ -440,7 +461,9 @@ export const dashboardLegal = z.object({
     openDeadlines: z.number().int(),
     overdueDeadlines: z.number().int(),
     firstProductionNear: z.number().int(),
+    posToVerify: z.number().int(),
   }),
+  posToVerify: z.array(dashItem),
   deadlineWarningDays: z.number().int(),
   deadlines: z.array(dashItem),
   expiring: z.array(dashItem),

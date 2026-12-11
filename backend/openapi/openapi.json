@@ -1476,6 +1476,18 @@
                 "false"
               ]
             }
+          },
+          {
+            "name": "needsDelayReason",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ]
+            }
           }
         ],
         "responses": {
@@ -1542,6 +1554,46 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/UpdateTaskDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "tasks"
+        ]
+      }
+    },
+    "/api/v1/tasks/{id}/delay-reason": {
+      "put": {
+        "operationId": "TasksSetDelayReason",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetDelayReasonDto"
               }
             }
           }
@@ -1663,6 +1715,27 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/TransitionResultDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "tasks"
+        ]
+      }
+    },
+    "/api/v1/delay-reasons": {
+      "get": {
+        "operationId": "DelayReasonsList",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DelayReasonListDto"
                 }
               }
             }
@@ -6990,6 +7063,23 @@
         },
         "additionalProperties": false
       },
+      "SetDelayReasonDto": {
+        "type": "object",
+        "properties": {
+          "delayReasonId": {
+            "type": "string",
+            "pattern": "^\\d+$",
+            "nullable": true
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "delayReasonId"
+        ]
+      },
       "AssignTaskDto": {
         "type": "object",
         "properties": {
@@ -7004,6 +7094,40 @@
         },
         "required": [
           "assigneeId"
+        ]
+      },
+      "DelayReasonListDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "party": {
+                  "type": "string"
+                },
+                "requiresNote": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "party",
+                "requiresNote"
+              ]
+            }
+          }
+        },
+        "required": [
+          "data"
         ]
       },
       "DeadlinePageDto": {
@@ -10849,6 +10973,11 @@
                 "type": "integer",
                 "minimum": -9007199254740991,
                 "maximum": 9007199254740991
+              },
+              "activePurchaseOrders": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
               }
             },
             "required": [
@@ -10861,7 +10990,39 @@
               "openTasks",
               "overdueTasks",
               "agreementsAwaitingApproval",
-              "agreementsExpiring"
+              "agreementsExpiring",
+              "activePurchaseOrders"
+            ]
+          },
+          "delayByParty": {
+            "type": "object",
+            "properties": {
+              "klien": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "perusahaan": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "eksternal": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "tanpaPenyebab": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "klien",
+              "perusahaan",
+              "eksternal",
+              "tanpaPenyebab"
             ]
           },
           "attention": {
@@ -10874,7 +11035,8 @@
                   "enum": [
                     "task_overdue",
                     "agreement_review",
-                    "agreement_expiring"
+                    "agreement_expiring",
+                    "po_decision"
                   ]
                 },
                 "title": {
@@ -10918,6 +11080,7 @@
           "generatedAt",
           "expiringWithinDays",
           "counts",
+          "delayByParty",
           "attention"
         ]
       },
@@ -10969,6 +11132,11 @@
                 "type": "integer",
                 "minimum": -9007199254740991,
                 "maximum": 9007199254740991
+              },
+              "posAwaitingClient": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
               }
             },
             "required": [
@@ -10979,10 +11147,57 @@
               "productsInDevelopment",
               "myOpenTasks",
               "followUpsToday",
-              "approvalsWaiting"
+              "approvalsWaiting",
+              "posAwaitingClient"
             ]
           },
           "followUps": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "detail": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "clientName": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "date": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "ref": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "id"
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "title",
+                "ref"
+              ]
+            }
+          },
+          "awaitingPo": {
             "type": "array",
             "items": {
               "type": "object",
@@ -11177,6 +11392,7 @@
           "generatedAt",
           "counts",
           "followUps",
+          "awaitingPo",
           "awaitingDocuments",
           "awaitingSample",
           "inBpom",
@@ -11246,6 +11462,11 @@
                 "type": "integer",
                 "minimum": -9007199254740991,
                 "maximum": 9007199254740991
+              },
+              "posToVerify": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
               }
             },
             "required": [
@@ -11258,8 +11479,55 @@
               "approvalsWaiting",
               "openDeadlines",
               "overdueDeadlines",
-              "firstProductionNear"
+              "firstProductionNear",
+              "posToVerify"
             ]
+          },
+          "posToVerify": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "detail": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "clientName": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "date": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "ref": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "id"
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "title",
+                "ref"
+              ]
+            }
           },
           "deadlineWarningDays": {
             "type": "integer",
@@ -11415,6 +11683,7 @@
           "generatedAt",
           "expiringWithinDays",
           "counts",
+          "posToVerify",
           "deadlineWarningDays",
           "deadlines",
           "expiring",
