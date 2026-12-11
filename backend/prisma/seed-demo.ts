@@ -489,7 +489,10 @@ async function seedBulk(ids: Record<RoleCode, string>) {
   const cs = mk('CS');
   await cs.login(ACCOUNTS.find((a) => a.role === 'CS')!.email);
   // Gelombang: pertama tanpa akhiran, kedua berakhiran " II". Setelah gelombang kedua, dilewati.
-  const w2 = await cs.get<{ data: unknown[] }>(`/clients?q=${MARKER}%20II`);
+  // cari dengan nama lengkap gelombang kedua; pencarian "Massal II" tidak cocok dengan "PT Massal Ayu Kosmetika II"
+  const w2 = await cs.get<{ data: unknown[] }>(
+    `/clients?q=${encodeURIComponent(`${CLIENT_NAMES[0][0]} II`)}`,
+  );
   if (w2.data.length) {
     console.log('Data massal sudah ada; dilewati.');
     return;
