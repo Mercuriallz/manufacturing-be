@@ -20,6 +20,7 @@ import { CurrentAbility } from '../../common/authz/current-ability.decorator';
 import { parseId } from '../../common/http/ids';
 import { DbTx } from '../../common/prisma/prisma.service';
 import { StateMachineController } from '../../common/state-machine';
+import type { AuthUser } from '../../common/auth/auth.types';
 import { TransitionService } from '../../common/state-machine/transition.service';
 import {
   CreateAgreementDto,
@@ -51,8 +52,12 @@ export class AgreementsController extends StateMachineController<
     subject: 'Agreement',
     machine: agreementMachine,
     load: (id: bigint, tx: DbTx) => this.agreements.loadForTransition(id, tx),
-    persist: (id: bigint, to: SignStatus, tx: DbTx) =>
-      tx.agreement.update({ where: { id }, data: { signStatus: to } }),
+    persist: (
+      id: bigint,
+      to: SignStatus,
+      tx: DbTx,
+      input: { action: string; note?: string; user: AuthUser },
+    ) => this.agreements.persistTransition(id, to, tx, input),
   };
 
   @Post()

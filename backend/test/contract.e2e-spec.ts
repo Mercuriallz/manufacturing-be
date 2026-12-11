@@ -163,6 +163,103 @@ describe('Kontrak response API (e2e)', () => {
     );
     conforms(R.paginated(R.agreement), await get(legal.session, '/agreements'));
 
+    // approval + riwayat perjanjian
+    await f.document(legal.session, [
+      { entityType: 'agreements', entityId: ag.id },
+    ]);
+    await f
+      .transition(legal.session, 'agreements', ag.id, 'submit_review')
+      .expect(200);
+    const inboxPage = (await get(
+      dir.session,
+      `/approvals?scope=all&entityType=agreements&entityId=${ag.id}`,
+    )) as { data: { id: string }[] };
+    expect(inboxPage.data).toHaveLength(1);
+    conforms(R.paginated(R.approvalRequest), inboxPage);
+    conforms(
+      R.approvalRequestDetail,
+      await get(dir.session, `/approvals/${inboxPage.data[0].id}`),
+    );
+    conforms(
+      R.paginated(R.activityLog),
+      await get(dir.session, `/activity-logs/entity/agreements/${ag.id}`),
+    );
+
+    // dashboard per peran
+    const cs2 = cs;
+    conforms(R.dashboardCs, await get(cs2.session, '/dashboard/cs'));
+    conforms(R.dashboardLegal, await get(legal.session, '/dashboard/legal'));
+    conforms(R.dashboardOps, await get(ops.session, '/dashboard/ops'));
+
+    // Notifikasi BPOM
+    const bProd = (
+      await as(app, cs.session)
+        .post(`${V}/products`)
+        .send({ clientId: created.id, name: 'Produk BPOM kontrak' })
+        .expect(201)
+    ).body as { id: string };
+    const bp = await as(app, cs.session)
+      .post(`${V}/bpom-notifications`)
+      .send({ productId: bProd.id })
+      .expect(201);
+    conforms(R.bpom, bp.body);
+    conforms(
+      R.bpomDetail,
+      await get(cs.session, `/bpom-notifications/${bp.body.id}`),
+    );
+    conforms(
+      R.paginated(R.bpom),
+      await get(cs.session, '/bpom-notifications?open=true'),
+    );
+    conforms(
+      R.bpom,
+      (
+        await as(app, cs.session)
+          .patch(`${V}/bpom-notifications/${bp.body.id}`)
+          .send({ submittedDate: '2027-01-02', notificationNo: 'NAKONTRAK' })
+          .expect(200)
+      ).body,
+    );
+    await as(app, cs.session)
+      .post(`${V}/bpom-notifications/${bp.body.id}/transitions`)
+      .send({ action: 'cancel' })
+      .expect(200);
+
+    // Deadline Engine & notifikasi
+    const created2 = await as(app, legal.session)
+      .post(`${V}/deadlines`)
+      .send({
+        ruleCode: 'DL-10',
+        entityType: 'clients',
+        entityId: created.id,
+        eventDate: '2027-03-01',
+      })
+      .expect(201);
+    conforms(R.deadline, created2.body);
+    conforms(
+      R.deadlineDetail,
+      await get(legal.session, `/deadlines/${created2.body.id}`),
+    );
+    conforms(
+      R.paginated(R.deadline),
+      await get(legal.session, '/deadlines?scope=open'),
+    );
+    const rules = (await get(legal.session, '/deadline-rules')) as unknown[];
+    for (const r of rules) conforms(R.deadlineRule, r);
+    conforms(
+      R.paginated(R.notification),
+      await get(legal.session, '/notifications'),
+    );
+    conforms(
+      R.deadline,
+      (
+        await as(app, legal.session)
+          .post(`${V}/deadlines/${created2.body.id}/cancel`)
+          .send({ reason: 'uji kontrak' })
+          .expect(201)
+      ).body,
+    );
+
     // activity log
     conforms(
       R.paginated(R.activityLog),

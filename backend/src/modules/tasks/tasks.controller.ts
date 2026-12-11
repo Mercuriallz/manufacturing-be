@@ -26,6 +26,7 @@ import {
   ListTasksDto,
   UpdateTaskDto,
 } from './tasks.dto';
+import { DeadlineEngine } from '../deadlines/deadline-engine.service';
 import { TasksService } from './tasks.service';
 import { TaskCtx, TaskStatus, taskMachine } from './tasks.state';
 
@@ -41,6 +42,7 @@ export class TasksController extends StateMachineController<
     private readonly tasks: TasksService,
     protected readonly transitions: TransitionService,
     private readonly clock: ClockService,
+    private readonly deadlines: DeadlineEngine,
   ) {
     super();
   }
@@ -50,15 +52,20 @@ export class TasksController extends StateMachineController<
     subject: 'Task',
     machine: taskMachine,
     load: (id: bigint, tx: DbTx) => this.tasks.loadForTransition(id, tx),
-    persist: (id: bigint, to: TaskStatus, tx: DbTx) =>
-      tx.task.update({
+    persist: async (id: bigint, to: TaskStatus, tx: DbTx) => {
+      const task = await tx.task.update({
         where: { id },
         data: {
           status: to,
           // `completed_at` hanya terisi lewat transisi ke selesai
           ...(to === 'selesai' && { completedAt: this.clock.now() }),
         },
-      }),
+      });
+      // task selesai (bukti sudah lolos guard) memenuhi deadline-nya
+      if (to === 'selesai' && task.deadlineId)
+        await this.deadlines.fulfilIfOpen(tx, task.deadlineId);
+      return task;
+    },
   };
 
   @Post()

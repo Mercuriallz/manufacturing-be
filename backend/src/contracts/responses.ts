@@ -322,6 +322,48 @@ export class AvailableTransitionsDto extends createZodDto(
 export class TransitionResultDto extends createZodDto(transitionResult) {}
 export class MeDto extends createZodDto(me) {}
 
+// ───────── Approval
+export const approvalRequest = z.object({
+  id,
+  workflowId: id,
+  entityType: z.string(),
+  entityId: id,
+  amount: ns,
+  proposerId: id,
+  currentStep: z.number().int().nullable(),
+  status: z.enum(E.ApprovalRequestsStatus),
+  requestedAt: nts,
+  decidedAt: nts,
+  transactionType: z.string(),
+  entityLabel: z.string(),
+  proposerName: z.string(),
+  stepKind: ns,
+  /** true bila user ini boleh memutuskan sekarang (peran cocok dengan langkah aktif dan bukan pengusul, BR-16). */
+  canDecide: z.boolean(),
+  ...audit,
+});
+export const approvalRecord = z.object({
+  id,
+  approvalRequestId: id,
+  stepNo: z.number().int(),
+  actorId: id,
+  actorName: z.string(),
+  decision: z.enum(E.ApprovalRecordsDecision),
+  notes: ns,
+  decidedAt: ts,
+  ...audit,
+});
+export const approvalRequestDetail = approvalRequest.extend({
+  records: z.array(approvalRecord),
+});
+export class ApprovalRequestDto extends createZodDto(approvalRequest) {}
+export class ApprovalRequestPageDto extends createZodDto(
+  paginated(approvalRequest),
+) {}
+export class ApprovalRequestDetailDto extends createZodDto(
+  approvalRequestDetail,
+) {}
+
 // ───────── Dashboard
 export const DASHBOARD_ATTENTION_KINDS = [
   'task_overdue',
@@ -355,3 +397,299 @@ export const dashboardDirector = z.object({
   ),
 });
 export class DashboardDirectorDto extends createZodDto(dashboardDirector) {}
+
+// Dashboard per peran (BRD v1.0 §26–28)
+const dashItem = z.object({
+  id,
+  title: z.string(),
+  detail: ns.optional(),
+  clientName: ns.optional(),
+  date: ns.optional(),
+  ref: z.object({ type: z.string(), id: z.string() }),
+});
+const waiting = z.array(z.string());
+export const dashboardCs = z.object({
+  generatedAt: ts,
+  counts: z.object({
+    productsInBpom: z.number().int(),
+    newClients: z.number().int(),
+    clientsAwaitingDocuments: z.number().int(),
+    productsAwaitingSampleApproval: z.number().int(),
+    productsInDevelopment: z.number().int(),
+    myOpenTasks: z.number().int(),
+    followUpsToday: z.number().int(),
+    approvalsWaiting: z.number().int(),
+  }),
+  followUps: z.array(dashItem),
+  awaitingDocuments: z.array(dashItem),
+  awaitingSample: z.array(dashItem),
+  inBpom: z.array(dashItem),
+  waitingModules: waiting,
+});
+export const dashboardLegal = z.object({
+  generatedAt: ts,
+  expiringWithinDays: z.number().int(),
+  counts: z.object({
+    agreementsExpiring: z.number().int(),
+    agreementsUnsigned: z.number().int(),
+    agreementsDraft: z.number().int(),
+    agreementsInReview: z.number().int(),
+    agreementsAwaitingSignature: z.number().int(),
+    myOpenTasks: z.number().int(),
+    approvalsWaiting: z.number().int(),
+    openDeadlines: z.number().int(),
+    overdueDeadlines: z.number().int(),
+    firstProductionNear: z.number().int(),
+  }),
+  deadlineWarningDays: z.number().int(),
+  deadlines: z.array(dashItem),
+  expiring: z.array(dashItem),
+  unsigned: z.array(dashItem),
+  waitingModules: waiting,
+});
+export const dashboardOps = z.object({
+  generatedAt: ts,
+  counts: z.object({
+    productsReady: z.number().int(),
+    productsNotReady: z.number().int(),
+    projectsAwaitingFeasibility: z.number().int(),
+    openTasks: z.number().int(),
+    overdueTasks: z.number().int(),
+    approvalsWaiting: z.number().int(),
+  }),
+  workload: z.array(
+    z.object({ userId: id, name: z.string(), openTasks: z.number().int() }),
+  ),
+  notReadyProducts: z.array(dashItem),
+  waitingModules: waiting,
+});
+export class DashboardCsDto extends createZodDto(dashboardCs) {}
+export class DashboardLegalDto extends createZodDto(dashboardLegal) {}
+export class DashboardOpsDto extends createZodDto(dashboardOps) {}
+
+// ───────── Deadline Engine (F3)
+export const deadline = z.object({
+  id,
+  ruleId: id,
+  clauseId: nid,
+  sourceDocId: nid,
+  entityType: z.string(),
+  entityId: id,
+  eventDate: ts,
+  dueDate: ts,
+  status: z.enum(E.DeadlinesStatus),
+  fulfilledAt: nts,
+  /** Selisih hari kalender ke jatuh tempo (negatif = terlambat); null bila sudah ditutup. */
+  daysLeft: z.number().int().nullable(),
+  rule: z.object({
+    code: z.string(),
+    name: z.string(),
+    kind: z.enum(E.DeadlineRulesKind),
+    responsibleRoleId: nid,
+    defaultArticleRef: ns,
+  }),
+  ...audit,
+});
+export const deadlineDetail = deadline.extend({
+  tasksByDeadline: z.array(
+    z.object({
+      id,
+      title: z.string(),
+      status: z.enum(E.TasksStatus),
+      isOverdue: z.boolean(),
+      picUserId: nid,
+    }),
+  ),
+});
+export const deadlineRule = z.object({
+  id,
+  code: z.string(),
+  kind: z.enum(E.DeadlineRulesKind),
+  name: z.string(),
+  baseEvent: z.string(),
+  direction: z.enum(E.DeadlineRulesDirection),
+  amount: z.number().int().nullable(),
+  unit: z.enum(E.DeadlineRulesUnit),
+  defaultArticleRef: ns,
+  responsibleRoleId: nid,
+  isActive: z.boolean(),
+  reminderSchedulesByRule: z.array(
+    z.object({
+      offsetDays: z.number().int(),
+      level: z.string(),
+      recipients: z.string(),
+    }),
+  ),
+  ...audit,
+});
+export const notification = z.object({
+  id,
+  userId: id,
+  deadlineId: nid,
+  entityType: ns,
+  entityId: nid,
+  channel: z.string(),
+  message: z.string(),
+  sentAt: nts,
+  readAt: nts,
+  offsetDays: z.number().int().nullable(),
+  ...audit,
+});
+export class DeadlineDto extends createZodDto(deadline) {}
+export class DeadlineDetailDto extends createZodDto(deadlineDetail) {}
+export class DeadlinePageDto extends createZodDto(paginated(deadline)) {}
+export class DeadlineRuleDto extends createZodDto(
+  deadlineRule.omit({ reminderSchedulesByRule: true }),
+) {}
+export class DeadlineRuleListItemDto extends createZodDto(deadlineRule) {}
+export class NotificationDto extends createZodDto(notification) {}
+export class NotificationPageDto extends createZodDto(
+  paginated(notification),
+) {}
+export class CountDto extends createZodDto(
+  z.object({ count: z.number().int() }),
+) {}
+
+// ───────── Notifikasi BPOM (F3)
+export const bpom = z.object({
+  id,
+  productId: id,
+  picUserId: nid,
+  bpomPoId: nid,
+  notificationNo: ns,
+  submittedDate: nts,
+  noticeDate: nts,
+  issuedDate: nts,
+  expiryDate: nts,
+  status: z.enum(E.BpomNotificationsStatus),
+  product: z.object({
+    id,
+    productCode: z.string(),
+    name: z.string(),
+    clientId: id,
+    sampleStatus: z.enum(E.ProductsSampleStatus),
+    activeBpomId: nid,
+  }),
+  picUser: z.object({ id, name: z.string() }).nullable(),
+  /** Apakah ini pengajuan aktif produknya (`products.active_bpom_id`). */
+  isActive: z.boolean().optional(),
+  ...audit,
+});
+export const bpomDetail = bpom.extend({
+  isActive: z.boolean(),
+  /** Deadline produksi pertama (DL-01) bila sudah dibuat dari tanggal pemberitahuan. */
+  firstProductionDeadline: z
+    .object({
+      id,
+      dueDate: ts,
+      status: z.enum(E.DeadlinesStatus),
+      daysLeft: z.number().int().nullable(),
+    })
+    .nullable(),
+});
+export class BpomDto extends createZodDto(bpom) {}
+export class BpomDetailDto extends createZodDto(bpomDetail) {}
+export class BpomPageDto extends createZodDto(paginated(bpom)) {}
+
+// ───────── Purchase Order (F2)
+const dec = z.string(); // uang & qty: string desimal
+export const poItem = z.object({
+  id,
+  poId: id,
+  productId: id,
+  parentItemId: nid,
+  qtyOrdered: dec,
+  uom: z.string(),
+  unitPrice: z.string().nullable(),
+  subtotal: z.string().nullable(),
+  tolerancePct: dec,
+  plannedProductionDate: nts,
+  plannedDeliveryDate: nts,
+  qtyDelivered: dec,
+  status: z.enum(E.PurchaseOrderItemsStatus),
+  ...audit,
+});
+export const poStage = z.object({
+  id,
+  masterPoId: id,
+  stageNo: z.number().int(),
+  plannedQty: dec,
+  plannedDate: nts,
+  partialPoId: nid,
+  status: z.enum(E.ProductionStagesStatus),
+  ...audit,
+});
+export const purchaseOrder = z.object({
+  id,
+  poNo: z.string(),
+  poType: z.enum(E.PurchaseOrdersPoType),
+  parentPoId: nid,
+  clientId: id,
+  projectId: nid,
+  agreementId: nid,
+  stageNo: z.number().int().nullable(),
+  totalValue: dec,
+  depositPct: z.string().nullable(),
+  dpPct: z.string().nullable(),
+  paymentTerms: ns,
+  clientSignedDate: nts,
+  approvedDate: nts,
+  approvalRequestId: nid,
+  frozen: z.boolean(),
+  status: z.enum(E.PurchaseOrdersStatus),
+  legalVerifiedBy: nid,
+  legalVerifiedAt: nts,
+  opsVerifiedBy: nid,
+  opsVerifiedAt: nts,
+  client: z.object({ id, legalName: z.string() }),
+  ...audit,
+});
+const verification = z.object({ by: nid, byName: ns, at: ts }).nullable();
+export const purchaseOrderDetail = purchaseOrder.extend({
+  parentPo: z
+    .object({ id, poNo: z.string(), status: z.enum(E.PurchaseOrdersStatus) })
+    .nullable(),
+  purchaseOrderItemsByPo: z.array(
+    poItem.extend({
+      product: z.object({ id, name: z.string(), productCode: z.string() }),
+    }),
+  ),
+  productionStagesByMasterPo: z.array(poStage),
+  purchaseOrdersByParentPo: z.array(
+    z.object({
+      id,
+      poNo: z.string(),
+      status: z.enum(E.PurchaseOrdersStatus),
+      stageNo: z.number().int().nullable(),
+      totalValue: dec,
+    }),
+  ),
+  documentCount: z.number().int(),
+  verifications: z.object({ legal: verification, ops: verification }),
+  /** Hanya PO Induk. */
+  commitment: z
+    .object({ ordered: dec, allocated: dec, remaining: dec })
+    .nullable(),
+});
+export const poCommitment = z.object({
+  poId: id,
+  frozen: z.boolean(),
+  totals: z.object({ ordered: dec, allocated: dec, remaining: dec }),
+  items: z.array(
+    z.object({
+      itemId: id,
+      productId: id,
+      productName: z.string(),
+      uom: z.string(),
+      ordered: dec,
+      allocated: dec,
+      remaining: dec,
+    }),
+  ),
+});
+export class PoDto extends createZodDto(purchaseOrder) {}
+export class PoDetailDto extends createZodDto(purchaseOrderDetail) {}
+export class PoPageDto extends createZodDto(paginated(purchaseOrder)) {}
+export class PoItemDto extends createZodDto(poItem) {}
+export class PoStageDto extends createZodDto(poStage) {}
+export class PoCommitmentDto extends createZodDto(poCommitment) {}

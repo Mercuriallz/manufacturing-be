@@ -113,4 +113,5 @@ export const NO_CREATE_WHEN_ASSIGNED = new Set([
   'Agreement',
   'AgreementClause',
   'AgreementAmendment',
+  'BpomNotification',
 ]);

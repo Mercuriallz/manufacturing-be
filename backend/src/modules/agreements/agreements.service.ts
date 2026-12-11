@@ -1,4 +1,6 @@
 import { Injectable } from '@nestjs/common';
+import type { AuthUser } from '../../common/auth/auth.types';
+import { ApprovalsService } from '../approvals/approvals.service';
 import { ActivityLogService } from '../../common/audit/activity-log.service';
 import type { AppAbility } from '../../common/authz/ability.factory';
 import { accessibleWhere } from '../../common/authz/accessible';
@@ -25,6 +27,7 @@ export class AgreementsService {
     private readonly prisma: PrismaService,
     private readonly activity: ActivityLogService,
     private readonly clock: ClockService,
+    private readonly approvals: ApprovalsService,
   ) {}
 
   private where(ability: AppAbility, action: 'read' | 'update') {
@@ -60,6 +63,50 @@ export class AgreementsService {
       ctx,
       record: row as unknown as Record<string, unknown>,
     };
+  }
+
+  /**
+   * Tulis status baru. Transisi yang menyangkut persetujuan memanggil Approval di transaksi yang sama (BR-16):
+   * `submit_review` membuka request; `approve` / `request_revision` mencatat keputusan Direktur.
+   */
+  async persistTransition(
+    id: bigint,
+    to: SignStatus,
+    tx: DbTx,
+    input: { action: string; note?: string; user: AuthUser },
+  ) {
+    const key = { entityType: 'agreements', entityId: id };
+    if (input.action === 'submit_review')
+      await this.approvals.submit(tx, {
+        transactionType: 'agreement',
+        ...key,
+        proposerId: input.user.id,
+      });
+    else if (
+      input.action === 'approve' ||
+      input.action === 'request_revision'
+    ) {
+      const { outcome } = await this.approvals.decide(tx, {
+        ...key,
+        decision: input.action === 'approve' ? 'setuju' : 'revisi',
+        notes: input.note,
+        user: input.user,
+      });
+      if (outcome === 'pending')
+        throw new BusinessRuleError(
+          'APPROVAL_STEP_PENDING',
+          'Persetujuan belum final.',
+          [
+            {
+              code: 'APPROVAL_STEP_PENDING',
+              message:
+                'Alur persetujuan perjanjian punya lebih dari satu langkah; hanya alur satu langkah yang didukung transisi ini.',
+              ref: { type: 'agreements', id: String(id) },
+            },
+          ],
+        );
+    }
+    return tx.agreement.update({ where: { id }, data: { signStatus: to } });
   }
 
   async create(dto: CreateAgreementDto, ability: AppAbility) {

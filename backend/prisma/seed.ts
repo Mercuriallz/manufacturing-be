@@ -43,7 +43,8 @@ const MATRIX: Record<string, string[]> = {
   deposits_reconciliation: ['S', 'K', 'V', 'V+S', '-', 'K'],
   delivery: ['L', 'K', 'L', 'K', '-', 'L'],
   documents: ['L', 'K', 'K', 'K', 'K*', 'K'],
-  tasks_deadlines: ['K', 'K*', 'K*', 'K+D', 'K*', 'K*'],
+  // BRD v1.0 §4A: Direktur menetapkan/mengubah PIC (D). Manager Ops juga D (menunjuk PIC Teknis).
+  tasks_deadlines: ['K+D', 'K*', 'K*', 'K+D', 'K*', 'K*'],
   communications: ['L', 'K', 'L*', 'L*', '-', '-'],
   complaints: ['L', 'K', 'L', 'K', 'L*', '-'],
   termination_letters: ['S', 'U', 'K', 'L', '-', '-'], // CS: koordinasi; Ops: memberi informasi
@@ -327,6 +328,36 @@ const SETTINGS: [string, unknown, string][] = [
     true,
     'Hari ke-1 = hari setelah peristiwa. Asumsi, perlu konfirmasi Legal',
   ],
+  [
+    'bpom.require_sample_approval',
+    true,
+    'Notifikasi BPOM tidak boleh "Siap Diajukan" sebelum sampel disetujui (BR-03). Asumsi: wajib, perlu konfirmasi Legal/CS',
+  ],
+  [
+    'dashboard.deadline_warning_days',
+    60,
+    'Dashboard Legal: deadline produksi pertama (DL-01) yang jatuh tempo dalam N hari dianggap mendekati batas',
+  ],
+  [
+    'po.default_deposit_pct',
+    30,
+    'Persen Deposit default pada PO Induk (BRD: 30%). Dapat diubah per PO.',
+  ],
+  [
+    'po.default_dp_pct',
+    50,
+    'Persen uang muka (DP) default pada PO Produksi Sekaligus (BRD: 50%). Dapat diubah per PO.',
+  ],
+  [
+    'po.default_tolerance_pct',
+    10,
+    'Toleransi qty serah per item PO (BRD: ±10%). Dapat diubah per item.',
+  ],
+  [
+    'po.required_verifications',
+    ['legal', 'ops'],
+    'Verifikasi yang wajib selesai sebelum PO ke approval (FR-PO-05): legal = kesesuaian perjanjian, ops = kapasitas',
+  ],
   ['auth.idle_timeout_minutes', 30, 'Idle timeout sesi'],
   ['auth.absolute_timeout_hours', 12, 'Batas absolut sesi'],
   [
@@ -391,6 +422,37 @@ async function main() {
     ),
   );
   await prisma.rolePermission.createMany({ data: perms });
+
+  // approval_workflows: matriks approval adalah konfigurasi (aturan emas #8). Hanya dibuat bila belum ada, agar perubahan
+  // perusahaan tidak tertimpa. Perjanjian: satu langkah "setujui" oleh Direktur (BRD v1.0 §4A, §6).
+  const hasAgreementWorkflow = await prisma.approvalWorkflow.findFirst({
+    where: { transactionType: 'agreement', deletedAt: null },
+  });
+  if (!hasAgreementWorkflow)
+    await prisma.approvalWorkflow.create({
+      data: {
+        transactionType: 'agreement',
+        mode: 'salah_satu',
+        approvalWorkflowStepsByWorkflow: {
+          create: [{ stepNo: 1, stepKind: 'setujui', roleId: roleId.DIR }],
+        },
+      },
+    });
+
+  // PO: satu langkah "setujui" oleh Direktur untuk semua nilai (default; rentang nilai/langkah lain = konfigurasi perusahaan)
+  const hasPoWorkflow = await prisma.approvalWorkflow.findFirst({
+    where: { transactionType: 'po', deletedAt: null },
+  });
+  if (!hasPoWorkflow)
+    await prisma.approvalWorkflow.create({
+      data: {
+        transactionType: 'po',
+        mode: 'salah_satu',
+        approvalWorkflowStepsByWorkflow: {
+          create: [{ stepNo: 1, stepKind: 'setujui', roleId: roleId.DIR }],
+        },
+      },
+    });
 
   // deadline_rules
   for (const d of CONTRACTUAL) {

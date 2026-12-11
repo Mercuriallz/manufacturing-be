@@ -1,7 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import type { AuthUser } from '../../common/auth/auth.types';
 import { AbilityFactory } from '../../common/authz/ability.factory';
-import { accessibleWhere } from '../../common/authz/accessible';
+import {
+  accessibleWhere,
+  canUnrestricted,
+} from '../../common/authz/accessible';
 import { notFound } from '../../common/http/ids';
 import { paginated, skipTake } from '../../common/pagination/pagination';
 import { PrismaService } from '../../common/prisma/prisma.service';
@@ -31,6 +34,10 @@ const HISTORY_ENTITIES = {
   products: 'Product',
   projects: 'Project',
   tasks: 'Task',
+  agreements: 'Agreement',
+  bpom_notifications: 'BpomNotification',
+  deadlines: 'Deadline',
+  purchase_orders: 'PurchaseOrder',
 } as const;
 type HistoryType = keyof typeof HISTORY_ENTITIES;
 
@@ -77,14 +84,40 @@ export class ActivityLogsService {
     if (!(entityType in HISTORY_ENTITIES)) return notFound('Riwayat entitas');
     const type = entityType as HistoryType;
     const ability = await this.abilities.build(user);
-    const where = {
-      AND: [{ id }, accessibleWhere(ability, 'read', HISTORY_ENTITIES[type])],
-    };
+    // Deadline: yang boleh membacanya = yang boleh melihat deadline itu (Direktur/Ops semua; lainnya hanya tugas atau
+    // rule yang menjadi tanggung jawab perannya), sama seperti `GET /deadlines/:id`.
+    const where =
+      type === 'deadlines'
+        ? {
+            AND: [
+              { id },
+              accessibleWhere(ability, 'read', 'Deadline') && {},
+              canUnrestricted(ability, 'read', 'Deadline')
+                ? {}
+                : {
+                    OR: [
+                      { tasksByDeadline: { some: { picUserId: user.id } } },
+                      { rule: { responsibleRoleId: { in: user.roleIds } } },
+                    ],
+                  },
+            ],
+          }
+        : {
+            AND: [
+              { id },
+              accessibleWhere(ability, 'read', HISTORY_ENTITIES[type]),
+            ],
+          };
     const exists = await {
       clients: () => this.prisma.client.client.count({ where }),
       products: () => this.prisma.client.product.count({ where }),
       projects: () => this.prisma.client.project.count({ where }),
       tasks: () => this.prisma.client.task.count({ where }),
+      agreements: () => this.prisma.client.agreement.count({ where }),
+      bpom_notifications: () =>
+        this.prisma.client.bpomNotification.count({ where }),
+      deadlines: () => this.prisma.client.deadline.count({ where }),
+      purchase_orders: () => this.prisma.client.purchaseOrder.count({ where }),
     }[type]();
     if (!exists) return notFound('Data');
     const logWhere = { entityType, entityId: id };

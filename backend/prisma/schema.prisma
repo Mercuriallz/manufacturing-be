@@ -346,12 +346,19 @@ model PurchaseOrder {
   approvalRequestId BigInt?   @map("approval_request_id")
   frozen            Boolean   @default(false)
   status            String    @default("draft")
+  /// Verifikasi sebelum approval (FR-PO-05): Legal memeriksa kesesuaian perjanjian, Mgr Ops memeriksa kapasitas. Dikosongkan saat PO kembali ke draft.
+  legalVerifiedBy   BigInt?   @map("legal_verified_by")
+  legalVerifiedAt   DateTime? @map("legal_verified_at") @db.Timestamptz
+  opsVerifiedBy     BigInt?   @map("ops_verified_by")
+  opsVerifiedAt     DateTime? @map("ops_verified_at") @db.Timestamptz
 
   parentPo        PurchaseOrder?   @relation("purchase_orders_parent_po_id", fields: [parentPoId], references: [id])
   client          Client           @relation("purchase_orders_client_id", fields: [clientId], references: [id])
   project         Project?         @relation("purchase_orders_project_id", fields: [projectId], references: [id])
   agreement       Agreement?       @relation("purchase_orders_agreement_id", fields: [agreementId], references: [id])
   approvalRequest ApprovalRequest? @relation("purchase_orders_approval_request_id", fields: [approvalRequestId], references: [id])
+  legalVerifier   User?            @relation("purchase_orders_legal_verified_by", fields: [legalVerifiedBy], references: [id])
+  opsVerifier     User?            @relation("purchase_orders_ops_verified_by", fields: [opsVerifiedBy], references: [id])
 
   packagingDesignsByDesignPo  PackagingDesign[]      @relation("packaging_designs_design_po_id")
   bpomNotificationsByBpomPo   BpomNotification[]     @relation("bpom_notifications_bpom_po_id")
@@ -378,6 +385,8 @@ model PurchaseOrder {
   @@index([projectId])
   @@index([agreementId])
   @@index([approvalRequestId])
+  @@index([legalVerifiedBy])
+  @@index([opsVerifiedBy])
   @@map("purchase_orders")
 }
 
@@ -1135,6 +1144,8 @@ model User {
   invoicesByIssuedByUser                Invoice[]              @relation("invoices_issued_by")
   paymentsByInputByUser                 Payment[]              @relation("payments_input_by")
   paymentsByVerifiedByUser              Payment[]              @relation("payments_verified_by")
+  purchaseOrdersByLegalVerifier         PurchaseOrder[]        @relation("purchase_orders_legal_verified_by")
+  purchaseOrdersByOpsVerifier           PurchaseOrder[]        @relation("purchase_orders_ops_verified_by")
   usersBySupervisor                     User[]                 @relation("users_supervisor_id")
   userRolesByUser                       UserRole[]             @relation("user_roles_user_id")
   tasksByPicUser                        Task[]                 @relation("tasks_pic_user_id")

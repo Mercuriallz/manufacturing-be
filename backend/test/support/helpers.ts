@@ -107,3 +107,21 @@ export async function loginAs(app: INestApplication, role: string) {
   const { email, password, user } = await createUser(app, { role });
   return { session: await login(app, email, password), user };
 }
+
+/**
+ * Daftar "perlu perhatian" dashboard menampilkan yang TERLAMA lebih dulu (maksimum beberapa item), jadi sisa data suite
+ * lain bisa mendorong data baru keluar dari daftar. Test yang memeriksa isi daftar itu memanggil ini dulu supaya
+ * perjanjian yang tertinggal dari suite sebelumnya tidak ikut terhitung.
+ */
+export async function settleLeftoverAgreements(app: INestApplication) {
+  const { agreement } = app.get(PrismaService).raw;
+  await agreement.updateMany({
+    where: { signStatus: { in: ['draft', 'review', 'menunggu_ttd'] } },
+    data: { signStatus: 'ditandatangani' },
+  });
+  // daftar "segera berakhir" juga terlama-dulu; kosongkan tanggal berakhir sisa suite lain
+  await agreement.updateMany({
+    where: { endDate: { not: null } },
+    data: { endDate: null },
+  });
+}

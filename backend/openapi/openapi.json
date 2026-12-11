@@ -1425,7 +1425,8 @@
               "enum": [
                 "clients",
                 "products",
-                "projects"
+                "projects",
+                "bpom_notifications"
               ]
             }
           },
@@ -1669,6 +1670,1361 @@
         },
         "tags": [
           "tasks"
+        ]
+      }
+    },
+    "/api/v1/deadlines": {
+      "get": {
+        "operationId": "DeadlinesList",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 9007199254740991,
+              "default": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "pageSize",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 200,
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "berjalan",
+                "terpenuhi",
+                "terlewat",
+                "dibatalkan"
+              ]
+            }
+          },
+          {
+            "name": "ruleCode",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 50,
+              "type": "string"
+            }
+          },
+          {
+            "name": "entityType",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 50,
+              "type": "string"
+            }
+          },
+          {
+            "name": "entityId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "pattern": "^\\d+$",
+              "type": "string"
+            }
+          },
+          {
+            "name": "dueBefore",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+              "type": "string"
+            }
+          },
+          {
+            "name": "scope",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "all",
+              "type": "string",
+              "enum": [
+                "open",
+                "all"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeadlinePageDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "deadlines"
+        ]
+      },
+      "post": {
+        "operationId": "DeadlinesCreate",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateDeadlineDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeadlineDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "deadlines"
+        ]
+      }
+    },
+    "/api/v1/deadlines/{id}": {
+      "get": {
+        "operationId": "DeadlinesGet",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeadlineDetailDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "deadlines"
+        ]
+      }
+    },
+    "/api/v1/deadlines/{id}/reschedule": {
+      "post": {
+        "operationId": "DeadlinesReschedule",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RescheduleDeadlineDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeadlineDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "deadlines"
+        ]
+      }
+    },
+    "/api/v1/deadlines/{id}/fulfill": {
+      "post": {
+        "operationId": "DeadlinesFulfill",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FulfillDeadlineDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeadlineDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "deadlines"
+        ]
+      }
+    },
+    "/api/v1/deadlines/{id}/cancel": {
+      "post": {
+        "operationId": "DeadlinesCancel",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelDeadlineDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeadlineDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "deadlines"
+        ]
+      }
+    },
+    "/api/v1/deadline-rules": {
+      "get": {
+        "operationId": "DeadlineRulesList",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DeadlineRuleListItemDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "deadlines"
+        ]
+      }
+    },
+    "/api/v1/deadline-rules/{id}": {
+      "patch": {
+        "operationId": "DeadlineRulesUpdate",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateDeadlineRuleDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeadlineRuleDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "deadlines"
+        ]
+      }
+    },
+    "/api/v1/notifications": {
+      "get": {
+        "operationId": "NotificationsList",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 9007199254740991,
+              "default": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "pageSize",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 200,
+              "type": "string"
+            }
+          },
+          {
+            "name": "unread",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationPageDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
+    "/api/v1/notifications/unread-count": {
+      "get": {
+        "operationId": "NotificationsUnread",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CountDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
+    "/api/v1/notifications/read-all": {
+      "post": {
+        "operationId": "NotificationsReadAll",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CountDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
+    "/api/v1/notifications/{id}/read": {
+      "post": {
+        "operationId": "NotificationsRead",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
+    "/api/v1/approvals": {
+      "get": {
+        "operationId": "ApprovalsList",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 9007199254740991,
+              "default": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "pageSize",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 200,
+              "type": "string"
+            }
+          },
+          {
+            "name": "scope",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "actionable",
+              "type": "string",
+              "enum": [
+                "actionable",
+                "open",
+                "decided",
+                "all"
+              ]
+            }
+          },
+          {
+            "name": "entityType",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "agreements",
+                "purchase_orders"
+              ]
+            }
+          },
+          {
+            "name": "entityId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "pattern": "^\\d+$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApprovalRequestPageDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "approvals"
+        ]
+      }
+    },
+    "/api/v1/approvals/{id}": {
+      "get": {
+        "operationId": "ApprovalsGet",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApprovalRequestDetailDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "approvals"
+        ]
+      }
+    },
+    "/api/v1/bpom-notifications": {
+      "post": {
+        "operationId": "BpomCreate",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateBpomDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BpomDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "bpom"
+        ]
+      },
+      "get": {
+        "operationId": "BpomList",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 9007199254740991,
+              "default": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "pageSize",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 200,
+              "type": "string"
+            }
+          },
+          {
+            "name": "productId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "pattern": "^\\d+$",
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "persiapan",
+                "siap",
+                "diajukan",
+                "perbaikan",
+                "menunggu_dok",
+                "terbit",
+                "tidak_lanjut",
+                "khusus"
+              ]
+            }
+          },
+          {
+            "name": "picUserId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "pattern": "^\\d+$",
+              "type": "string"
+            }
+          },
+          {
+            "name": "active",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ]
+            }
+          },
+          {
+            "name": "open",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BpomPageDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "bpom"
+        ]
+      }
+    },
+    "/api/v1/bpom-notifications/{id}": {
+      "get": {
+        "operationId": "BpomGet",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BpomDetailDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "bpom"
+        ]
+      },
+      "patch": {
+        "operationId": "BpomUpdate",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateBpomDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BpomDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "bpom"
+        ]
+      }
+    },
+    "/api/v1/bpom-notifications/{id}/available-transitions": {
+      "get": {
+        "operationId": "BpomAvailableTransitions",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AvailableTransitionsDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "bpom"
+        ]
+      }
+    },
+    "/api/v1/bpom-notifications/{id}/transitions": {
+      "post": {
+        "operationId": "BpomTransition",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TransitionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransitionResultDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "bpom"
+        ]
+      }
+    },
+    "/api/v1/purchase-orders": {
+      "post": {
+        "operationId": "PurchaseOrdersCreate",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePoDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PoDetailDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "purchase-orders"
+        ]
+      },
+      "get": {
+        "operationId": "PurchaseOrdersList",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 9007199254740991,
+              "default": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "pageSize",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 200,
+              "type": "string"
+            }
+          },
+          {
+            "name": "clientId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "pattern": "^\\d+$",
+              "type": "string"
+            }
+          },
+          {
+            "name": "poType",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "sekaligus",
+                "induk",
+                "parsial",
+                "bpom",
+                "desain",
+                "tambahan"
+              ]
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "draft",
+                "verifikasi",
+                "menunggu_approval",
+                "menunggu_ttd_klien",
+                "aktif",
+                "dalam_pembatalan",
+                "selesai",
+                "batal"
+              ]
+            }
+          },
+          {
+            "name": "parentPoId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "pattern": "^\\d+$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PoPageDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "purchase-orders"
+        ]
+      }
+    },
+    "/api/v1/purchase-orders/{id}": {
+      "get": {
+        "operationId": "PurchaseOrdersGet",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PoDetailDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "purchase-orders"
+        ]
+      },
+      "patch": {
+        "operationId": "PurchaseOrdersUpdate",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePoDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PoDetailDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "purchase-orders"
+        ]
+      }
+    },
+    "/api/v1/purchase-orders/{id}/commitment": {
+      "get": {
+        "operationId": "PurchaseOrdersCommitment",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PoCommitmentDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "purchase-orders"
+        ]
+      }
+    },
+    "/api/v1/purchase-orders/{id}/items": {
+      "post": {
+        "operationId": "PurchaseOrdersAddItem",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddItemDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PoItemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "purchase-orders"
+        ]
+      }
+    },
+    "/api/v1/purchase-orders/{id}/items/{itemId}": {
+      "patch": {
+        "operationId": "PurchaseOrdersUpdateItem",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "itemId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateItemDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PoItemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "purchase-orders"
+        ]
+      },
+      "delete": {
+        "operationId": "PurchaseOrdersRemoveItem",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "itemId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "purchase-orders"
+        ]
+      }
+    },
+    "/api/v1/purchase-orders/{id}/stages": {
+      "post": {
+        "operationId": "PurchaseOrdersAddStage",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateStageDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PoStageDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "purchase-orders"
+        ]
+      }
+    },
+    "/api/v1/purchase-orders/{id}/available-transitions": {
+      "get": {
+        "operationId": "PurchaseOrdersAvailableTransitions",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AvailableTransitionsDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "purchase-orders"
+        ]
+      }
+    },
+    "/api/v1/purchase-orders/{id}/transitions": {
+      "post": {
+        "operationId": "PurchaseOrdersTransition",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TransitionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransitionResultDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "purchase-orders"
         ]
       }
     },
@@ -2232,6 +3588,69 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/DashboardDirectorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "dashboard"
+        ]
+      }
+    },
+    "/api/v1/dashboard/cs": {
+      "get": {
+        "operationId": "DashboardCs",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardCsDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "dashboard"
+        ]
+      }
+    },
+    "/api/v1/dashboard/legal": {
+      "get": {
+        "operationId": "DashboardLegal",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardLegalDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "dashboard"
+        ]
+      }
+    },
+    "/api/v1/dashboard/ops": {
+      "get": {
+        "operationId": "DashboardOps",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardOpsDto"
                 }
               }
             }
@@ -5089,7 +6508,8 @@
             "enum": [
               "clients",
               "products",
-              "projects"
+              "projects",
+              "bpom_notifications"
             ]
           },
           "entityId": {
@@ -5584,6 +7004,3071 @@
         },
         "required": [
           "assigneeId"
+        ]
+      },
+      "DeadlinePageDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "ruleId": {
+                  "type": "string"
+                },
+                "clauseId": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "sourceDocId": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "entityType": {
+                  "type": "string"
+                },
+                "entityId": {
+                  "type": "string"
+                },
+                "eventDate": {
+                  "type": "string"
+                },
+                "dueDate": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "berjalan",
+                    "terpenuhi",
+                    "terlewat",
+                    "dibatalkan"
+                  ]
+                },
+                "fulfilledAt": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "daysLeft": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "nullable": true
+                },
+                "rule": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "kontraktual",
+                        "sla"
+                      ]
+                    },
+                    "responsibleRoleId": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "defaultArticleRef": {
+                      "type": "string",
+                      "nullable": true
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "name",
+                    "kind",
+                    "responsibleRoleId",
+                    "defaultArticleRef"
+                  ]
+                },
+                "createdAt": {
+                  "type": "string"
+                },
+                "createdBy": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "updatedAt": {
+                  "type": "string"
+                },
+                "updatedBy": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "deletedAt": {
+                  "type": "string",
+                  "nullable": true
+                }
+              },
+              "required": [
+                "id",
+                "ruleId",
+                "clauseId",
+                "sourceDocId",
+                "entityType",
+                "entityId",
+                "eventDate",
+                "dueDate",
+                "status",
+                "fulfilledAt",
+                "daysLeft",
+                "rule",
+                "createdAt",
+                "createdBy",
+                "updatedAt",
+                "updatedBy",
+                "deletedAt"
+              ]
+            }
+          },
+          "meta": {
+            "type": "object",
+            "properties": {
+              "page": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "pageSize": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "total": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "page",
+              "pageSize",
+              "total"
+            ]
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
+      },
+      "DeadlineDetailDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "ruleId": {
+            "type": "string"
+          },
+          "clauseId": {
+            "type": "string",
+            "nullable": true
+          },
+          "sourceDocId": {
+            "type": "string",
+            "nullable": true
+          },
+          "entityType": {
+            "type": "string"
+          },
+          "entityId": {
+            "type": "string"
+          },
+          "eventDate": {
+            "type": "string"
+          },
+          "dueDate": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "berjalan",
+              "terpenuhi",
+              "terlewat",
+              "dibatalkan"
+            ]
+          },
+          "fulfilledAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "daysLeft": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "nullable": true
+          },
+          "rule": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "kontraktual",
+                  "sla"
+                ]
+              },
+              "responsibleRoleId": {
+                "type": "string",
+                "nullable": true
+              },
+              "defaultArticleRef": {
+                "type": "string",
+                "nullable": true
+              }
+            },
+            "required": [
+              "code",
+              "name",
+              "kind",
+              "responsibleRoleId",
+              "defaultArticleRef"
+            ]
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "createdBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "updatedAt": {
+            "type": "string"
+          },
+          "updatedBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "deletedAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "tasksByDeadline": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "belum",
+                    "proses",
+                    "menunggu_klien",
+                    "menunggu_internal",
+                    "revisi",
+                    "selesai",
+                    "batal"
+                  ]
+                },
+                "isOverdue": {
+                  "type": "boolean"
+                },
+                "picUserId": {
+                  "type": "string",
+                  "nullable": true
+                }
+              },
+              "required": [
+                "id",
+                "title",
+                "status",
+                "isOverdue",
+                "picUserId"
+              ]
+            }
+          }
+        },
+        "required": [
+          "id",
+          "ruleId",
+          "clauseId",
+          "sourceDocId",
+          "entityType",
+          "entityId",
+          "eventDate",
+          "dueDate",
+          "status",
+          "fulfilledAt",
+          "daysLeft",
+          "rule",
+          "createdAt",
+          "createdBy",
+          "updatedAt",
+          "updatedBy",
+          "deletedAt",
+          "tasksByDeadline"
+        ]
+      },
+      "CreateDeadlineDto": {
+        "type": "object",
+        "properties": {
+          "ruleCode": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 50
+          },
+          "entityType": {
+            "type": "string",
+            "enum": [
+              "clients",
+              "products",
+              "projects",
+              "agreements"
+            ]
+          },
+          "entityId": {
+            "type": "string",
+            "pattern": "^\\d+$"
+          },
+          "eventDate": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          }
+        },
+        "required": [
+          "ruleCode",
+          "entityType",
+          "entityId",
+          "eventDate"
+        ]
+      },
+      "DeadlineDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "ruleId": {
+            "type": "string"
+          },
+          "clauseId": {
+            "type": "string",
+            "nullable": true
+          },
+          "sourceDocId": {
+            "type": "string",
+            "nullable": true
+          },
+          "entityType": {
+            "type": "string"
+          },
+          "entityId": {
+            "type": "string"
+          },
+          "eventDate": {
+            "type": "string"
+          },
+          "dueDate": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "berjalan",
+              "terpenuhi",
+              "terlewat",
+              "dibatalkan"
+            ]
+          },
+          "fulfilledAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "daysLeft": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "nullable": true
+          },
+          "rule": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "kontraktual",
+                  "sla"
+                ]
+              },
+              "responsibleRoleId": {
+                "type": "string",
+                "nullable": true
+              },
+              "defaultArticleRef": {
+                "type": "string",
+                "nullable": true
+              }
+            },
+            "required": [
+              "code",
+              "name",
+              "kind",
+              "responsibleRoleId",
+              "defaultArticleRef"
+            ]
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "createdBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "updatedAt": {
+            "type": "string"
+          },
+          "updatedBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "deletedAt": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "ruleId",
+          "clauseId",
+          "sourceDocId",
+          "entityType",
+          "entityId",
+          "eventDate",
+          "dueDate",
+          "status",
+          "fulfilledAt",
+          "daysLeft",
+          "rule",
+          "createdAt",
+          "createdBy",
+          "updatedAt",
+          "updatedBy",
+          "deletedAt"
+        ]
+      },
+      "RescheduleDeadlineDto": {
+        "type": "object",
+        "properties": {
+          "eventDate": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "note": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "eventDate",
+          "note"
+        ]
+      },
+      "FulfillDeadlineDto": {
+        "type": "object",
+        "properties": {
+          "note": {
+            "type": "string",
+            "maxLength": 500
+          }
+        }
+      },
+      "CancelDeadlineDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
+      "DeadlineRuleListItemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "kontraktual",
+              "sla"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "baseEvent": {
+            "type": "string"
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "setelah",
+              "sebelum"
+            ]
+          },
+          "amount": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "nullable": true
+          },
+          "unit": {
+            "type": "string",
+            "enum": [
+              "hari_kerja",
+              "hari_kalender",
+              "bulan"
+            ]
+          },
+          "defaultArticleRef": {
+            "type": "string",
+            "nullable": true
+          },
+          "responsibleRoleId": {
+            "type": "string",
+            "nullable": true
+          },
+          "isActive": {
+            "type": "boolean"
+          },
+          "reminderSchedulesByRule": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "offsetDays": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "level": {
+                  "type": "string"
+                },
+                "recipients": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "offsetDays",
+                "level",
+                "recipients"
+              ]
+            }
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "createdBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "updatedAt": {
+            "type": "string"
+          },
+          "updatedBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "deletedAt": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "kind",
+          "name",
+          "baseEvent",
+          "direction",
+          "amount",
+          "unit",
+          "defaultArticleRef",
+          "responsibleRoleId",
+          "isActive",
+          "reminderSchedulesByRule",
+          "createdAt",
+          "createdBy",
+          "updatedAt",
+          "updatedBy",
+          "deletedAt"
+        ]
+      },
+      "UpdateDeadlineRuleDto": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 3650,
+            "nullable": true
+          },
+          "unit": {
+            "type": "string",
+            "enum": [
+              "hari_kerja",
+              "hari_kalender",
+              "bulan"
+            ]
+          },
+          "isActive": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "DeadlineRuleDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "kontraktual",
+              "sla"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "baseEvent": {
+            "type": "string"
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "setelah",
+              "sebelum"
+            ]
+          },
+          "amount": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "nullable": true
+          },
+          "unit": {
+            "type": "string",
+            "enum": [
+              "hari_kerja",
+              "hari_kalender",
+              "bulan"
+            ]
+          },
+          "defaultArticleRef": {
+            "type": "string",
+            "nullable": true
+          },
+          "responsibleRoleId": {
+            "type": "string",
+            "nullable": true
+          },
+          "isActive": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "createdBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "updatedAt": {
+            "type": "string"
+          },
+          "updatedBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "deletedAt": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "kind",
+          "name",
+          "baseEvent",
+          "direction",
+          "amount",
+          "unit",
+          "defaultArticleRef",
+          "responsibleRoleId",
+          "isActive",
+          "createdAt",
+          "createdBy",
+          "updatedAt",
+          "updatedBy",
+          "deletedAt"
+        ]
+      },
+      "NotificationPageDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "userId": {
+                  "type": "string"
+                },
+                "deadlineId": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "entityType": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "entityId": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "channel": {
+                  "type": "string"
+                },
+                "message": {
+                  "type": "string"
+                },
+                "sentAt": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "readAt": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "offsetDays": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "nullable": true
+                },
+                "createdAt": {
+                  "type": "string"
+                },
+                "createdBy": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "updatedAt": {
+                  "type": "string"
+                },
+                "updatedBy": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "deletedAt": {
+                  "type": "string",
+                  "nullable": true
+                }
+              },
+              "required": [
+                "id",
+                "userId",
+                "deadlineId",
+                "entityType",
+                "entityId",
+                "channel",
+                "message",
+                "sentAt",
+                "readAt",
+                "offsetDays",
+                "createdAt",
+                "createdBy",
+                "updatedAt",
+                "updatedBy",
+                "deletedAt"
+              ]
+            }
+          },
+          "meta": {
+            "type": "object",
+            "properties": {
+              "page": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "pageSize": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "total": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "page",
+              "pageSize",
+              "total"
+            ]
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
+      },
+      "CountDto": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "count"
+        ]
+      },
+      "NotificationDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "userId": {
+            "type": "string"
+          },
+          "deadlineId": {
+            "type": "string",
+            "nullable": true
+          },
+          "entityType": {
+            "type": "string",
+            "nullable": true
+          },
+          "entityId": {
+            "type": "string",
+            "nullable": true
+          },
+          "channel": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "sentAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "readAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "offsetDays": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "createdBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "updatedAt": {
+            "type": "string"
+          },
+          "updatedBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "deletedAt": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "userId",
+          "deadlineId",
+          "entityType",
+          "entityId",
+          "channel",
+          "message",
+          "sentAt",
+          "readAt",
+          "offsetDays",
+          "createdAt",
+          "createdBy",
+          "updatedAt",
+          "updatedBy",
+          "deletedAt"
+        ]
+      },
+      "ApprovalRequestPageDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "workflowId": {
+                  "type": "string"
+                },
+                "entityType": {
+                  "type": "string"
+                },
+                "entityId": {
+                  "type": "string"
+                },
+                "amount": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "proposerId": {
+                  "type": "string"
+                },
+                "currentStep": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "nullable": true
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "draft",
+                    "diajukan",
+                    "menunggu_periksa",
+                    "menunggu_setuju",
+                    "disetujui",
+                    "ditolak",
+                    "revisi",
+                    "batal"
+                  ]
+                },
+                "requestedAt": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "decidedAt": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "transactionType": {
+                  "type": "string"
+                },
+                "entityLabel": {
+                  "type": "string"
+                },
+                "proposerName": {
+                  "type": "string"
+                },
+                "stepKind": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "canDecide": {
+                  "type": "boolean"
+                },
+                "createdAt": {
+                  "type": "string"
+                },
+                "createdBy": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "updatedAt": {
+                  "type": "string"
+                },
+                "updatedBy": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "deletedAt": {
+                  "type": "string",
+                  "nullable": true
+                }
+              },
+              "required": [
+                "id",
+                "workflowId",
+                "entityType",
+                "entityId",
+                "amount",
+                "proposerId",
+                "currentStep",
+                "status",
+                "requestedAt",
+                "decidedAt",
+                "transactionType",
+                "entityLabel",
+                "proposerName",
+                "stepKind",
+                "canDecide",
+                "createdAt",
+                "createdBy",
+                "updatedAt",
+                "updatedBy",
+                "deletedAt"
+              ]
+            }
+          },
+          "meta": {
+            "type": "object",
+            "properties": {
+              "page": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "pageSize": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "total": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "page",
+              "pageSize",
+              "total"
+            ]
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
+      },
+      "ApprovalRequestDetailDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "workflowId": {
+            "type": "string"
+          },
+          "entityType": {
+            "type": "string"
+          },
+          "entityId": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "string",
+            "nullable": true
+          },
+          "proposerId": {
+            "type": "string"
+          },
+          "currentStep": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "diajukan",
+              "menunggu_periksa",
+              "menunggu_setuju",
+              "disetujui",
+              "ditolak",
+              "revisi",
+              "batal"
+            ]
+          },
+          "requestedAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "decidedAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "transactionType": {
+            "type": "string"
+          },
+          "entityLabel": {
+            "type": "string"
+          },
+          "proposerName": {
+            "type": "string"
+          },
+          "stepKind": {
+            "type": "string",
+            "nullable": true
+          },
+          "canDecide": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "createdBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "updatedAt": {
+            "type": "string"
+          },
+          "updatedBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "deletedAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "records": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "approvalRequestId": {
+                  "type": "string"
+                },
+                "stepNo": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "actorId": {
+                  "type": "string"
+                },
+                "actorName": {
+                  "type": "string"
+                },
+                "decision": {
+                  "type": "string",
+                  "enum": [
+                    "periksa_ok",
+                    "setuju",
+                    "tolak",
+                    "revisi"
+                  ]
+                },
+                "notes": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "decidedAt": {
+                  "type": "string"
+                },
+                "createdAt": {
+                  "type": "string"
+                },
+                "createdBy": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "updatedAt": {
+                  "type": "string"
+                },
+                "updatedBy": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "deletedAt": {
+                  "type": "string",
+                  "nullable": true
+                }
+              },
+              "required": [
+                "id",
+                "approvalRequestId",
+                "stepNo",
+                "actorId",
+                "actorName",
+                "decision",
+                "notes",
+                "decidedAt",
+                "createdAt",
+                "createdBy",
+                "updatedAt",
+                "updatedBy",
+                "deletedAt"
+              ]
+            }
+          }
+        },
+        "required": [
+          "id",
+          "workflowId",
+          "entityType",
+          "entityId",
+          "amount",
+          "proposerId",
+          "currentStep",
+          "status",
+          "requestedAt",
+          "decidedAt",
+          "transactionType",
+          "entityLabel",
+          "proposerName",
+          "stepKind",
+          "canDecide",
+          "createdAt",
+          "createdBy",
+          "updatedAt",
+          "updatedBy",
+          "deletedAt",
+          "records"
+        ]
+      },
+      "CreateBpomDto": {
+        "type": "object",
+        "properties": {
+          "productId": {
+            "type": "string",
+            "pattern": "^\\d+$"
+          },
+          "picUserId": {
+            "type": "string",
+            "pattern": "^\\d+$"
+          },
+          "bpomPoId": {
+            "type": "string",
+            "pattern": "^\\d+$"
+          }
+        },
+        "required": [
+          "productId"
+        ]
+      },
+      "BpomDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "productId": {
+            "type": "string"
+          },
+          "picUserId": {
+            "type": "string",
+            "nullable": true
+          },
+          "bpomPoId": {
+            "type": "string",
+            "nullable": true
+          },
+          "notificationNo": {
+            "type": "string",
+            "nullable": true
+          },
+          "submittedDate": {
+            "type": "string",
+            "nullable": true
+          },
+          "noticeDate": {
+            "type": "string",
+            "nullable": true
+          },
+          "issuedDate": {
+            "type": "string",
+            "nullable": true
+          },
+          "expiryDate": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "persiapan",
+              "siap",
+              "diajukan",
+              "perbaikan",
+              "menunggu_dok",
+              "terbit",
+              "tidak_lanjut",
+              "khusus"
+            ]
+          },
+          "product": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "productCode": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "clientId": {
+                "type": "string"
+              },
+              "sampleStatus": {
+                "type": "string",
+                "enum": [
+                  "belum",
+                  "pengembangan",
+                  "siap",
+                  "menunggu",
+                  "revisi",
+                  "disetujui",
+                  "batal"
+                ]
+              },
+              "activeBpomId": {
+                "type": "string",
+                "nullable": true
+              }
+            },
+            "required": [
+              "id",
+              "productCode",
+              "name",
+              "clientId",
+              "sampleStatus",
+              "activeBpomId"
+            ]
+          },
+          "picUser": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ],
+            "nullable": true
+          },
+          "isActive": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "createdBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "updatedAt": {
+            "type": "string"
+          },
+          "updatedBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "deletedAt": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "productId",
+          "picUserId",
+          "bpomPoId",
+          "notificationNo",
+          "submittedDate",
+          "noticeDate",
+          "issuedDate",
+          "expiryDate",
+          "status",
+          "product",
+          "picUser",
+          "createdAt",
+          "createdBy",
+          "updatedAt",
+          "updatedBy",
+          "deletedAt"
+        ]
+      },
+      "BpomPageDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "productId": {
+                  "type": "string"
+                },
+                "picUserId": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "bpomPoId": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "notificationNo": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "submittedDate": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "noticeDate": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "issuedDate": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "expiryDate": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "persiapan",
+                    "siap",
+                    "diajukan",
+                    "perbaikan",
+                    "menunggu_dok",
+                    "terbit",
+                    "tidak_lanjut",
+                    "khusus"
+                  ]
+                },
+                "product": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "productCode": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "clientId": {
+                      "type": "string"
+                    },
+                    "sampleStatus": {
+                      "type": "string",
+                      "enum": [
+                        "belum",
+                        "pengembangan",
+                        "siap",
+                        "menunggu",
+                        "revisi",
+                        "disetujui",
+                        "batal"
+                      ]
+                    },
+                    "activeBpomId": {
+                      "type": "string",
+                      "nullable": true
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "productCode",
+                    "name",
+                    "clientId",
+                    "sampleStatus",
+                    "activeBpomId"
+                  ]
+                },
+                "picUser": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name"
+                  ],
+                  "nullable": true
+                },
+                "isActive": {
+                  "type": "boolean"
+                },
+                "createdAt": {
+                  "type": "string"
+                },
+                "createdBy": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "updatedAt": {
+                  "type": "string"
+                },
+                "updatedBy": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "deletedAt": {
+                  "type": "string",
+                  "nullable": true
+                }
+              },
+              "required": [
+                "id",
+                "productId",
+                "picUserId",
+                "bpomPoId",
+                "notificationNo",
+                "submittedDate",
+                "noticeDate",
+                "issuedDate",
+                "expiryDate",
+                "status",
+                "product",
+                "picUser",
+                "createdAt",
+                "createdBy",
+                "updatedAt",
+                "updatedBy",
+                "deletedAt"
+              ]
+            }
+          },
+          "meta": {
+            "type": "object",
+            "properties": {
+              "page": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "pageSize": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "total": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "page",
+              "pageSize",
+              "total"
+            ]
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
+      },
+      "BpomDetailDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "productId": {
+            "type": "string"
+          },
+          "picUserId": {
+            "type": "string",
+            "nullable": true
+          },
+          "bpomPoId": {
+            "type": "string",
+            "nullable": true
+          },
+          "notificationNo": {
+            "type": "string",
+            "nullable": true
+          },
+          "submittedDate": {
+            "type": "string",
+            "nullable": true
+          },
+          "noticeDate": {
+            "type": "string",
+            "nullable": true
+          },
+          "issuedDate": {
+            "type": "string",
+            "nullable": true
+          },
+          "expiryDate": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "persiapan",
+              "siap",
+              "diajukan",
+              "perbaikan",
+              "menunggu_dok",
+              "terbit",
+              "tidak_lanjut",
+              "khusus"
+            ]
+          },
+          "product": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "productCode": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "clientId": {
+                "type": "string"
+              },
+              "sampleStatus": {
+                "type": "string",
+                "enum": [
+                  "belum",
+                  "pengembangan",
+                  "siap",
+                  "menunggu",
+                  "revisi",
+                  "disetujui",
+                  "batal"
+                ]
+              },
+              "activeBpomId": {
+                "type": "string",
+                "nullable": true
+              }
+            },
+            "required": [
+              "id",
+              "productCode",
+              "name",
+              "clientId",
+              "sampleStatus",
+              "activeBpomId"
+            ]
+          },
+          "picUser": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ],
+            "nullable": true
+          },
+          "isActive": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "createdBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "updatedAt": {
+            "type": "string"
+          },
+          "updatedBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "deletedAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "firstProductionDeadline": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "dueDate": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "berjalan",
+                  "terpenuhi",
+                  "terlewat",
+                  "dibatalkan"
+                ]
+              },
+              "daysLeft": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991,
+                "nullable": true
+              }
+            },
+            "required": [
+              "id",
+              "dueDate",
+              "status",
+              "daysLeft"
+            ],
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "productId",
+          "picUserId",
+          "bpomPoId",
+          "notificationNo",
+          "submittedDate",
+          "noticeDate",
+          "issuedDate",
+          "expiryDate",
+          "status",
+          "product",
+          "picUser",
+          "isActive",
+          "createdAt",
+          "createdBy",
+          "updatedAt",
+          "updatedBy",
+          "deletedAt",
+          "firstProductionDeadline"
+        ]
+      },
+      "UpdateBpomDto": {
+        "type": "object",
+        "properties": {
+          "notificationNo": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "nullable": true
+          },
+          "submittedDate": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+            "nullable": true
+          },
+          "noticeDate": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+            "nullable": true
+          },
+          "issuedDate": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+            "nullable": true
+          },
+          "expiryDate": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+            "nullable": true
+          },
+          "picUserId": {
+            "type": "string",
+            "pattern": "^\\d+$"
+          },
+          "bpomPoId": {
+            "type": "string",
+            "pattern": "^\\d+$",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "CreatePoDto": {
+        "type": "object",
+        "properties": {
+          "poType": {
+            "type": "string",
+            "enum": [
+              "sekaligus",
+              "induk",
+              "parsial",
+              "bpom",
+              "desain",
+              "tambahan"
+            ]
+          },
+          "clientId": {
+            "type": "string",
+            "pattern": "^\\d+$"
+          },
+          "projectId": {
+            "type": "string",
+            "pattern": "^\\d+$"
+          },
+          "agreementId": {
+            "type": "string",
+            "pattern": "^\\d+$"
+          },
+          "parentPoId": {
+            "type": "string",
+            "pattern": "^\\d+$"
+          },
+          "stageNo": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 999
+          },
+          "paymentTerms": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "depositPct": {
+            "type": "string",
+            "pattern": "^\\d{1,3}(\\.\\d{1,2})?$"
+          },
+          "dpPct": {
+            "type": "string",
+            "pattern": "^\\d{1,3}(\\.\\d{1,2})?$"
+          },
+          "totalValue": {
+            "type": "string",
+            "pattern": "^\\d{1,16}(\\.\\d{1,2})?$"
+          },
+          "items": {
+            "default": [],
+            "maxItems": 200,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "productId": {
+                  "type": "string",
+                  "pattern": "^\\d+$"
+                },
+                "parentItemId": {
+                  "type": "string",
+                  "pattern": "^\\d+$"
+                },
+                "qtyOrdered": {
+                  "type": "string",
+                  "pattern": "^\\d{1,15}(\\.\\d{1,3})?$"
+                },
+                "uom": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 20
+                },
+                "unitPrice": {
+                  "type": "string",
+                  "pattern": "^\\d{1,16}(\\.\\d{1,2})?$"
+                },
+                "tolerancePct": {
+                  "type": "string",
+                  "pattern": "^\\d{1,3}(\\.\\d{1,2})?$"
+                },
+                "plannedProductionDate": {
+                  "type": "string",
+                  "format": "date",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                },
+                "plannedDeliveryDate": {
+                  "type": "string",
+                  "format": "date",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                }
+              },
+              "required": [
+                "productId",
+                "qtyOrdered",
+                "uom"
+              ]
+            }
+          }
+        },
+        "required": [
+          "poType",
+          "clientId"
+        ]
+      },
+      "PoDetailDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "poNo": {
+            "type": "string"
+          },
+          "poType": {
+            "type": "string",
+            "enum": [
+              "sekaligus",
+              "induk",
+              "parsial",
+              "bpom",
+              "desain",
+              "tambahan"
+            ]
+          },
+          "parentPoId": {
+            "type": "string",
+            "nullable": true
+          },
+          "clientId": {
+            "type": "string"
+          },
+          "projectId": {
+            "type": "string",
+            "nullable": true
+          },
+          "agreementId": {
+            "type": "string",
+            "nullable": true
+          },
+          "stageNo": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "nullable": true
+          },
+          "totalValue": {
+            "type": "string"
+          },
+          "depositPct": {
+            "type": "string",
+            "nullable": true
+          },
+          "dpPct": {
+            "type": "string",
+            "nullable": true
+          },
+          "paymentTerms": {
+            "type": "string",
+            "nullable": true
+          },
+          "clientSignedDate": {
+            "type": "string",
+            "nullable": true
+          },
+          "approvedDate": {
+            "type": "string",
+            "nullable": true
+          },
+          "approvalRequestId": {
+            "type": "string",
+            "nullable": true
+          },
+          "frozen": {
+            "type": "boolean"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "verifikasi",
+              "menunggu_approval",
+              "menunggu_ttd_klien",
+              "aktif",
+              "dalam_pembatalan",
+              "selesai",
+              "batal"
+            ]
+          },
+          "legalVerifiedBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "legalVerifiedAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "opsVerifiedBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "opsVerifiedAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "client": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "legalName": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "legalName"
+            ]
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "createdBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "updatedAt": {
+            "type": "string"
+          },
+          "updatedBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "deletedAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "parentPo": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "poNo": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "draft",
+                  "verifikasi",
+                  "menunggu_approval",
+                  "menunggu_ttd_klien",
+                  "aktif",
+                  "dalam_pembatalan",
+                  "selesai",
+                  "batal"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "poNo",
+              "status"
+            ],
+            "nullable": true
+          },
+          "purchaseOrderItemsByPo": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "poId": {
+                  "type": "string"
+                },
+                "productId": {
+                  "type": "string"
+                },
+                "parentItemId": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "qtyOrdered": {
+                  "type": "string"
+                },
+                "uom": {
+                  "type": "string"
+                },
+                "unitPrice": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "subtotal": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "tolerancePct": {
+                  "type": "string"
+                },
+                "plannedProductionDate": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "plannedDeliveryDate": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "qtyDelivered": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "menunggu",
+                    "siap",
+                    "produksi",
+                    "qc",
+                    "siap_serah",
+                    "diserahkan"
+                  ]
+                },
+                "createdAt": {
+                  "type": "string"
+                },
+                "createdBy": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "updatedAt": {
+                  "type": "string"
+                },
+                "updatedBy": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "deletedAt": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "product": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "productCode": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "productCode"
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "poId",
+                "productId",
+                "parentItemId",
+                "qtyOrdered",
+                "uom",
+                "unitPrice",
+                "subtotal",
+                "tolerancePct",
+                "plannedProductionDate",
+                "plannedDeliveryDate",
+                "qtyDelivered",
+                "status",
+                "createdAt",
+                "createdBy",
+                "updatedAt",
+                "updatedBy",
+                "deletedAt",
+                "product"
+              ]
+            }
+          },
+          "productionStagesByMasterPo": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "masterPoId": {
+                  "type": "string"
+                },
+                "stageNo": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "plannedQty": {
+                  "type": "string"
+                },
+                "plannedDate": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "partialPoId": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "rencana",
+                    "po_dibuat",
+                    "selesai",
+                    "dibekukan",
+                    "batal"
+                  ]
+                },
+                "createdAt": {
+                  "type": "string"
+                },
+                "createdBy": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "updatedAt": {
+                  "type": "string"
+                },
+                "updatedBy": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "deletedAt": {
+                  "type": "string",
+                  "nullable": true
+                }
+              },
+              "required": [
+                "id",
+                "masterPoId",
+                "stageNo",
+                "plannedQty",
+                "plannedDate",
+                "partialPoId",
+                "status",
+                "createdAt",
+                "createdBy",
+                "updatedAt",
+                "updatedBy",
+                "deletedAt"
+              ]
+            }
+          },
+          "purchaseOrdersByParentPo": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "poNo": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "draft",
+                    "verifikasi",
+                    "menunggu_approval",
+                    "menunggu_ttd_klien",
+                    "aktif",
+                    "dalam_pembatalan",
+                    "selesai",
+                    "batal"
+                  ]
+                },
+                "stageNo": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "nullable": true
+                },
+                "totalValue": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "poNo",
+                "status",
+                "stageNo",
+                "totalValue"
+              ]
+            }
+          },
+          "documentCount": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "verifications": {
+            "type": "object",
+            "properties": {
+              "legal": {
+                "type": "object",
+                "properties": {
+                  "by": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "byName": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "at": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "by",
+                  "byName",
+                  "at"
+                ],
+                "nullable": true
+              },
+              "ops": {
+                "type": "object",
+                "properties": {
+                  "by": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "byName": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "at": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "by",
+                  "byName",
+                  "at"
+                ],
+                "nullable": true
+              }
+            },
+            "required": [
+              "legal",
+              "ops"
+            ]
+          },
+          "commitment": {
+            "type": "object",
+            "properties": {
+              "ordered": {
+                "type": "string"
+              },
+              "allocated": {
+                "type": "string"
+              },
+              "remaining": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "ordered",
+              "allocated",
+              "remaining"
+            ],
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "poNo",
+          "poType",
+          "parentPoId",
+          "clientId",
+          "projectId",
+          "agreementId",
+          "stageNo",
+          "totalValue",
+          "depositPct",
+          "dpPct",
+          "paymentTerms",
+          "clientSignedDate",
+          "approvedDate",
+          "approvalRequestId",
+          "frozen",
+          "status",
+          "legalVerifiedBy",
+          "legalVerifiedAt",
+          "opsVerifiedBy",
+          "opsVerifiedAt",
+          "client",
+          "createdAt",
+          "createdBy",
+          "updatedAt",
+          "updatedBy",
+          "deletedAt",
+          "parentPo",
+          "purchaseOrderItemsByPo",
+          "productionStagesByMasterPo",
+          "purchaseOrdersByParentPo",
+          "documentCount",
+          "verifications",
+          "commitment"
+        ]
+      },
+      "PoPageDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "poNo": {
+                  "type": "string"
+                },
+                "poType": {
+                  "type": "string",
+                  "enum": [
+                    "sekaligus",
+                    "induk",
+                    "parsial",
+                    "bpom",
+                    "desain",
+                    "tambahan"
+                  ]
+                },
+                "parentPoId": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "clientId": {
+                  "type": "string"
+                },
+                "projectId": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "agreementId": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "stageNo": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "nullable": true
+                },
+                "totalValue": {
+                  "type": "string"
+                },
+                "depositPct": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "dpPct": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "paymentTerms": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "clientSignedDate": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "approvedDate": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "approvalRequestId": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "frozen": {
+                  "type": "boolean"
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "draft",
+                    "verifikasi",
+                    "menunggu_approval",
+                    "menunggu_ttd_klien",
+                    "aktif",
+                    "dalam_pembatalan",
+                    "selesai",
+                    "batal"
+                  ]
+                },
+                "legalVerifiedBy": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "legalVerifiedAt": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "opsVerifiedBy": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "opsVerifiedAt": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "client": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "legalName": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "legalName"
+                  ]
+                },
+                "createdAt": {
+                  "type": "string"
+                },
+                "createdBy": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "updatedAt": {
+                  "type": "string"
+                },
+                "updatedBy": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "deletedAt": {
+                  "type": "string",
+                  "nullable": true
+                }
+              },
+              "required": [
+                "id",
+                "poNo",
+                "poType",
+                "parentPoId",
+                "clientId",
+                "projectId",
+                "agreementId",
+                "stageNo",
+                "totalValue",
+                "depositPct",
+                "dpPct",
+                "paymentTerms",
+                "clientSignedDate",
+                "approvedDate",
+                "approvalRequestId",
+                "frozen",
+                "status",
+                "legalVerifiedBy",
+                "legalVerifiedAt",
+                "opsVerifiedBy",
+                "opsVerifiedAt",
+                "client",
+                "createdAt",
+                "createdBy",
+                "updatedAt",
+                "updatedBy",
+                "deletedAt"
+              ]
+            }
+          },
+          "meta": {
+            "type": "object",
+            "properties": {
+              "page": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "pageSize": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "total": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "page",
+              "pageSize",
+              "total"
+            ]
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
+      },
+      "UpdatePoDto": {
+        "type": "object",
+        "properties": {
+          "projectId": {
+            "type": "string",
+            "pattern": "^\\d+$",
+            "nullable": true
+          },
+          "agreementId": {
+            "type": "string",
+            "pattern": "^\\d+$",
+            "nullable": true
+          },
+          "paymentTerms": {
+            "type": "string",
+            "maxLength": 2000,
+            "nullable": true
+          },
+          "depositPct": {
+            "type": "string",
+            "pattern": "^\\d{1,3}(\\.\\d{1,2})?$",
+            "nullable": true
+          },
+          "dpPct": {
+            "type": "string",
+            "pattern": "^\\d{1,3}(\\.\\d{1,2})?$",
+            "nullable": true
+          },
+          "totalValue": {
+            "type": "string",
+            "pattern": "^\\d{1,16}(\\.\\d{1,2})?$"
+          },
+          "clientSignedDate": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "PoCommitmentDto": {
+        "type": "object",
+        "properties": {
+          "poId": {
+            "type": "string"
+          },
+          "frozen": {
+            "type": "boolean"
+          },
+          "totals": {
+            "type": "object",
+            "properties": {
+              "ordered": {
+                "type": "string"
+              },
+              "allocated": {
+                "type": "string"
+              },
+              "remaining": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "ordered",
+              "allocated",
+              "remaining"
+            ]
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "itemId": {
+                  "type": "string"
+                },
+                "productId": {
+                  "type": "string"
+                },
+                "productName": {
+                  "type": "string"
+                },
+                "uom": {
+                  "type": "string"
+                },
+                "ordered": {
+                  "type": "string"
+                },
+                "allocated": {
+                  "type": "string"
+                },
+                "remaining": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "itemId",
+                "productId",
+                "productName",
+                "uom",
+                "ordered",
+                "allocated",
+                "remaining"
+              ]
+            }
+          }
+        },
+        "required": [
+          "poId",
+          "frozen",
+          "totals",
+          "items"
+        ]
+      },
+      "AddItemDto": {
+        "type": "object",
+        "properties": {
+          "productId": {
+            "type": "string",
+            "pattern": "^\\d+$"
+          },
+          "parentItemId": {
+            "type": "string",
+            "pattern": "^\\d+$"
+          },
+          "qtyOrdered": {
+            "type": "string",
+            "pattern": "^\\d{1,15}(\\.\\d{1,3})?$"
+          },
+          "uom": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 20
+          },
+          "unitPrice": {
+            "type": "string",
+            "pattern": "^\\d{1,16}(\\.\\d{1,2})?$"
+          },
+          "tolerancePct": {
+            "type": "string",
+            "pattern": "^\\d{1,3}(\\.\\d{1,2})?$"
+          },
+          "plannedProductionDate": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "plannedDeliveryDate": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          }
+        },
+        "required": [
+          "productId",
+          "qtyOrdered",
+          "uom"
+        ]
+      },
+      "PoItemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "poId": {
+            "type": "string"
+          },
+          "productId": {
+            "type": "string"
+          },
+          "parentItemId": {
+            "type": "string",
+            "nullable": true
+          },
+          "qtyOrdered": {
+            "type": "string"
+          },
+          "uom": {
+            "type": "string"
+          },
+          "unitPrice": {
+            "type": "string",
+            "nullable": true
+          },
+          "subtotal": {
+            "type": "string",
+            "nullable": true
+          },
+          "tolerancePct": {
+            "type": "string"
+          },
+          "plannedProductionDate": {
+            "type": "string",
+            "nullable": true
+          },
+          "plannedDeliveryDate": {
+            "type": "string",
+            "nullable": true
+          },
+          "qtyDelivered": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "menunggu",
+              "siap",
+              "produksi",
+              "qc",
+              "siap_serah",
+              "diserahkan"
+            ]
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "createdBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "updatedAt": {
+            "type": "string"
+          },
+          "updatedBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "deletedAt": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "poId",
+          "productId",
+          "parentItemId",
+          "qtyOrdered",
+          "uom",
+          "unitPrice",
+          "subtotal",
+          "tolerancePct",
+          "plannedProductionDate",
+          "plannedDeliveryDate",
+          "qtyDelivered",
+          "status",
+          "createdAt",
+          "createdBy",
+          "updatedAt",
+          "updatedBy",
+          "deletedAt"
+        ]
+      },
+      "UpdateItemDto": {
+        "type": "object",
+        "properties": {
+          "parentItemId": {
+            "type": "string",
+            "pattern": "^\\d+$"
+          },
+          "qtyOrdered": {
+            "type": "string",
+            "pattern": "^\\d{1,15}(\\.\\d{1,3})?$"
+          },
+          "uom": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 20
+          },
+          "unitPrice": {
+            "type": "string",
+            "pattern": "^\\d{1,16}(\\.\\d{1,2})?$"
+          },
+          "tolerancePct": {
+            "type": "string",
+            "pattern": "^\\d{1,3}(\\.\\d{1,2})?$"
+          },
+          "plannedProductionDate": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "plannedDeliveryDate": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          }
+        },
+        "additionalProperties": false
+      },
+      "CreateStageDto": {
+        "type": "object",
+        "properties": {
+          "stageNo": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 999
+          },
+          "plannedQty": {
+            "type": "string",
+            "pattern": "^\\d{1,15}(\\.\\d{1,3})?$"
+          },
+          "plannedDate": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          }
+        },
+        "required": [
+          "stageNo",
+          "plannedQty"
+        ]
+      },
+      "PoStageDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "masterPoId": {
+            "type": "string"
+          },
+          "stageNo": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "plannedQty": {
+            "type": "string"
+          },
+          "plannedDate": {
+            "type": "string",
+            "nullable": true
+          },
+          "partialPoId": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "rencana",
+              "po_dibuat",
+              "selesai",
+              "dibekukan",
+              "batal"
+            ]
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "createdBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "updatedAt": {
+            "type": "string"
+          },
+          "updatedBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "deletedAt": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "masterPoId",
+          "stageNo",
+          "plannedQty",
+          "plannedDate",
+          "partialPoId",
+          "status",
+          "createdAt",
+          "createdBy",
+          "updatedAt",
+          "updatedBy",
+          "deletedAt"
         ]
       },
       "CreateAgreementDto": {
@@ -6434,6 +10919,641 @@
           "expiringWithinDays",
           "counts",
           "attention"
+        ]
+      },
+      "DashboardCsDto": {
+        "type": "object",
+        "properties": {
+          "generatedAt": {
+            "type": "string"
+          },
+          "counts": {
+            "type": "object",
+            "properties": {
+              "productsInBpom": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "newClients": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "clientsAwaitingDocuments": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "productsAwaitingSampleApproval": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "productsInDevelopment": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "myOpenTasks": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "followUpsToday": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "approvalsWaiting": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "productsInBpom",
+              "newClients",
+              "clientsAwaitingDocuments",
+              "productsAwaitingSampleApproval",
+              "productsInDevelopment",
+              "myOpenTasks",
+              "followUpsToday",
+              "approvalsWaiting"
+            ]
+          },
+          "followUps": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "detail": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "clientName": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "date": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "ref": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "id"
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "title",
+                "ref"
+              ]
+            }
+          },
+          "awaitingDocuments": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "detail": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "clientName": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "date": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "ref": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "id"
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "title",
+                "ref"
+              ]
+            }
+          },
+          "awaitingSample": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "detail": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "clientName": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "date": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "ref": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "id"
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "title",
+                "ref"
+              ]
+            }
+          },
+          "inBpom": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "detail": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "clientName": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "date": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "ref": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "id"
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "title",
+                "ref"
+              ]
+            }
+          },
+          "waitingModules": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "generatedAt",
+          "counts",
+          "followUps",
+          "awaitingDocuments",
+          "awaitingSample",
+          "inBpom",
+          "waitingModules"
+        ]
+      },
+      "DashboardLegalDto": {
+        "type": "object",
+        "properties": {
+          "generatedAt": {
+            "type": "string"
+          },
+          "expiringWithinDays": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "counts": {
+            "type": "object",
+            "properties": {
+              "agreementsExpiring": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "agreementsUnsigned": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "agreementsDraft": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "agreementsInReview": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "agreementsAwaitingSignature": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "myOpenTasks": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "approvalsWaiting": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "openDeadlines": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "overdueDeadlines": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "firstProductionNear": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "agreementsExpiring",
+              "agreementsUnsigned",
+              "agreementsDraft",
+              "agreementsInReview",
+              "agreementsAwaitingSignature",
+              "myOpenTasks",
+              "approvalsWaiting",
+              "openDeadlines",
+              "overdueDeadlines",
+              "firstProductionNear"
+            ]
+          },
+          "deadlineWarningDays": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "deadlines": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "detail": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "clientName": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "date": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "ref": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "id"
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "title",
+                "ref"
+              ]
+            }
+          },
+          "expiring": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "detail": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "clientName": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "date": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "ref": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "id"
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "title",
+                "ref"
+              ]
+            }
+          },
+          "unsigned": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "detail": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "clientName": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "date": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "ref": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "id"
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "title",
+                "ref"
+              ]
+            }
+          },
+          "waitingModules": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "generatedAt",
+          "expiringWithinDays",
+          "counts",
+          "deadlineWarningDays",
+          "deadlines",
+          "expiring",
+          "unsigned",
+          "waitingModules"
+        ]
+      },
+      "DashboardOpsDto": {
+        "type": "object",
+        "properties": {
+          "generatedAt": {
+            "type": "string"
+          },
+          "counts": {
+            "type": "object",
+            "properties": {
+              "productsReady": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "productsNotReady": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "projectsAwaitingFeasibility": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "openTasks": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "overdueTasks": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "approvalsWaiting": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "productsReady",
+              "productsNotReady",
+              "projectsAwaitingFeasibility",
+              "openTasks",
+              "overdueTasks",
+              "approvalsWaiting"
+            ]
+          },
+          "workload": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "userId": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "openTasks": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "userId",
+                "name",
+                "openTasks"
+              ]
+            }
+          },
+          "notReadyProducts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "detail": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "clientName": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "date": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "ref": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "id"
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "title",
+                "ref"
+              ]
+            }
+          },
+          "waitingModules": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "generatedAt",
+          "counts",
+          "workload",
+          "notReadyProducts",
+          "waitingModules"
         ]
       },
       "CreateHolidayDto": {

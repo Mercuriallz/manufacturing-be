@@ -4,7 +4,12 @@ import { idString } from '../../common/http/ids';
 import { paginationSchema } from '../../common/pagination/pagination';
 
 /** Entitas yang dapat menjadi induk task pada L6. Daftar bertambah seiring modul domain lain selesai. */
-export const TASK_ENTITY_TYPES = ['clients', 'products', 'projects'] as const;
+export const TASK_ENTITY_TYPES = [
+  'clients',
+  'products',
+  'projects',
+  'bpom_notifications',
+] as const;
 
 /**
  * `status`, `isOverdue`, `completedAt`, dan `deadlineId` tidak diterima dari klien: status lewat transisi, "terlambat"

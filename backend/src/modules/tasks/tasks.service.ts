@@ -80,12 +80,22 @@ export class TasksService {
               },
               select: { id: true },
             })
-          : await tx.project.findFirst({
-              where: {
-                AND: [{ id }, w('Project') as Prisma.ProjectWhereInput],
-              },
-              select: { id: true },
-            });
+          : type === 'projects'
+            ? await tx.project.findFirst({
+                where: {
+                  AND: [{ id }, w('Project') as Prisma.ProjectWhereInput],
+                },
+                select: { id: true },
+              })
+            : await tx.bpomNotification.findFirst({
+                where: {
+                  AND: [
+                    { id },
+                    w('BpomNotification') as Prisma.BpomNotificationWhereInput,
+                  ],
+                },
+                select: { id: true },
+              });
     if (!found) return notFound('Entitas induk task');
   }
 

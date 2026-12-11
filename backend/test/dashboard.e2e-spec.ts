@@ -2,7 +2,14 @@ import { INestApplication } from '@nestjs/common';
 import { PrismaService } from '../src/common/prisma/prisma.service';
 import { ObjectStorage } from '../src/modules/documents/object-storage';
 import { FakeStorage, flow, V } from './support/flow';
-import { as, createApp, http, loginAs, uniq } from './support/helpers';
+import {
+  as,
+  createApp,
+  http,
+  loginAs,
+  settleLeftoverAgreements,
+  uniq,
+} from './support/helpers';
 
 interface Director {
   counts: Record<string, number>;
@@ -34,6 +41,7 @@ describe('Dashboard Direktur (e2e)', () => {
       .body as Director;
 
   it('angka bertambah sesuai data baru dan daftar perhatian memuat perjanjian & tugas terlambat', async () => {
+    await settleLeftoverAgreements(app);
     const dir = await loginAs(app, 'DIR');
     const cs = await loginAs(app, 'CS');
     const legal = await loginAs(app, 'LEGAL');
