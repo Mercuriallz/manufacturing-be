@@ -11,6 +11,10 @@ export const reportFilterSchema = z.object({
   clientId: idString.optional(),
   party: z.enum(['klien', 'perusahaan', 'eksternal', 'belum']).optional(),
   table: z.enum(RAW_TABLES).optional(),
+  view: z.enum(['lot', 'opname']).optional(),
+  itemType: z
+    .enum(['raw_material', 'packaging', 'packaging_client'])
+    .optional(),
 });
 export class ReportFilterDto extends createZodDto(reportFilterSchema) {}
 export class ReportPreviewDto extends createZodDto(

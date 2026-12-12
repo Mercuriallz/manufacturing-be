@@ -178,6 +178,72 @@ export const REPORTS: ReportDef[] = [
     ],
   },
   {
+    code: 'RP-08',
+    name: 'Persediaan',
+    description:
+      'Tampilan "Stok per lot": saldo, teralokasi, tersedia, status mutu, dan kedaluwarsa (termasuk kemasan khusus klien yang belum terpakai). Tampilan "Hasil opname": selisih hitungan terhadap sistem per lot. Filter Status: mutu lot (tampilan lot) atau status opname.',
+    roles: ['DIR', 'OPS'],
+    filters: [
+      {
+        key: 'view',
+        label: 'Tampilan',
+        type: 'select',
+        options: opt([
+          ['lot', 'Stok per lot'],
+          ['opname', 'Hasil opname'],
+        ]),
+      },
+      {
+        key: 'itemType',
+        label: 'Jenis barang',
+        type: 'select',
+        options: opt([
+          ['raw_material', 'Bahan baku'],
+          ['packaging', 'Kemasan'],
+          ['packaging_client', 'Kemasan khusus klien'],
+        ]),
+      },
+      {
+        key: 'status',
+        label: 'Status',
+        type: 'select',
+        options: opt([
+          ['karantina', 'Lot: karantina'],
+          ['lulus', 'Lot: lulus'],
+          ['ditolak', 'Lot: ditolak'],
+          ['kedaluwarsa', 'Lot: kedaluwarsa'],
+          ['draft', 'Opname: draft'],
+          ['dihitung', 'Opname: dihitung'],
+          ['disetujui', 'Opname: disetujui'],
+        ]),
+      },
+    ],
+  },
+  {
+    code: 'RP-09',
+    name: 'Komplain',
+    description:
+      'Per tiket: klien, PO, Batch, jenis, apakah dalam batas klaim, dan waktu penyelesaian (hari sejak dilaporkan; tiket terbuka dihitung sampai hari ini).',
+    roles: ['DIR', 'CS', 'OPS'],
+    filters: [
+      FROM,
+      TO,
+      { key: 'clientId', label: 'Klien', type: 'client' },
+      {
+        key: 'status',
+        label: 'Status',
+        type: 'select',
+        options: opt([
+          ['baru', 'Baru'],
+          ['investigasi', 'Investigasi'],
+          ['menunggu_klien', 'Menunggu klien'],
+          ['selesai', 'Selesai'],
+          ['ditolak', 'Ditolak'],
+        ]),
+      },
+    ],
+  },
+  {
     code: 'RP-10',
     name: 'Ekspor data mentah',
     description:
@@ -205,7 +271,5 @@ export const REPORTS: ReportDef[] = [
 ];
 
 /** Laporan yang belum dibangun (modulnya sudah ada). Ditampilkan agar jelas bukan terlewat. */
-export const PENDING_REPORTS = [
-  { code: 'RP-08', name: 'Persediaan', needs: 'laporan belum dibuat' },
-  { code: 'RP-09', name: 'Komplain', needs: 'laporan belum dibuat' },
-];
+export const PENDING_REPORTS: { code: string; name: string; needs: string }[] =
+  [];

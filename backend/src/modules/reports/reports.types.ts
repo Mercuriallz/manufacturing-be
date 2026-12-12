@@ -12,7 +12,16 @@ export interface ReportData {
 }
 
 export interface FilterDef {
-  key: 'from' | 'to' | 'status' | 'picUserId' | 'clientId' | 'party' | 'table';
+  key:
+    | 'from'
+    | 'to'
+    | 'status'
+    | 'picUserId'
+    | 'clientId'
+    | 'party'
+    | 'table'
+    | 'view'
+    | 'itemType';
   label: string;
   type: 'date' | 'select' | 'user' | 'client';
   options?: { value: string; label: string }[];

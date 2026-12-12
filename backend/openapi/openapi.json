@@ -8956,6 +8956,31 @@
             }
           },
           {
+            "name": "view",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "lot",
+                "opname"
+              ]
+            }
+          },
+          {
+            "name": "itemType",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "raw_material",
+                "packaging",
+                "packaging_client"
+              ]
+            }
+          },
+          {
             "name": "page",
             "required": false,
             "in": "query",
@@ -9084,6 +9109,31 @@
                 "purchase_order_items",
                 "tasks",
                 "deadlines"
+              ]
+            }
+          },
+          {
+            "name": "view",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "lot",
+                "opname"
+              ]
+            }
+          },
+          {
+            "name": "itemType",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "raw_material",
+                "packaging",
+                "packaging_client"
               ]
             }
           }
@@ -26347,7 +26397,9 @@
                           "picUserId",
                           "clientId",
                           "party",
-                          "table"
+                          "table",
+                          "view",
+                          "itemType"
                         ]
                       },
                       "label": {

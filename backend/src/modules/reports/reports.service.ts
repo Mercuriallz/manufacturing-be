@@ -25,6 +25,32 @@ const EXPORT_LIMIT = 50_000;
 const day = (d: Date | null | undefined) =>
   d ? d.toISOString().slice(0, 10) : null;
 const DAY_MS = 86_400_000;
+const COMPLAINT_TYPE_LABEL: Record<string, string> = {
+  kurang_qty: 'Kekurangan qty',
+  kemasan_rusak: 'Kemasan rusak',
+  cacat_terlihat: 'Cacat terlihat',
+  cacat_tersembunyi: 'Cacat tersembunyi',
+  lainnya: 'Lainnya',
+};
+const COMPLAINT_STATUS_LABEL: Record<string, string> = {
+  baru: 'Baru',
+  investigasi: 'Investigasi',
+  menunggu_klien: 'Menunggu klien',
+  selesai: 'Selesai',
+  ditolak: 'Ditolak',
+};
+const QUALITY_LABEL: Record<string, string> = {
+  karantina: 'Karantina',
+  lulus: 'Lulus',
+  ditolak: 'Ditolak',
+  kedaluwarsa: 'Kedaluwarsa',
+};
+const OPNAME_LABEL: Record<string, string> = {
+  draft: 'Draft',
+  dihitung: 'Dihitung',
+  disetujui: 'Disetujui',
+};
+const COMPLAINT_FINAL = ['selesai', 'ditolak'];
 const CLOSED = ['selesai', 'batal'];
 const PARTY_LABEL: Record<string, string> = {
   klien: 'Klien',
@@ -247,6 +273,10 @@ export class ReportsService {
         return this.deposits(f, user);
       case 'RP-07':
         return this.production(f, user);
+      case 'RP-08':
+        return f.view === 'opname' ? this.opname(f, user) : this.stock(f, user);
+      case 'RP-09':
+        return this.complaints(f, user);
       default:
         return this.raw(f);
     }
@@ -863,6 +893,271 @@ export class ReportsService {
         },
       ],
       rows,
+    };
+  }
+
+  // RP-08 ───────────────────────────────────────────────
+  /** Nama, satuan, dan penanda kemasan khusus untuk lot (item bersifat polimorfik: bahan baku atau kemasan). */
+  private async itemInfo(
+    lots: { itemType: string; itemId: bigint }[],
+  ): Promise<
+    Map<
+      string,
+      { code: string; name: string; uom: string | null; client: string | null }
+    >
+  > {
+    const db = this.prisma.client;
+    const ids = (t: string) => [
+      ...new Set(lots.filter((l) => l.itemType === t).map((l) => l.itemId)),
+    ];
+    const [raws, packs] = await Promise.all([
+      db.rawMaterial.findMany({
+        where: { id: { in: ids('raw_material') } },
+        select: { id: true, code: true, name: true, uom: true },
+      }),
+      db.packagingItem.findMany({
+        where: { id: { in: ids('packaging') } },
+        select: {
+          id: true,
+          code: true,
+          name: true,
+          isClientSpecific: true,
+          client: { select: { legalName: true } },
+        },
+      }),
+    ]);
+    const m = new Map<
+      string,
+      { code: string; name: string; uom: string | null; client: string | null }
+    >();
+    for (const r of raws)
+      m.set(`raw_material:${r.id}`, {
+        code: r.code,
+        name: r.name,
+        uom: r.uom,
+        client: null,
+      });
+    for (const p of packs)
+      m.set(`packaging:${p.id}`, {
+        code: p.code,
+        name: p.name,
+        uom: null,
+        client: p.isClientSpecific
+          ? (p.client?.legalName ?? 'Khusus klien')
+          : null,
+      });
+    return m;
+  }
+
+  private itemTypeWhere(f: ReportFilterDto): Prisma.InventoryBatchWhereInput {
+    if (f.itemType === 'raw_material') return { itemType: 'raw_material' };
+    if (f.itemType === 'packaging') return { itemType: 'packaging' };
+    if (f.itemType === 'packaging_client') return { itemType: 'packaging' };
+    return {};
+  }
+
+  private async stock(f: ReportFilterDto, user: AuthUser): Promise<ReportData> {
+    if (f.status && !(f.status in QUALITY_LABEL))
+      throw new BadRequestException('Status mutu lot tidak dikenal.');
+    const ability = await this.abilities.build(user);
+    const today = this.clock.today();
+    const lots = await this.prisma.client.inventoryBatch.findMany({
+      where: {
+        AND: [
+          this.scope<Prisma.InventoryBatchWhereInput>(
+            ability,
+            'InventoryBatch',
+          ),
+          { deletedAt: null },
+          this.itemTypeWhere(f),
+          ...(f.status ? [{ qualityStatus: f.status }] : []),
+        ],
+      },
+      include: { location: { select: { name: true } } },
+      orderBy: [{ id: 'asc' }],
+      take: EXPORT_LIMIT + 1,
+    });
+    const info = await this.itemInfo(lots);
+    const rows: Row[] = [];
+    for (const l of lots) {
+      const it = info.get(`${l.itemType}:${l.itemId}`);
+      if (f.itemType === 'packaging_client' && !it?.client) continue;
+      rows.push({
+        itemType: l.itemType === 'raw_material' ? 'Bahan baku' : 'Kemasan',
+        code: it?.code ?? null,
+        item: it?.name ?? `#${l.itemId}`,
+        clientSpecific: it?.client ?? null,
+        supplierLot: l.supplierLotNo,
+        location: l.location?.name ?? null,
+        quality: QUALITY_LABEL[l.qualityStatus] ?? l.qualityStatus,
+        qtyOnHand: l.qtyOnHand.toString(),
+        qtyAllocated: l.qtyAllocated.toString(),
+        qtyAvailable: l.qtyOnHand.minus(l.qtyAllocated).toString(),
+        receivedDate: day(l.receivedDate),
+        expiryDate: day(l.expiryDate),
+        daysToExpiry: l.expiryDate
+          ? Math.round((l.expiryDate.getTime() - today.getTime()) / DAY_MS)
+          : null,
+      });
+    }
+    return {
+      columns: [
+        { key: 'itemType', label: 'Jenis' },
+        { key: 'code', label: 'Kode' },
+        { key: 'item', label: 'Barang' },
+        { key: 'clientSpecific', label: 'Kemasan khusus klien' },
+        { key: 'supplierLot', label: 'Lot pemasok' },
+        { key: 'location', label: 'Lokasi' },
+        { key: 'quality', label: 'Status mutu' },
+        { key: 'qtyOnHand', label: 'Saldo', type: 'qty' },
+        { key: 'qtyAllocated', label: 'Teralokasi', type: 'qty' },
+        { key: 'qtyAvailable', label: 'Tersedia', type: 'qty' },
+        { key: 'receivedDate', label: 'Tanggal terima', type: 'date' },
+        { key: 'expiryDate', label: 'Kedaluwarsa', type: 'date' },
+        { key: 'daysToExpiry', label: 'Sisa hari ke kedaluwarsa', type: 'int' },
+      ],
+      rows,
+    };
+  }
+
+  private async opname(
+    f: ReportFilterDto,
+    user: AuthUser,
+  ): Promise<ReportData> {
+    if (f.status && !(f.status in OPNAME_LABEL))
+      throw new BadRequestException('Status opname tidak dikenal.');
+    const ability = await this.abilities.build(user);
+    const lines = await this.prisma.client.stockOpnameLine.findMany({
+      where: {
+        AND: [
+          this.scope<Prisma.StockOpnameLineWhereInput>(
+            ability,
+            'StockOpnameLine',
+          ),
+          { deletedAt: null },
+          {
+            stockOpname: {
+              deletedAt: null,
+              ...(f.status ? { status: f.status } : {}),
+            },
+          },
+          { inventoryBatch: this.itemTypeWhere(f) },
+        ],
+      },
+      include: {
+        stockOpname: {
+          select: {
+            id: true,
+            opnameDate: true,
+            status: true,
+            location: { select: { name: true } },
+          },
+        },
+        inventoryBatch: {
+          select: { itemType: true, itemId: true, supplierLotNo: true },
+        },
+      },
+      orderBy: [{ stockOpnameId: 'asc' }, { id: 'asc' }],
+      take: EXPORT_LIMIT + 1,
+    });
+    const info = await this.itemInfo(lines.map((l) => l.inventoryBatch));
+    const rows: Row[] = [];
+    for (const l of lines) {
+      const it = info.get(
+        `${l.inventoryBatch.itemType}:${l.inventoryBatch.itemId}`,
+      );
+      if (f.itemType === 'packaging_client' && !it?.client) continue;
+      rows.push({
+        opnameId: String(l.stockOpname.id),
+        opnameDate: day(l.stockOpname.opnameDate),
+        location: l.stockOpname.location?.name ?? null,
+        status: OPNAME_LABEL[l.stockOpname.status] ?? l.stockOpname.status,
+        item: it?.name ?? `#${l.inventoryBatch.itemId}`,
+        supplierLot: l.inventoryBatch.supplierLotNo,
+        qtySystem: l.qtySystem.toString(),
+        qtyCounted: l.qtyCounted?.toString() ?? null,
+        variance: l.variance?.toString() ?? null,
+      });
+    }
+    return {
+      columns: [
+        { key: 'opnameId', label: 'No. opname' },
+        { key: 'opnameDate', label: 'Tanggal opname', type: 'date' },
+        { key: 'location', label: 'Lokasi' },
+        { key: 'status', label: 'Status opname' },
+        { key: 'item', label: 'Barang' },
+        { key: 'supplierLot', label: 'Lot pemasok' },
+        { key: 'qtySystem', label: 'Qty sistem', type: 'qty' },
+        { key: 'qtyCounted', label: 'Qty hitung', type: 'qty' },
+        { key: 'variance', label: 'Selisih', type: 'qty' },
+      ],
+      rows,
+    };
+  }
+
+  // RP-09 ───────────────────────────────────────────────
+  private async complaints(
+    f: ReportFilterDto,
+    user: AuthUser,
+  ): Promise<ReportData> {
+    const ability = await this.abilities.build(user);
+    const today = this.clock.today();
+    const filters: Prisma.ComplaintWhereInput[] = [
+      this.scope<Prisma.ComplaintWhereInput>(ability, 'Complaint'),
+      { deletedAt: null },
+    ];
+    if (f.status) filters.push({ status: f.status });
+    if (f.clientId) filters.push({ clientId: BigInt(f.clientId) });
+    const range = this.dateRange(f);
+    if (range) filters.push({ reportedDate: range });
+    const rows = await this.prisma.client.complaint.findMany({
+      where: { AND: filters },
+      include: {
+        client: { select: { legalName: true } },
+        po: { select: { poNo: true } },
+        batch: { select: { batchNo: true } },
+      },
+      orderBy: [{ reportedDate: 'asc' }, { id: 'asc' }],
+      take: EXPORT_LIMIT + 1,
+    });
+    const days = (a: Date, b: Date) =>
+      Math.round((b.getTime() - a.getTime()) / DAY_MS);
+    return {
+      columns: [
+        { key: 'ticketNo', label: 'No. tiket' },
+        { key: 'client', label: 'Klien' },
+        { key: 'po', label: 'PO' },
+        { key: 'batch', label: 'Batch' },
+        { key: 'type', label: 'Jenis' },
+        { key: 'reportedDate', label: 'Tanggal dilaporkan', type: 'date' },
+        { key: 'withinClaim', label: 'Dalam batas klaim' },
+        { key: 'status', label: 'Status' },
+        { key: 'resolvedDate', label: 'Tanggal selesai', type: 'date' },
+        {
+          key: 'daysToResolve',
+          label: 'Waktu penyelesaian (hari)',
+          type: 'int',
+        },
+        { key: 'daysOpen', label: 'Umur tiket terbuka (hari)', type: 'int' },
+      ],
+      rows: rows.map((c) => ({
+        ticketNo: c.ticketNo,
+        client: c.client.legalName,
+        po: c.po?.poNo ?? null,
+        batch: c.batch?.batchNo ?? null,
+        type: COMPLAINT_TYPE_LABEL[c.type] ?? c.type,
+        reportedDate: day(c.reportedDate),
+        withinClaim: c.withinClaimWindow ? 'Ya' : 'Tidak',
+        status: COMPLAINT_STATUS_LABEL[c.status] ?? c.status,
+        resolvedDate: day(c.resolvedDate),
+        daysToResolve:
+          c.status === 'selesai' && c.resolvedDate
+            ? days(c.reportedDate, c.resolvedDate)
+            : null,
+        daysOpen: COMPLAINT_FINAL.includes(c.status)
+          ? null
+          : days(c.reportedDate, today),
+      })),
     };
   }
 

@@ -206,7 +206,7 @@ Per tanggal dokumen ini dibuat. Detail centang ada di `BE-NestJS-Technical-Spec.
 - **Penyerahan dan Berita Acara Serah Terima** (A12), termasuk deadline batas klaim 7 hari kalender dan status Siap Diserahkan → Diserahkan.
 - **Komplain.**
 - **Pengakhiran kerja sama** (hitung tanggal efektif 180 hari kalender, inventarisasi, deadline instruksi kemasan 30 hari) dan pemicu deadline dari modul domain lainnya.
-- **Laporan RP-05..09** dan ekspor PDF; laporan RP-08 (persediaan).
+- **Ekspor PDF** untuk laporan (Excel sudah ada untuk RP-01..RP-10).
 - **Notifikasi email, WhatsApp, web push/PWA** (saat ini hanya in-app).
 - **Unggah file ke MinIO/S3** sungguhan (saat ini ke disk lokal).
 - **2FA, optimistic lock**, CI dan staging.

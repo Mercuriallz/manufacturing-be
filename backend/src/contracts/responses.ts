@@ -767,6 +767,8 @@ const reportFilter = z.object({
     'clientId',
     'party',
     'table',
+    'view',
+    'itemType',
   ]),
   label: z.string(),
   type: z.enum(['date', 'select', 'user', 'client']),
