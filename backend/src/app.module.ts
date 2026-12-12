@@ -11,6 +11,7 @@ import { DepositsModule } from './modules/deposits/deposits.module';
 import { InventoryModule } from './modules/inventory/inventory.module';
 import { ProductionModule } from './modules/production/production.module';
 import { ComplaintsModule } from './modules/complaints/complaints.module';
+import { LegalNoticesModule } from './modules/legal-notices/legal-notices.module';
 import { DeliveryModule } from './modules/delivery/delivery.module';
 import { ReconciliationsModule } from './modules/reconciliations/reconciliations.module';
 import { FinanceModule } from './modules/finance/finance.module';
@@ -42,6 +43,7 @@ import { DocumentsModule } from './modules/documents/documents.module';
     FinanceModule,
     DepositsModule,
     ComplaintsModule,
+    LegalNoticesModule,
     DeliveryModule,
     ReconciliationsModule,
     ProductionModule,

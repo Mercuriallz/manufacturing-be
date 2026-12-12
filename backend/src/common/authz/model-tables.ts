@@ -74,4 +74,5 @@ export const MODEL_TABLES: Record<string, string> = {
   OutboxEvent: 'outbox_events',
   UserSignature: 'user_signatures',
   DocumentSignature: 'document_signatures',
+  LegalNotice: 'legal_notices',
 };

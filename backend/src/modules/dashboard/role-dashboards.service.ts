@@ -28,13 +28,7 @@ const WAITING = {
     'Jadwal produksi yang perlu diinformasikan',
     'Invoice yang perlu ditindaklanjuti',
   ],
-  legal: [
-    'Pemberitahuan yang harus dikirim',
-    'Teguran yang sedang berjalan',
-    'Kewajiban yang belum dipenuhi',
-    'Pengakhiran kerja sama dan risiko wanprestasi',
-    'Status penyelesaian Deposit dan kemasan setelah pengakhiran',
-  ],
+  legal: [] as string[],
   ops: ['Persediaan produk jadi'],
 };
 
@@ -78,6 +72,7 @@ export class RoleDashboardsService {
       ),
       delivery: this.w<Prisma.DeliveryWhereInput>(ability, 'Delivery'),
       complaint: this.w<Prisma.ComplaintWhereInput>(ability, 'Complaint'),
+      notice: this.w<Prisma.LegalNoticeWhereInput>(ability, 'LegalNotice'),
     };
   }
 
@@ -268,6 +263,186 @@ export class RoleDashboardsService {
       qcPendingBatches: qcList.map(batchItem),
       qcFailedBatches: failedList.map(batchItem),
       readyToHandOver: readyList.map(batchItem),
+    };
+  }
+
+  /** Surat hukum untuk Legal (BRD §27): perlu dikirim, teguran berjalan, pengakhiran, risiko wanprestasi, Deposit pascapengakhiran. */
+  private async legalExtras(
+    b: ReturnType<RoleDashboardsService['base']>,
+    today: Date,
+  ) {
+    const db = this.prisma.client;
+    const fmDays =
+      (
+        await db.deadlineRule.findFirst({
+          where: { code: 'DL-09' },
+          select: { amount: true },
+        })
+      )?.amount ?? 60;
+    const fmLimit = new Date(today.getTime() - fmDays * 86_400_000);
+    const inc = {
+      agreement: { select: { agreementNo: true } },
+    } as const;
+    const toSend: Prisma.LegalNoticeWhereInput = {
+      AND: [b.notice, { status: 'disetujui' }],
+    };
+    const warnings: Prisma.LegalNoticeWhereInput = {
+      AND: [b.notice, { noticeType: 'teguran', status: 'berjalan' }],
+    };
+    const terminations: Prisma.LegalNoticeWhereInput = {
+      AND: [
+        b.notice,
+        {
+          noticeType: 'pengakhiran',
+          status: { in: ['berjalan', 'inventarisasi'] },
+        },
+      ],
+    };
+    // Risiko wanprestasi: teguran yang melewati batas perbaikan DL-10, atau Force Majeure melewati batas DL-09
+    const overdueWarningIds = (
+      await db.deadline.findMany({
+        where: {
+          entityType: 'legal_notices',
+          status: 'terlewat',
+          rule: { code: 'DL-10' },
+        },
+        select: { entityId: true },
+      })
+    ).map((d) => d.entityId);
+    const risk: Prisma.LegalNoticeWhereInput = {
+      AND: [
+        b.notice,
+        {
+          OR: [
+            { id: { in: overdueWarningIds }, status: 'berjalan' },
+            {
+              noticeType: 'force_majeure',
+              status: 'berjalan',
+              eventDate: { lt: fmLimit },
+            },
+          ],
+        },
+      ],
+    };
+    const terminatingAgreements = (
+      await db.legalNotice.findMany({
+        where: {
+          noticeType: 'pengakhiran',
+          deletedAt: null,
+          status: { in: ['berjalan', 'inventarisasi', 'selesai'] },
+        },
+        select: { agreementId: true },
+      })
+    ).map((n) => n.agreementId);
+    const deposits: Prisma.DepositWhereInput = {
+      deletedAt: null,
+      status: {
+        in: ['diterima', 'ditahan', 'dalam_pemeriksaan', 'siap_kembali'],
+      },
+      masterPo: { agreementId: { in: terminatingAgreements } },
+    };
+    const [
+      toSendCount,
+      warningsCount,
+      terminationsCount,
+      riskCount,
+      depositCount,
+      toSendList,
+      warningList,
+      terminationList,
+      riskList,
+      depositList,
+    ] = await Promise.all([
+      db.legalNotice.count({ where: toSend }),
+      db.legalNotice.count({ where: warnings }),
+      db.legalNotice.count({ where: terminations }),
+      db.legalNotice.count({ where: risk }),
+      db.deposit.count({ where: deposits }),
+      db.legalNotice.findMany({
+        where: toSend,
+        include: inc,
+        orderBy: { id: 'asc' },
+        take: LIST_LIMIT,
+      }),
+      db.legalNotice.findMany({
+        where: warnings,
+        include: inc,
+        orderBy: { eventDate: 'asc' },
+        take: LIST_LIMIT,
+      }),
+      db.legalNotice.findMany({
+        where: terminations,
+        include: inc,
+        orderBy: { id: 'asc' },
+        take: LIST_LIMIT,
+      }),
+      db.legalNotice.findMany({
+        where: risk,
+        include: inc,
+        orderBy: { id: 'asc' },
+        take: LIST_LIMIT,
+      }),
+      db.deposit.findMany({
+        where: deposits,
+        orderBy: { id: 'asc' },
+        take: LIST_LIMIT,
+        select: {
+          id: true,
+          status: true,
+          masterPo: { select: { poNo: true } },
+        },
+      }),
+    ]);
+    const item = (
+      n: (typeof toSendList)[number],
+      detail: string,
+      date: Date | null,
+    ) => ({
+      id: String(n.id),
+      title: n.agreement.agreementNo,
+      detail,
+      date: day(date),
+      ref: { type: 'legal_notices', id: String(n.id) },
+    });
+    return {
+      counts: {
+        noticesToSend: toSendCount,
+        warningsInProgress: warningsCount,
+        terminationsInProgress: terminationsCount,
+        defaultRisks: riskCount,
+        terminationDeposits: depositCount,
+      },
+      noticesToSend: toSendList.map((n) =>
+        item(n, `${n.noticeType} disetujui, catat tanggal kirim/terima`, null),
+      ),
+      warnings: warningList.map((n) =>
+        item(n, 'Teguran berjalan', n.eventDate),
+      ),
+      terminations: terminationList.map((n) =>
+        item(
+          n,
+          n.status === 'inventarisasi'
+            ? 'Inventarisasi tercatat'
+            : 'Menunggu inventarisasi',
+          n.effectiveDate,
+        ),
+      ),
+      defaultRisks: riskList.map((n) =>
+        item(
+          n,
+          n.noticeType === 'teguran'
+            ? 'Batas perbaikan teguran terlewat'
+            : 'Force Majeure melewati batas hak pengakhiran',
+          n.eventDate,
+        ),
+      ),
+      terminationDeposits: depositList.map((d) => ({
+        id: String(d.id),
+        title: d.masterPo.poNo,
+        detail: `Deposit ${d.status}`,
+        date: null,
+        ref: { type: 'deposits', id: String(d.id) },
+      })),
     };
   }
 
@@ -555,6 +730,7 @@ export class RoleDashboardsService {
         },
       }),
     ]);
+    const extra = await this.legalExtras(b, today);
     return {
       generatedAt: this.clock.now().toISOString(),
       expiringWithinDays: EXPIRING_WITHIN_DAYS,
@@ -570,6 +746,7 @@ export class RoleDashboardsService {
         openDeadlines,
         overdueDeadlines,
         firstProductionNear,
+        ...extra.counts,
       },
       posToVerify: posToVerifyList.map((po) => ({
         id: String(po.id),
@@ -578,6 +755,11 @@ export class RoleDashboardsService {
         detail: 'Menunggu verifikasi Legal',
         ref: { type: 'purchase_orders', id: String(po.id) },
       })),
+      noticesToSend: extra.noticesToSend,
+      warnings: extra.warnings,
+      terminations: extra.terminations,
+      defaultRisks: extra.defaultRisks,
+      terminationDeposits: extra.terminationDeposits,
       deadlineWarningDays: warnDays,
       deadlines: deadlineList.map((d) => ({
         id: String(d.id),

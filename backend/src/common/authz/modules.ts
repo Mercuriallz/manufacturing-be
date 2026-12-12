@@ -52,7 +52,7 @@ export const MODULE_SUBJECTS: Record<string, string[]> = {
     'CommunicationChannel',
   ],
   complaints: ['Complaint'],
-  termination_letters: ['TerminationLetter'],
+  termination_letters: ['LegalNotice'],
   reports: ['Report'],
   activity_logs: ['ActivityLog'],
   users_config: [
@@ -94,11 +94,7 @@ export const ACTION_MAP: Record<string, string[]> = {
 };
 
 /** Subject virtual (bukan tabel). */
-export const VIRTUAL_SUBJECTS = new Set([
-  'Dashboard',
-  'TerminationLetter',
-  'Report',
-]);
+export const VIRTUAL_SUBJECTS = new Set(['Dashboard', 'Report']);
 
 /**
  * Subject yang tidak boleh DIBUAT oleh peran ber-scope `assigned`. Scope `assigned` berarti "mengerjakan record yang

@@ -438,3 +438,21 @@ export type CommunicationLogsDirection =
 
 export const MessageTemplatesChannel = ['in_app', 'email', 'wa'] as const;
 export type MessageTemplatesChannel = (typeof MessageTemplatesChannel)[number];
+
+export const LegalNoticesNoticeType = [
+  'teguran',
+  'force_majeure',
+  'pengakhiran',
+] as const;
+export type LegalNoticesNoticeType = (typeof LegalNoticesNoticeType)[number];
+
+export const LegalNoticesStatus = [
+  'draft',
+  'menunggu_approval',
+  'disetujui',
+  'berjalan',
+  'inventarisasi',
+  'selesai',
+  'batal',
+] as const;
+export type LegalNoticesStatus = (typeof LegalNoticesStatus)[number];

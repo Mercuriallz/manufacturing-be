@@ -4702,6 +4702,277 @@
         ]
       }
     },
+    "/api/v1/legal-notices": {
+      "get": {
+        "operationId": "LegalNoticesList",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 9007199254740991,
+              "default": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "pageSize",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 200,
+              "type": "string"
+            }
+          },
+          {
+            "name": "agreementId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "pattern": "^\\d+$",
+              "type": "string"
+            }
+          },
+          {
+            "name": "noticeType",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "teguran",
+                "force_majeure",
+                "pengakhiran"
+              ]
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "draft",
+                "menunggu_approval",
+                "disetujui",
+                "berjalan",
+                "inventarisasi",
+                "selesai",
+                "batal"
+              ]
+            }
+          },
+          {
+            "name": "open",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "0",
+                "1"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LegalNoticePageDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "legal-notices"
+        ]
+      },
+      "post": {
+        "operationId": "LegalNoticesCreate",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateLegalNoticeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LegalNoticeDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "legal-notices"
+        ]
+      }
+    },
+    "/api/v1/legal-notices/{id}": {
+      "get": {
+        "operationId": "LegalNoticesGet",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LegalNoticeDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "legal-notices"
+        ]
+      },
+      "patch": {
+        "operationId": "LegalNoticesUpdate",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateLegalNoticeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LegalNoticeDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "legal-notices"
+        ]
+      }
+    },
+    "/api/v1/legal-notices/{id}/available-transitions": {
+      "get": {
+        "operationId": "LegalNoticesAvailableTransitions",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AvailableTransitionsDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "legal-notices"
+        ]
+      }
+    },
+    "/api/v1/legal-notices/{id}/transitions": {
+      "post": {
+        "operationId": "LegalNoticesTransition",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TransitionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransitionResultDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "legal-notices"
+        ]
+      }
+    },
     "/api/v1/deliveries": {
       "get": {
         "operationId": "DeliveryList",
@@ -18099,6 +18370,682 @@
         },
         "additionalProperties": false
       },
+      "LegalNoticePageDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "agreementId": {
+                  "type": "string"
+                },
+                "noticeType": {
+                  "type": "string",
+                  "enum": [
+                    "teguran",
+                    "force_majeure",
+                    "pengakhiran"
+                  ]
+                },
+                "typeLabel": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "draft",
+                    "menunggu_approval",
+                    "disetujui",
+                    "berjalan",
+                    "inventarisasi",
+                    "selesai",
+                    "batal"
+                  ]
+                },
+                "description": {
+                  "type": "string"
+                },
+                "eventDate": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "effectiveDate": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "inventoryDate": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "resolution": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "resolvedDate": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "picUserId": {
+                  "type": "string"
+                },
+                "approvalRequestId": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "agreement": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "agreementNo": {
+                      "type": "string"
+                    },
+                    "project": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "clientId": {
+                          "type": "string"
+                        },
+                        "client": {
+                          "type": "object",
+                          "properties": {
+                            "legalName": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "legalName"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "clientId",
+                        "client"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "agreementNo",
+                    "project"
+                  ]
+                },
+                "picUser": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name"
+                  ]
+                },
+                "approvalRequest": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string"
+                    },
+                    "currentStep": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "nullable": true
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "status",
+                    "currentStep"
+                  ],
+                  "nullable": true
+                },
+                "isOpen": {
+                  "type": "boolean"
+                },
+                "deadline": {
+                  "type": "object",
+                  "properties": {
+                    "ruleCode": {
+                      "type": "string"
+                    },
+                    "dueDate": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "ruleCode",
+                    "dueDate",
+                    "status"
+                  ],
+                  "nullable": true
+                },
+                "noticeDays": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "nullable": true
+                },
+                "fmDaysRunning": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "nullable": true
+                },
+                "terminationRightTriggered": {
+                  "type": "boolean"
+                },
+                "obligations": {
+                  "type": "object",
+                  "properties": {
+                    "openPurchaseOrders": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "poNo": {
+                            "type": "string"
+                          },
+                          "status": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "poNo",
+                          "status"
+                        ]
+                      }
+                    },
+                    "unpaidInvoices": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "invoiceNo": {
+                            "type": "string"
+                          },
+                          "status": {
+                            "type": "string"
+                          },
+                          "outstanding": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "invoiceNo",
+                          "status",
+                          "outstanding"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "openPurchaseOrders",
+                    "unpaidInvoices"
+                  ],
+                  "nullable": true
+                },
+                "createdAt": {
+                  "type": "string"
+                },
+                "createdBy": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "updatedAt": {
+                  "type": "string"
+                },
+                "updatedBy": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "deletedAt": {
+                  "type": "string",
+                  "nullable": true
+                }
+              },
+              "required": [
+                "id",
+                "agreementId",
+                "noticeType",
+                "typeLabel",
+                "status",
+                "description",
+                "eventDate",
+                "effectiveDate",
+                "inventoryDate",
+                "resolution",
+                "resolvedDate",
+                "picUserId",
+                "approvalRequestId",
+                "agreement",
+                "picUser",
+                "approvalRequest",
+                "isOpen",
+                "deadline",
+                "noticeDays",
+                "fmDaysRunning",
+                "terminationRightTriggered",
+                "obligations",
+                "createdAt",
+                "createdBy",
+                "updatedAt",
+                "updatedBy",
+                "deletedAt"
+              ]
+            }
+          },
+          "meta": {
+            "type": "object",
+            "properties": {
+              "page": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "pageSize": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "total": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "page",
+              "pageSize",
+              "total"
+            ]
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
+      },
+      "LegalNoticeDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "agreementId": {
+            "type": "string"
+          },
+          "noticeType": {
+            "type": "string",
+            "enum": [
+              "teguran",
+              "force_majeure",
+              "pengakhiran"
+            ]
+          },
+          "typeLabel": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "menunggu_approval",
+              "disetujui",
+              "berjalan",
+              "inventarisasi",
+              "selesai",
+              "batal"
+            ]
+          },
+          "description": {
+            "type": "string"
+          },
+          "eventDate": {
+            "type": "string",
+            "nullable": true
+          },
+          "effectiveDate": {
+            "type": "string",
+            "nullable": true
+          },
+          "inventoryDate": {
+            "type": "string",
+            "nullable": true
+          },
+          "resolution": {
+            "type": "string",
+            "nullable": true
+          },
+          "resolvedDate": {
+            "type": "string",
+            "nullable": true
+          },
+          "picUserId": {
+            "type": "string"
+          },
+          "approvalRequestId": {
+            "type": "string",
+            "nullable": true
+          },
+          "agreement": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "agreementNo": {
+                "type": "string"
+              },
+              "project": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "clientId": {
+                    "type": "string"
+                  },
+                  "client": {
+                    "type": "object",
+                    "properties": {
+                      "legalName": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "legalName"
+                    ]
+                  }
+                },
+                "required": [
+                  "id",
+                  "clientId",
+                  "client"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "agreementNo",
+              "project"
+            ]
+          },
+          "picUser": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ]
+          },
+          "approvalRequest": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              },
+              "currentStep": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991,
+                "nullable": true
+              }
+            },
+            "required": [
+              "id",
+              "status",
+              "currentStep"
+            ],
+            "nullable": true
+          },
+          "isOpen": {
+            "type": "boolean"
+          },
+          "deadline": {
+            "type": "object",
+            "properties": {
+              "ruleCode": {
+                "type": "string"
+              },
+              "dueDate": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "ruleCode",
+              "dueDate",
+              "status"
+            ],
+            "nullable": true
+          },
+          "noticeDays": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "nullable": true
+          },
+          "fmDaysRunning": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "nullable": true
+          },
+          "terminationRightTriggered": {
+            "type": "boolean"
+          },
+          "obligations": {
+            "type": "object",
+            "properties": {
+              "openPurchaseOrders": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "poNo": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "poNo",
+                    "status"
+                  ]
+                }
+              },
+              "unpaidInvoices": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "invoiceNo": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string"
+                    },
+                    "outstanding": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "invoiceNo",
+                    "status",
+                    "outstanding"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "openPurchaseOrders",
+              "unpaidInvoices"
+            ],
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "createdBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "updatedAt": {
+            "type": "string"
+          },
+          "updatedBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "deletedAt": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "agreementId",
+          "noticeType",
+          "typeLabel",
+          "status",
+          "description",
+          "eventDate",
+          "effectiveDate",
+          "inventoryDate",
+          "resolution",
+          "resolvedDate",
+          "picUserId",
+          "approvalRequestId",
+          "agreement",
+          "picUser",
+          "approvalRequest",
+          "isOpen",
+          "deadline",
+          "noticeDays",
+          "fmDaysRunning",
+          "terminationRightTriggered",
+          "obligations",
+          "createdAt",
+          "createdBy",
+          "updatedAt",
+          "updatedBy",
+          "deletedAt"
+        ]
+      },
+      "CreateLegalNoticeDto": {
+        "type": "object",
+        "properties": {
+          "agreementId": {
+            "type": "string",
+            "pattern": "^\\d+$"
+          },
+          "noticeType": {
+            "type": "string",
+            "enum": [
+              "teguran",
+              "force_majeure",
+              "pengakhiran"
+            ]
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          }
+        },
+        "required": [
+          "agreementId",
+          "noticeType",
+          "description"
+        ],
+        "additionalProperties": false
+      },
+      "UpdateLegalNoticeDto": {
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          },
+          "eventDate": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+            "nullable": true
+          },
+          "effectiveDate": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+            "nullable": true
+          },
+          "inventoryDate": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+            "nullable": true
+          },
+          "resolution": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
       "DeliveryPageDto": {
         "type": "object",
         "properties": {
@@ -25703,6 +26650,31 @@
                 "type": "integer",
                 "minimum": -9007199254740991,
                 "maximum": 9007199254740991
+              },
+              "noticesToSend": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "warningsInProgress": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "terminationsInProgress": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "defaultRisks": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "terminationDeposits": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
               }
             },
             "required": [
@@ -25716,8 +26688,243 @@
               "openDeadlines",
               "overdueDeadlines",
               "firstProductionNear",
-              "posToVerify"
+              "posToVerify",
+              "noticesToSend",
+              "warningsInProgress",
+              "terminationsInProgress",
+              "defaultRisks",
+              "terminationDeposits"
             ]
+          },
+          "noticesToSend": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "detail": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "clientName": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "date": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "ref": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "id"
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "title",
+                "ref"
+              ]
+            }
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "detail": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "clientName": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "date": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "ref": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "id"
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "title",
+                "ref"
+              ]
+            }
+          },
+          "terminations": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "detail": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "clientName": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "date": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "ref": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "id"
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "title",
+                "ref"
+              ]
+            }
+          },
+          "defaultRisks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "detail": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "clientName": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "date": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "ref": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "id"
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "title",
+                "ref"
+              ]
+            }
+          },
+          "terminationDeposits": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "detail": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "clientName": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "date": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "ref": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "id"
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "title",
+                "ref"
+              ]
+            }
           },
           "posToVerify": {
             "type": "array",
@@ -25919,6 +27126,11 @@
           "generatedAt",
           "expiringWithinDays",
           "counts",
+          "noticesToSend",
+          "warnings",
+          "terminations",
+          "defaultRisks",
+          "terminationDeposits",
           "posToVerify",
           "deadlineWarningDays",
           "deadlines",

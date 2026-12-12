@@ -525,6 +525,27 @@ async function main() {
       },
     });
 
+  // Surat hukum (BRD §27): teguran, Force Majeure, pengakhiran = satu langkah setujui oleh Direktur (default; konfigurasi perusahaan)
+  for (const transactionType of [
+    'warning_letter',
+    'force_majeure',
+    'termination',
+  ]) {
+    const exists = await prisma.approvalWorkflow.findFirst({
+      where: { transactionType, deletedAt: null },
+    });
+    if (!exists)
+      await prisma.approvalWorkflow.create({
+        data: {
+          transactionType,
+          mode: 'salah_satu',
+          approvalWorkflowStepsByWorkflow: {
+            create: [{ stepNo: 1, stepKind: 'setujui', roleId: roleId.DIR }],
+          },
+        },
+      });
+  }
+
   // Purchase Request dan stock opname (FR-IN-05/06): satu langkah setujui oleh Direktur (default; konfigurasi perusahaan)
   for (const transactionType of ['purchase_request', 'stock_opname']) {
     const exists = await prisma.approvalWorkflow.findFirst({

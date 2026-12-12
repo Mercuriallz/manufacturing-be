@@ -486,7 +486,17 @@ export const dashboardLegal = z.object({
     overdueDeadlines: z.number().int(),
     firstProductionNear: z.number().int(),
     posToVerify: z.number().int(),
+    noticesToSend: z.number().int(),
+    warningsInProgress: z.number().int(),
+    terminationsInProgress: z.number().int(),
+    defaultRisks: z.number().int(),
+    terminationDeposits: z.number().int(),
   }),
+  noticesToSend: z.array(dashItem),
+  warnings: z.array(dashItem),
+  terminations: z.array(dashItem),
+  defaultRisks: z.array(dashItem),
+  terminationDeposits: z.array(dashItem),
   posToVerify: z.array(dashItem),
   deadlineWarningDays: z.number().int(),
   deadlines: z.array(dashItem),
@@ -1022,6 +1032,72 @@ export const complaint = z.object({
 });
 export class ComplaintDto extends createZodDto(complaint) {}
 export class ComplaintPageDto extends createZodDto(paginated(complaint)) {}
+
+// ───────── Surat/peristiwa hukum (BRD §27, §35)
+export const legalNotice = z.object({
+  id,
+  agreementId: id,
+  noticeType: z.enum(E.LegalNoticesNoticeType),
+  typeLabel: z.string(),
+  status: z.enum(E.LegalNoticesStatus),
+  description: z.string(),
+  /** Teguran diterima / Force Majeure terjadi / pemberitahuan pengakhiran. Dasar deadline (BR-05). */
+  eventDate: nts,
+  /** Pengakhiran: tanggal efektif (diisi atau dihitung dari pemberitahuan + masa DL-07). */
+  effectiveDate: nts,
+  inventoryDate: nts,
+  resolution: ns,
+  resolvedDate: nts,
+  picUserId: id,
+  approvalRequestId: nid,
+  agreement: z.object({
+    id,
+    agreementNo: z.string(),
+    project: z.object({
+      id,
+      clientId: id,
+      client: z.object({ legalName: z.string() }),
+    }),
+  }),
+  picUser: z.object({ id, name: z.string() }),
+  approvalRequest: z
+    .object({
+      id,
+      status: z.string(),
+      currentStep: z.number().int().nullable(),
+    })
+    .nullable(),
+  isOpen: z.boolean(),
+  /** Deadline yang dibuka dari peristiwa ini (DL-10, DL-08, atau DL-06). */
+  deadline: z
+    .object({ ruleCode: z.string(), dueDate: ts, status: z.string() })
+    .nullable(),
+  /** Pengakhiran: masa pemberitahuan minimum (DL-07), hari kalender. */
+  noticeDays: z.number().int().nullable(),
+  /** Force Majeure berjalan: jumlah hari sejak terjadi. */
+  fmDaysRunning: z.number().int().nullable(),
+  /** FM lebih lama dari batas DL-09: hak pengakhiran muncul (pemicu, bukan tenggat). */
+  terminationRightTriggered: z.boolean(),
+  /** Pengakhiran: PO yang masih berjalan dan invoice belum lunas (BRD §35). Hanya pada detail. */
+  obligations: z
+    .object({
+      openPurchaseOrders: z.array(
+        z.object({ id, poNo: z.string(), status: z.string() }),
+      ),
+      unpaidInvoices: z.array(
+        z.object({
+          id,
+          invoiceNo: z.string(),
+          status: z.string(),
+          outstanding: z.string(),
+        }),
+      ),
+    })
+    .nullable(),
+  ...audit,
+});
+export class LegalNoticeDto extends createZodDto(legalNotice) {}
+export class LegalNoticePageDto extends createZodDto(paginated(legalNotice)) {}
 
 // ───────── Penyerahan dan serah terima (FR-DL-01/02)
 export const delivery = z.object({

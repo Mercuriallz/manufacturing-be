@@ -252,6 +252,7 @@ model Agreement {
   agreementClausesByAgreement    AgreementClause[]    @relation("agreement_clauses_agreement_id")
   agreementAmendmentsByAgreement AgreementAmendment[] @relation("agreement_amendments_agreement_id")
   purchaseOrdersByAgreement      PurchaseOrder[]      @relation("purchase_orders_agreement_id")
+  legalNoticesByAgreement        LegalNotice[]        @relation("legal_notices_agreement_id")
 
   createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
   createdBy BigInt?   @map("created_by")
@@ -1145,6 +1146,7 @@ model User {
   bpomNotificationsByPicUser            BpomNotification[]     @relation("bpom_notifications_pic_user_id")
   projectsByPicCs                       Project[]              @relation("projects_pic_cs_id")
   projectsByPicLegal                    Project[]              @relation("projects_pic_legal_id")
+  legalNoticesByPicUser                 LegalNotice[]          @relation("legal_notices_pic_user_id")
   projectsByPicOps                      Project[]              @relation("projects_pic_ops_id")
   inventoryTransactionsByPicUser        InventoryTransaction[] @relation("inventory_transactions_pic_user_id")
   purchaseRequestsByRequestedByUser     PurchaseRequest[]      @relation("purchase_requests_requested_by")
@@ -1501,6 +1503,7 @@ model ApprovalRequest {
   purchaseOrdersByApprovalRequest   PurchaseOrder[]   @relation("purchase_orders_approval_request_id")
   purchaseRequestsByApprovalRequest PurchaseRequest[] @relation("purchase_requests_approval_request_id")
   stockOpnamesByApprovalRequest     StockOpname[]     @relation("stock_opname_approval_request_id")
+  legalNoticesByApprovalRequest     LegalNotice[]     @relation("legal_notices_approval_request_id")
   depositsByDecisionApproval        Deposit[]         @relation("deposits_decision_approval_id")
   reconciliationsByApprovalRequest  Reconciliation[]  @relation("reconciliations_approval_request_id")
   approvalRecordsByApprovalRequest  ApprovalRecord[]  @relation("approval_records_approval_request_id")
@@ -1912,4 +1915,38 @@ model DocumentSignature {
   @@index([documentId])
   @@index([signerId])
   @@map("document_signatures")
+}
+
+/// Surat/peristiwa hukum pada perjanjian: teguran, Force Majeure, pengakhiran (BRD §27, §35; DL-06, DL-07, DL-08, DL-10).
+model LegalNotice {
+  id                BigInt    @id @default(autoincrement())
+  agreementId       BigInt    @map("agreement_id")
+  noticeType        String    @map("notice_type")
+  status            String    @default("draft")
+  description       String    @db.Text
+  /// Tanggal peristiwa: teguran diterima, Force Majeure terjadi, atau pemberitahuan pengakhiran. Diisi setelah surat disetujui dan dikirim/diterima (BR-05).
+  eventDate         DateTime? @map("event_date") @db.Date
+  /// Pengakhiran: tanggal efektif (≥ tanggal pemberitahuan + masa pemberitahuan DL-07).
+  effectiveDate     DateTime? @map("effective_date") @db.Date
+  /// Pengakhiran: tanggal inventarisasi produk dan kemasan; dasar DL-06.
+  inventoryDate     DateTime? @map("inventory_date") @db.Date
+  resolution        String?   @db.Text
+  resolvedDate      DateTime? @map("resolved_date") @db.Date
+  picUserId         BigInt    @map("pic_user_id")
+  approvalRequestId BigInt?   @map("approval_request_id")
+
+  agreement       Agreement        @relation("legal_notices_agreement_id", fields: [agreementId], references: [id])
+  picUser         User             @relation("legal_notices_pic_user_id", fields: [picUserId], references: [id])
+  approvalRequest ApprovalRequest? @relation("legal_notices_approval_request_id", fields: [approvalRequestId], references: [id])
+
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  createdBy BigInt?   @map("created_by")
+  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  updatedBy BigInt?   @map("updated_by")
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz
+
+  @@index([agreementId])
+  @@index([picUserId])
+  @@index([approvalRequestId])
+  @@map("legal_notices")
 }

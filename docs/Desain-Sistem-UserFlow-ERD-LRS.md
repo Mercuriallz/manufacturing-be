@@ -376,6 +376,7 @@ erDiagram
   projects ||--o{ agreements : diatur
   agreements ||--o{ agreement_clauses : berisi
   agreements ||--o{ agreement_amendments : diubah
+  agreements ||--o{ legal_notices : dikenai
   products ||--o{ sample_iterations : dikembangkan
   products ||--o{ packaging_designs : didesain
   products ||--o{ bpom_notifications : diajukan
@@ -492,6 +493,20 @@ erDiagram
     string amendment_no
     date effective_date
     text summary
+  }
+  legal_notices {
+    bigint id PK
+    bigint agreement_id FK
+    enum notice_type "teguran|force_majeure|pengakhiran"
+    enum status "draft|menunggu_approval|disetujui|berjalan|inventarisasi|selesai|batal"
+    text description
+    date event_date "teguran diterima / FM terjadi / pemberitahuan pengakhiran; diisi setelah surat disetujui (BR-05)"
+    date effective_date "pengakhiran: tanggal efektif, minimal event_date + masa DL-07"
+    date inventory_date "pengakhiran: dasar DL-06"
+    text resolution
+    date resolved_date
+    bigint pic_user_id FK
+    bigint approval_request_id FK
   }
   product_boms {
     bigint id PK
