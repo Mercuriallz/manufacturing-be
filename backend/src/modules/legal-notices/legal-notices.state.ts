@@ -164,16 +164,8 @@ export const legalNoticeMachine = defineMachine<
     record_inventory: {
       to: 'inventarisasi',
       permission: update,
-      guard: (c) =>
-        c.type !== 'pengakhiran'
-          ? [
-              fail(
-                c,
-                'NOTICE_NOT_TERMINATION',
-                'Inventarisasi hanya untuk pengakhiran kerja sama.',
-              ),
-            ]
-          : inventoryGuard(c),
+      applies: (c) => c.type === 'pengakhiran',
+      guard: inventoryGuard,
       blockedCode: 'NOTICE_INVENTORY_BLOCKED',
       blockedMessage: 'Inventarisasi belum dapat dicatat.',
     },

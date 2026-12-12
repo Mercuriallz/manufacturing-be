@@ -63,7 +63,7 @@ describe('legalNoticeMachine', () => {
       await reasons('berjalan', 'record_inventory', {
         inventoryDate: D('2026-12-02'),
       }),
-    ).toEqual(['NOTICE_NOT_TERMINATION']);
+    ).toBeUndefined();
     const t = { type: 'pengakhiran' as const, resolution: 'ok' };
     expect(await reasons('berjalan', 'complete', t)).toEqual([
       'INVENTORY_DATE_REQUIRED',

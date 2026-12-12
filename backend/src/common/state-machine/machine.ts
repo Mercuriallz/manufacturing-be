@@ -6,6 +6,8 @@ export type GuardResult = true | Reason[];
 
 export interface TransitionDef<S extends string, C> {
   to: S;
+  /** Bila ada dan false, aksi tidak relevan untuk record ini: tidak ditawarkan dan ditolak seperti aksi yang tidak ada (bukan "diblokir"). */
+  applies?: (ctx: C) => boolean;
   /** Aturan bisnis yang harus terpenuhi. Mengembalikan alasan, bukan sekadar false, agar UI bisa menjelaskannya. */
   guard?: (ctx: C) => GuardResult | Promise<GuardResult>;
   /** Izin CASL yang dibutuhkan untuk aksi ini (mis. { action: 'approve', subject: 'PurchaseOrder' }). */
@@ -71,6 +73,7 @@ export class Machine<S extends string, C> {
     for (const [action, t] of Object.entries<TransitionDef<S, C>>(
       this.def[state] ?? {},
     )) {
+      if (t.applies && !t.applies(ctx)) continue;
       if (!this.permitted(t, ability)) continue;
       const reasons = await this.evaluate(t, ctx);
       out.push({ action, to: t.to, allowed: reasons.length === 0, reasons });
@@ -80,7 +83,9 @@ export class Machine<S extends string, C> {
 
   /** Validasi satu transisi; mengembalikan state tujuan atau melempar 403 (tanpa izin) / 422 (tidak valid atau guard gagal). */
   async resolve(state: S, action: string, ctx: C, ability?: Can): Promise<S> {
-    const t = this.def[state]?.[action];
+    const found = this.def[state]?.[action];
+    const t =
+      found && (!found.applies || found.applies(ctx)) ? found : undefined;
     if (!t) {
       throw new BusinessRuleError(
         'INVALID_TRANSITION',

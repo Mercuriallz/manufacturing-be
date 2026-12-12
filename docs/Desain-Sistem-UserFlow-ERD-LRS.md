@@ -559,6 +559,10 @@ erDiagram
     bigint approval_request_id FK
     enum status "draft|verifikasi|menunggu_approval|menunggu_ttd_klien|aktif|dalam_pembatalan|selesai|batal"
     bool frozen "BR-14, BRD 34: true = tahap/PO Parsial baru diblokir"
+    datetime legal_verified_at "verifikasi Legal"
+    bigint legal_verified_by FK
+    datetime ops_verified_at "verifikasi Manager Operasional"
+    bigint ops_verified_by FK
   }
   purchase_order_items {
     bigint id PK
@@ -615,6 +619,8 @@ erDiagram
     enum status "menunggu|produksi|tertunda|selesai|menunggu_qc|lulus|gagal"
     text deviation_notes
     bool excess_client_approved
+    bigint delay_reason_id FK "penyebab kendala (F3-c)"
+    text delay_note
   }
   qc_records {
     bigint id PK
@@ -759,6 +765,7 @@ erDiagram
     date opname_date
     bigint location_id FK
     enum status "draft|dihitung|disetujui"
+    bigint approval_request_id FK "selisih jadi transaksi opname hanya setelah disetujui"
   }
   stock_opname_lines {
     bigint id PK
@@ -904,6 +911,11 @@ erDiagram
   communication_logs ||--o{ communication_attachments : lampiran
   communication_logs ||--o| tasks : "jadi follow-up"
   users ||--o{ activity_logs : melakukan
+  users ||--o{ sessions : "login aktif"
+  users ||--o| user_signatures : "tanda tangan gambar"
+  users ||--o{ document_signatures : menandatangani
+  documents ||--o{ document_signatures : "dicap elektronik"
+  checklist_templates ||--o{ checklist_template_items : berisi
 
   users {
     bigint id PK
@@ -913,6 +925,27 @@ erDiagram
     enum user_kind "pengawasan|pelaksana"
     bigint supervisor_id FK
     bool is_active
+    string password_hash "argon2; tidak pernah keluar API"
+    string totp_secret "disiapkan untuk 2FA (belum aktif)"
+    bool totp_enabled
+    int failed_login_count "kunci akun sementara"
+    datetime locked_until
+    datetime last_login_at
+  }
+  sessions {
+    bigint id PK
+    bigint user_id FK
+    string token_hash UK "hash token; token asli tidak disimpan"
+    datetime expires_at
+    datetime last_seen_at
+    string ip
+    string user_agent
+    datetime revoked_at
+  }
+  user_signatures {
+    bigint id PK
+    bigint user_id FK,UK "satu tanda tangan gambar per pengguna"
+    text image_png "data URL PNG, maks sekitar 200 KB"
   }
   roles {
     bigint id PK
@@ -923,7 +956,7 @@ erDiagram
     bigint id PK
     bigint role_id FK
     string module
-    string action "view|manage|verify|approve|submit"
+    string action "view|manage|verify|approve|submit|delegate"
     string scope "all|assigned|own"
   }
   user_roles {
@@ -995,6 +1028,7 @@ erDiagram
     bigint entity_id
     enum channel "in_app|email|wa"
     string message
+    int offset_days "idempoten per (deadline_id, offset_days, user_id)"
     datetime sent_at
     datetime read_at
   }
@@ -1111,10 +1145,59 @@ erDiagram
     json after_data
     text note
     bigint corrects_log_id FK "koreksi"
+    string request_id "korelasi satu request HTTP"
+  }
+  outbox_events {
+    bigint id PK
+    string event_type
+    string aggregate_type
+    bigint aggregate_id
+    json payload
+    datetime published_at "kosong = belum dipublish"
+    int attempts
+  }
+  document_signatures {
+    bigint id PK
+    bigint document_id FK
+    int source_version_no "versi sebelum dicap"
+    int signed_version_no "versi baru hasil cap"
+    bigint signer_id FK
+    string signer_name "snapshot saat tanda tangan"
+    string signer_role
+    text reason
+    string source_sha256
+    string signed_sha256
+    string verify_token UK "dipakai QR, halaman publik /verifikasi/token"
+    datetime signed_at
+  }
+  checklist_templates {
+    bigint id PK
+    string work_type
+    string name
+    bool is_active
+  }
+  checklist_template_items {
+    bigint id PK
+    bigint template_id FK
+    string code
+    string label
+    bool is_auto "otomatis dari data / manual berbukti"
+    bool is_required
+  }
+  system_settings {
+    string key PK
+    json value "mis. konvensi Hari Kerja, tenggat default"
   }
 ```
 
-Tabel konfigurasi yang tidak digambar karena tidak punya relasi penting: `checklist_templates` dan `checklist_template_items` (prasyarat kesiapan per jenis pekerjaan), `message_templates`, `email_accounts`, `whatsapp_integrations`, dan `system_settings`.
+Tabel konfigurasi yang tidak digambar karena tidak punya relasi penting: `message_templates`, `email_accounts`, dan `whatsapp_integrations`. `checklist_templates`, `checklist_template_items`, dan `system_settings` digambar di atas.
+
+Catatan implementasi lapisan inti:
+
+- **`outbox_events`** menampung event domain dalam transaksi yang sama dengan perubahan data. Event dipublish ke listener setelah commit (BR-18 dan aturan lintas domain). `published_at` kosong berarti belum terkirim, `attempts` menghitung percobaan ulang.
+- **`sessions`** menyimpan hash token sesi, bukan token asli. Logout atau pencabutan mengisi `revoked_at`. Login gagal berulang menaikkan `users.failed_login_count` dan mengisi `locked_until`.
+- **`user_signatures` + `document_signatures`**: tanda tangan elektronik internal. Setiap penandatanganan membuat versi dokumen baru (`signed_version_no`) berisi lembar tanda tangan dan QR. Baris `document_signatures` tidak punya endpoint ubah/hapus. Tanda tangan klien tetap dilakukan di luar aplikasi, lalu dokumen bertanda tangan diunggah sebagai versi baru.
+- **`activity_logs`** dan **`inventory_transactions`** append-only (REVOKE UPDATE/DELETE di migrasi).
 
 ## LRS (Logical Record Structure)
 
@@ -1546,6 +1629,84 @@ stateDiagram-v2
 ```
 
 Tidak ada transisi otomatis dari `Ditahan` ke `HakPerusahaan`. Jalur itu selalu melewati `DalamPemeriksaan`, sesuai BRD bagian 15 dan 34.
+
+### Surat Hukum (teguran, Force Majeure, pengakhiran)
+
+Tabel `legal_notices`, satu tabel dengan `notice_type` = `teguran | force_majeure | pengakhiran`. Aksi `record_inventory` hanya muncul untuk jenis pengakhiran (guard `applies` di state machine).
+
+```mermaid
+stateDiagram-v2
+  [*] --> Draft : Legal buat entri
+  Draft --> MenungguApproval : ajukan (surat wajib terlampir)
+  MenungguApproval --> Draft : Direktur menolak / minta revisi
+  MenungguApproval --> Disetujui : Direktur setuju
+  Disetujui --> Berjalan : catat tanggal kirim / terima (eventDate)
+  Berjalan --> Inventarisasi : pengakhiran: catat inventarisasi (membuka DL-06)
+  Berjalan --> Selesai : teguran / FM: selesai (butuh resolusi)
+  Inventarisasi --> Selesai : selesai
+  Draft --> Batal : batalkan (butuh catatan)
+  Disetujui --> Batal : batalkan
+  Berjalan --> Batal : batalkan
+  Selesai --> [*]
+  Batal --> [*]
+  note right of Berjalan
+    Teguran: DL-10 dari tanggal kirim
+    Force Majeure: DL-08 dan batas DL-09
+    Pengakhiran: tanggal efektif = eventDate + DL-07,
+    mengisi agreements.termination_*
+  end note
+```
+
+### Penyerahan dan Berita Acara Serah Terima
+
+```mermaid
+stateDiagram-v2
+  [*] --> Disiapkan : Ops/CS buat penyerahan per Batch
+  Disiapkan --> Dikirim : kirim (metode dikirim)
+  Disiapkan --> Diterima : diambil klien + BA
+  Dikirim --> Diterima : BA (tanggal terima, penerima, dokumen)
+  Diterima --> [*]
+  note right of Disiapkan
+    Ditolak bila QC belum lulus, qty aktual kosong,
+    atau pelunasan belum lunas (BR-09/10)
+  end note
+  note right of Diterima
+    Item PO menjadi diserahkan, membuka DL-05
+    (klaim 7 Hari Kalender dari tanggal terima)
+  end note
+```
+
+### Komplain
+
+```mermaid
+stateDiagram-v2
+  [*] --> Baru : CS catat tiket KMP-YYYY-NNNNN
+  Baru --> Investigasi : mulai (terlihat butuh penyerahan diterima, tersembunyi butuh bukti)
+  Investigasi --> MenungguKlien : minta informasi klien
+  MenungguKlien --> Investigasi : klien membalas
+  Investigasi --> Selesai : resolusi wajib diisi
+  Baru --> Ditolak : ditolak
+  Investigasi --> Ditolak : ditolak
+  MenungguKlien --> Ditolak : ditolak
+  Selesai --> [*]
+  Ditolak --> [*]
+```
+
+### Rekonsiliasi
+
+```mermaid
+stateDiagram-v2
+  [*] --> Draft : dibuat otomatis bila produksi selesai dengan qty kurang, atau manual
+  Draft --> MenungguApproval : ajukan
+  MenungguApproval --> Draft : Direktur menolak
+  MenungguApproval --> Disetujui : Direktur setuju
+  Disetujui --> Selesai : penyelesaian berbukti
+  Selesai --> [*]
+  note right of Draft
+    Selisih qty dihitung sistem,
+    tidak diinput manual
+  end note
+```
 
 ## Sequence diagram
 
