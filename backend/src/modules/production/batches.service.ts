@@ -56,6 +56,17 @@ const include = {
     select: { id: true, qty: true, retainUntil: true, locationId: true },
     orderBy: { id: 'asc' },
   },
+  complaintsByBatch: {
+    where: { deletedAt: null },
+    select: {
+      id: true,
+      ticketNo: true,
+      type: true,
+      status: true,
+      reportedDate: true,
+    },
+    orderBy: { id: 'asc' },
+  },
 } satisfies Prisma.ProductionBatchInclude;
 type Row = Prisma.ProductionBatchGetPayload<{ include: typeof include }>;
 
@@ -84,7 +95,12 @@ export class BatchesService {
     const { productionRecord, ...rest } = row;
     const { po } = productionRecord.poItem;
     const { client, ...poRest } = po;
-    const { qcRecordsByBatch, retainedSamplesByBatch, ...b } = rest;
+    const {
+      qcRecordsByBatch,
+      retainedSamplesByBatch,
+      complaintsByBatch,
+      ...b
+    } = rest;
     return {
       ...b,
       recordStatus: productionRecord.status,
@@ -92,6 +108,7 @@ export class BatchesService {
       client,
       qcRecords: qcRecordsByBatch,
       retainedSamples: retainedSamplesByBatch,
+      complaints: complaintsByBatch,
     };
   }
 

@@ -655,17 +655,19 @@ model HandoverRecord {
 }
 
 model Complaint {
-  id                BigInt   @id @default(autoincrement())
-  ticketNo          String   @unique @map("ticket_no")
-  clientId          BigInt   @map("client_id")
-  poId              BigInt?  @map("po_id")
-  batchId           BigInt?  @map("batch_id")
-  deliveryId        BigInt?  @map("delivery_id")
+  id                BigInt    @id @default(autoincrement())
+  ticketNo          String    @unique @map("ticket_no")
+  clientId          BigInt    @map("client_id")
+  poId              BigInt?   @map("po_id")
+  batchId           BigInt?   @map("batch_id")
+  deliveryId        BigInt?   @map("delivery_id")
   type              String
-  reportedDate      DateTime @map("reported_date") @db.Date
-  withinClaimWindow Boolean  @default(false) @map("within_claim_window")
-  status            String   @default("baru")
-  resolution        String?  @db.Text
+  reportedDate      DateTime  @map("reported_date") @db.Date
+  withinClaimWindow Boolean   @default(false) @map("within_claim_window")
+  status            String    @default("baru")
+  description       String    @db.Text
+  resolution        String?   @db.Text
+  resolvedDate      DateTime? @map("resolved_date") @db.Date
 
   client   Client           @relation("complaints_client_id", fields: [clientId], references: [id])
   po       PurchaseOrder?   @relation("complaints_po_id", fields: [poId], references: [id])

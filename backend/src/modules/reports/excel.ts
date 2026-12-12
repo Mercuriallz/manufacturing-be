@@ -51,6 +51,12 @@ export async function buildWorkbook(
         /^\d{4}-\d{2}-\d{2}$/.test(v)
       ) {
         out[c.key] = new Date(`${v}T00:00:00.000Z`);
+      } else if (
+        (c.type === 'money' || c.type === 'qty') &&
+        typeof v === 'string'
+      ) {
+        // API mengirim desimal sebagai string; Excel butuh angka agar bisa dijumlahkan. Hanya untuk tampilan berkas.
+        out[c.key] = Number(v);
       } else out[c.key] = v;
     }
     ws.addRow(out);
@@ -59,7 +65,14 @@ export async function buildWorkbook(
     const col = ws.getColumn(i + 1);
     if (c.type === 'date') col.numFmt = 'dd-mm-yyyy';
     if (c.type === 'percent') col.numFmt = '0.0"%"';
-    if (c.type === 'int' || c.type === 'percent')
+    if (c.type === 'money') col.numFmt = '#,##0.00';
+    if (c.type === 'qty') col.numFmt = '#,##0.###';
+    if (
+      c.type === 'int' ||
+      c.type === 'percent' ||
+      c.type === 'money' ||
+      c.type === 'qty'
+    )
       col.alignment = { horizontal: 'right' };
   });
   ws.views = [{ state: 'frozen', ySplit: 1 }];

@@ -27,8 +27,6 @@ const WAITING = {
   cs: [
     'Jadwal produksi yang perlu diinformasikan',
     'Invoice yang perlu ditindaklanjuti',
-    'Jadwal pengiriman atau pengambilan',
-    'Komplain yang belum diselesaikan',
   ],
   legal: [
     'Pemberitahuan yang harus dikirim',
@@ -37,13 +35,7 @@ const WAITING = {
     'Pengakhiran kerja sama dan risiko wanprestasi',
     'Status penyelesaian Deposit dan kemasan setelah pengakhiran',
   ],
-  ops: [
-    'Jadwal produksi hari ini dan produksi berjalan',
-    'Produksi terlambat',
-    'Batch menunggu QC dan batch tidak lulus QC',
-    'Produk siap diserahkan',
-    'Persediaan produk jadi',
-  ],
+  ops: ['Persediaan produk jadi'],
 };
 
 /**
@@ -80,6 +72,12 @@ export class RoleDashboardsService {
       project: this.w<Prisma.ProjectWhereInput>(ability, 'Project'),
       agreement: this.w<Prisma.AgreementWhereInput>(ability, 'Agreement'),
       task: this.w<Prisma.TaskWhereInput>(ability, 'Task'),
+      batch: this.w<Prisma.ProductionBatchWhereInput>(
+        ability,
+        'ProductionBatch',
+      ),
+      delivery: this.w<Prisma.DeliveryWhereInput>(ability, 'Delivery'),
+      complaint: this.w<Prisma.ComplaintWhereInput>(ability, 'Complaint'),
     };
   }
 
@@ -93,6 +91,184 @@ export class RoleDashboardsService {
         ],
       },
     });
+  }
+
+  /** Komplain terbuka dan penyerahan terjadwal untuk CS (BRD §26). */
+  private async csExtras(b: ReturnType<RoleDashboardsService['base']>) {
+    const db = this.prisma.client;
+    const complaints: Prisma.ComplaintWhereInput = {
+      AND: [
+        b.complaint,
+        { status: { in: ['baru', 'investigasi', 'menunggu_klien'] } },
+      ],
+    };
+    const deliveries: Prisma.DeliveryWhereInput = {
+      AND: [b.delivery, { status: { in: ['disiapkan', 'dikirim'] } }],
+    };
+    const [openComplaints, scheduledDeliveries, complaintList, deliveryList] =
+      await Promise.all([
+        db.complaint.count({ where: complaints }),
+        db.delivery.count({ where: deliveries }),
+        db.complaint.findMany({
+          where: complaints,
+          orderBy: [{ reportedDate: 'asc' }, { id: 'asc' }],
+          take: LIST_LIMIT,
+          select: {
+            id: true,
+            ticketNo: true,
+            type: true,
+            reportedDate: true,
+            client: { select: { legalName: true } },
+          },
+        }),
+        db.delivery.findMany({
+          where: deliveries,
+          orderBy: [
+            { plannedDate: { sort: 'asc', nulls: 'last' } },
+            { id: 'asc' },
+          ],
+          take: LIST_LIMIT,
+          select: {
+            id: true,
+            method: true,
+            status: true,
+            plannedDate: true,
+            po: {
+              select: { poNo: true, client: { select: { legalName: true } } },
+            },
+          },
+        }),
+      ]);
+    return {
+      counts: { openComplaints, scheduledDeliveries },
+      complaints: complaintList.map((c) => ({
+        id: String(c.id),
+        title: c.ticketNo,
+        detail: c.type,
+        clientName: c.client.legalName,
+        date: day(c.reportedDate),
+        ref: { type: 'complaints', id: String(c.id) },
+      })),
+      deliveries: deliveryList.map((d) => ({
+        id: String(d.id),
+        title: d.po.poNo,
+        detail: `${d.method} · ${d.status}`,
+        clientName: d.po.client.legalName,
+        date: day(d.plannedDate),
+        ref: { type: 'deliveries', id: String(d.id) },
+      })),
+    };
+  }
+
+  /** Produksi, QC, dan kesiapan serah untuk Manager Operasional (BRD §28). */
+  private async opsExtras(
+    b: ReturnType<RoleDashboardsService['base']>,
+    today: Date,
+  ) {
+    const db = this.prisma.client;
+    const running: Prisma.ProductionBatchWhereInput = {
+      AND: [b.batch, { status: { in: ['produksi', 'tertunda'] } }],
+    };
+    const todayBatches: Prisma.ProductionBatchWhereInput = {
+      AND: [
+        b.batch,
+        {
+          productionDate: today,
+          status: { in: ['menunggu', 'produksi', 'tertunda'] },
+        },
+      ],
+    };
+    const readyToHandOver: Prisma.ProductionBatchWhereInput = {
+      AND: [b.batch, { status: 'lulus', deliveryItemsByBatch: { none: {} } }],
+    };
+    const batchItem = (x: {
+      id: bigint;
+      batchNo: string;
+      status: string;
+      productionDate: Date | null;
+      product: { name: string };
+    }) => ({
+      id: String(x.id),
+      title: x.batchNo,
+      detail: x.product.name,
+      date: day(x.productionDate),
+      ref: { type: 'production_batches', id: String(x.id) },
+    });
+    const sel = {
+      id: true,
+      batchNo: true,
+      status: true,
+      productionDate: true,
+      product: { select: { name: true } },
+    } as const;
+    const [
+      productionsRunning,
+      productionsToday,
+      batchesAwaitingQc,
+      batchesFailedQc,
+      batchesReadyToHandOver,
+      overdueRecords,
+      runningList,
+      qcList,
+      failedList,
+      readyList,
+    ] = await Promise.all([
+      db.productionBatch.count({ where: running }),
+      db.productionBatch.count({ where: todayBatches }),
+      db.productionBatch.count({
+        where: { AND: [b.batch, { status: 'menunggu_qc' }] },
+      }),
+      db.productionBatch.count({
+        where: { AND: [b.batch, { status: 'gagal' }] },
+      }),
+      db.productionBatch.count({ where: readyToHandOver }),
+      // produksi terlambat = deadline produksi (DL-02/03) yang terlewat, dihitung Deadline Engine
+      db.deadline.count({
+        where: {
+          entityType: 'production_records',
+          status: 'terlewat',
+          rule: { code: { in: ['DL-02', 'DL-03'] } },
+        },
+      }),
+      db.productionBatch.findMany({
+        where: running,
+        orderBy: { id: 'asc' },
+        take: LIST_LIMIT,
+        select: sel,
+      }),
+      db.productionBatch.findMany({
+        where: { AND: [b.batch, { status: 'menunggu_qc' }] },
+        orderBy: { id: 'asc' },
+        take: LIST_LIMIT,
+        select: sel,
+      }),
+      db.productionBatch.findMany({
+        where: { AND: [b.batch, { status: 'gagal' }] },
+        orderBy: { id: 'asc' },
+        take: LIST_LIMIT,
+        select: sel,
+      }),
+      db.productionBatch.findMany({
+        where: readyToHandOver,
+        orderBy: { id: 'asc' },
+        take: LIST_LIMIT,
+        select: sel,
+      }),
+    ]);
+    return {
+      counts: {
+        productionsRunning,
+        productionsToday,
+        productionsOverdue: overdueRecords,
+        batchesAwaitingQc,
+        batchesFailedQc,
+        batchesReadyToHandOver,
+      },
+      runningBatches: runningList.map(batchItem),
+      qcPendingBatches: qcList.map(batchItem),
+      qcFailedBatches: failedList.map(batchItem),
+      readyToHandOver: readyList.map(batchItem),
+    };
   }
 
   private openTask(extra: Prisma.TaskWhereInput = {}): Prisma.TaskWhereInput {
@@ -212,6 +388,7 @@ export class RoleDashboardsService {
         },
       }),
     ]);
+    const extra = await this.csExtras(b);
     return {
       generatedAt: this.clock.now().toISOString(),
       counts: {
@@ -224,6 +401,7 @@ export class RoleDashboardsService {
         myOpenTasks,
         followUpsToday,
         approvalsWaiting,
+        ...extra.counts,
       },
       followUps: followUps.map((t) => ({
         id: String(t.id),
@@ -256,6 +434,8 @@ export class RoleDashboardsService {
         clientName: p.client.legalName,
         ref: { type: 'products', id: String(p.id) },
       })),
+      complaints: extra.complaints,
+      deliveries: extra.deliveries,
       waitingModules: WAITING.cs,
     };
   }
@@ -482,6 +662,7 @@ export class RoleDashboardsService {
         })
       : [];
     const name = new Map(users.map((u) => [u.id, u.name]));
+    const extra = await this.opsExtras(b, this.clock.today());
     return {
       generatedAt: this.clock.now().toISOString(),
       counts: {
@@ -491,7 +672,12 @@ export class RoleDashboardsService {
         openTasks,
         overdueTasks,
         approvalsWaiting,
+        ...extra.counts,
       },
+      runningBatches: extra.runningBatches,
+      qcPendingBatches: extra.qcPendingBatches,
+      qcFailedBatches: extra.qcFailedBatches,
+      readyToHandOver: extra.readyToHandOver,
       workload: workload.map((w) => ({
         userId: String(w.picUserId),
         name: name.get(w.picUserId!) ?? `Pengguna #${w.picUserId}`,

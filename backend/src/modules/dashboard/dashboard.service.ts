@@ -1,7 +1,9 @@
 import { ForbiddenException, Injectable } from '@nestjs/common';
+import { Prisma } from '../../generated/prisma/client';
 import type { AppAbility } from '../../common/authz/ability.factory';
 import { canUnrestricted } from '../../common/authz/accessible';
 import { PrismaService } from '../../common/prisma/prisma.service';
+import { SettingsService } from '../../common/settings/settings.service';
 import { ClockService } from '../../common/time/clock.service';
 
 const EXPIRING_WITHIN_DAYS = 90;
@@ -15,6 +17,16 @@ const DELAYED = {
     { status: { in: ['menunggu_klien', 'menunggu_internal', 'revisi'] } },
   ],
 };
+const OPEN_INVOICE = ['terbit', 'menunggu', 'sebagian', 'terlambat'];
+const IN_PRODUCTION = ['produksi', 'tertunda'];
+const OPEN_COMPLAINT = ['baru', 'investigasi', 'menunggu_klien'];
+/** Deposit yang masih dipegang perusahaan atas nama klien (belum kembali, belum menjadi hak perusahaan). */
+const DEPOSIT_HELD = [
+  'diterima',
+  'ditahan',
+  'dalam_pemeriksaan',
+  'siap_kembali',
+];
 const day = (d: Date | null) => (d ? d.toISOString().slice(0, 10) : null);
 
 /**
@@ -26,6 +38,7 @@ export class DashboardService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly clock: ClockService,
+    private readonly settings: SettingsService,
   ) {}
 
   /** `read Dashboard` dimiliki semua peran (scope terbatas); ringkasan seluruh perusahaan hanya untuk yang `update` tanpa batas. */
@@ -39,6 +52,11 @@ export class DashboardService {
     const db = this.prisma.client;
     const today = this.clock.today();
     const limit = new Date(today.getTime() + EXPIRING_WITHIN_DAYS * 86_400_000);
+    const warnDays = await this.settings.get<number>(
+      'dashboard.deadline_warning_days',
+      60,
+    );
+    const bpomWarnUntil = new Date(today.getTime() + warnDays * 86_400_000);
     const openTask = { status: { notIn: CLOSED_TASK } };
     const expiring = {
       signStatus: 'ditandatangani',
@@ -63,6 +81,11 @@ export class DashboardService {
       poApprovalList,
       delayGroups,
       noReasonDelayed,
+      productionsInProgress,
+      bpomNearDeadline,
+      unpaidInvoices,
+      depositHeld,
+      openComplaints,
     ] = await Promise.all([
       db.client.count({ where: { relationshipStatus: 'aktif' } }),
       db.client.count({ where: { relationshipStatus: 'lead' } }),
@@ -113,6 +136,21 @@ export class DashboardService {
         _count: { _all: true },
       }),
       db.task.count({ where: { ...DELAYED, delayReasonId: null } }),
+      // BRD §25: produksi berjalan, BPOM mendekati tenggat, invoice belum lunas, Deposit dikuasai, komplain
+      db.productionBatch.count({ where: { status: { in: IN_PRODUCTION } } }),
+      db.deadline.count({
+        where: {
+          status: { in: ['berjalan', 'terlewat'] },
+          rule: { code: 'DL-01' },
+          dueDate: { lte: bpomWarnUntil },
+        },
+      }),
+      db.invoice.count({ where: { status: { in: OPEN_INVOICE } } }),
+      db.deposit.aggregate({
+        where: { status: { in: DEPOSIT_HELD } },
+        _sum: { amount: true },
+      }),
+      db.complaint.count({ where: { status: { in: OPEN_COMPLAINT } } }),
     ]);
     const parties = await db.delayReason.findMany({
       select: { id: true, party: true },
@@ -145,7 +183,15 @@ export class DashboardService {
         agreementsAwaitingApproval,
         agreementsExpiring,
         activePurchaseOrders,
+        productionsInProgress,
+        bpomNearDeadline,
+        unpaidInvoices,
+        openComplaints,
       },
+      /** Total Deposit yang masih dikuasai perusahaan (string desimal). */
+      depositHeldTotal: (
+        depositHeld._sum.amount ?? new Prisma.Decimal(0)
+      ).toFixed(2),
       delayByParty,
       attention: [
         ...overdueList.map((t) => ({

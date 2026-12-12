@@ -63,6 +63,39 @@ describe('Dashboard per peran (e2e)', () => {
     expect(after.waitingModules.length).toBeGreaterThan(0); // jujur soal bagian yang menunggu modul
   });
 
+  it('CS: komplain terbuka bertambah dan muncul di daftar; Ops memuat angka produksi/QC dari modul yang ada', async () => {
+    const cs = await loginAs(app, 'CS');
+    const ops = await loginAs(app, 'OPS');
+    const before = await dash(cs.session, 'cs');
+    const client = await f.client(cs.session);
+    await as(app, cs.session)
+      .post(`${V}/complaints`)
+      .send({
+        type: 'lainnya',
+        clientId: client.id,
+        reportedDate: new Date().toISOString().slice(0, 10),
+        description: 'Permintaan tambahan label',
+      })
+      .expect(201);
+    const after = await dash(cs.session, 'cs');
+    expect(after.counts.openComplaints).toBe(before.counts.openComplaints + 1);
+    expect(Array.isArray(after.complaints)).toBe(true); // daftar dibatasi, jadi tidak dijamin memuat tiket baru
+    expect(typeof after.counts.scheduledDeliveries).toBe('number');
+
+    const o = await dash(ops.session, 'ops');
+    for (const k of [
+      'productionsRunning',
+      'productionsToday',
+      'productionsOverdue',
+      'batchesAwaitingQc',
+      'batchesFailedQc',
+      'batchesReadyToHandOver',
+    ])
+      expect(typeof o.counts[k]).toBe('number');
+    expect(Array.isArray(o.qcPendingBatches)).toBe(true);
+    expect(o.waitingModules).toEqual(['Persediaan produk jadi']);
+  });
+
   it('CS hanya melihat tugas miliknya: tugas milik Legal tidak ikut terhitung', async () => {
     const cs = await loginAs(app, 'CS');
     const legal = await loginAs(app, 'LEGAL');

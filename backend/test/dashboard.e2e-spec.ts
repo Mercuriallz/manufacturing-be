@@ -13,6 +13,7 @@ import {
 
 interface Director {
   counts: Record<string, number>;
+  depositHeldTotal: string;
   attention: {
     kind: string;
     title: string;
@@ -141,6 +142,32 @@ describe('Dashboard Direktur (e2e)', () => {
     const after = await fetchDashboard(dir.session);
     expect(after.counts.openTasks).toBe(before.counts.openTasks);
     expect(after.counts.overdueTasks).toBe(before.counts.overdueTasks);
+  });
+
+  it('memuat angka BRD §25: produksi, BPOM, invoice, Deposit, dan komplain (komplain terbuka bertambah)', async () => {
+    const dir = await loginAs(app, 'DIR');
+    const cs = await loginAs(app, 'CS');
+    const client = await f.client(cs.session);
+    const before = await fetchDashboard(dir.session);
+    for (const k of [
+      'productionsInProgress',
+      'bpomNearDeadline',
+      'unpaidInvoices',
+      'openComplaints',
+    ])
+      expect(typeof before.counts[k]).toBe('number');
+    expect(before.depositHeldTotal).toMatch(/^\d+\.\d{2}$/);
+    await as(app, cs.session)
+      .post(`${V}/complaints`)
+      .send({
+        type: 'lainnya',
+        clientId: client.id,
+        reportedDate: new Date().toISOString().slice(0, 10),
+        description: 'Permintaan tambahan label',
+      })
+      .expect(201);
+    const after = await fetchDashboard(dir.session);
+    expect(after.counts.openComplaints).toBe(before.counts.openComplaints + 1);
   });
 
   it.each(['CS', 'LEGAL', 'OPS', 'PIC_TEKNIS', 'FINANCE'])(

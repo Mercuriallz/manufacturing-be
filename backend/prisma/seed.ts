@@ -373,6 +373,11 @@ const SETTINGS: [string, unknown, string][] = [
     ['legal', 'ops'],
     'Verifikasi yang wajib selesai sebelum PO ke approval (FR-PO-05): legal = kesesuaian perjanjian, ops = kapasitas',
   ],
+  [
+    'reports.aging_days',
+    [30, 60, 90],
+    'Batas hari keterlambatan untuk kelompok aging piutang di laporan RP-05. Asumsi umum 30/60/90, perlu konfirmasi Finance',
+  ],
   ['auth.idle_timeout_minutes', 30, 'Idle timeout sesi'],
   ['auth.absolute_timeout_hours', 12, 'Batas absolut sesi'],
   [

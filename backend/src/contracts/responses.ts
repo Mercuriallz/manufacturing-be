@@ -410,7 +410,13 @@ export const dashboardDirector = z.object({
     agreementsAwaitingApproval: z.number().int(),
     agreementsExpiring: z.number().int(),
     activePurchaseOrders: z.number().int(),
+    productionsInProgress: z.number().int(),
+    bpomNearDeadline: z.number().int(),
+    unpaidInvoices: z.number().int(),
+    openComplaints: z.number().int(),
   }),
+  /** Total Deposit yang masih dikuasai perusahaan (string desimal). */
+  depositHeldTotal: z.string(),
   /** Task terlambat atau menunggu, dikelompokkan menurut pihak penyebab (BRD §23). */
   delayByParty: z.object({
     klien: z.number().int(),
@@ -453,7 +459,11 @@ export const dashboardCs = z.object({
     followUpsToday: z.number().int(),
     approvalsWaiting: z.number().int(),
     posAwaitingClient: z.number().int(),
+    openComplaints: z.number().int(),
+    scheduledDeliveries: z.number().int(),
   }),
+  complaints: z.array(dashItem),
+  deliveries: z.array(dashItem),
   followUps: z.array(dashItem),
   awaitingPo: z.array(dashItem),
   awaitingDocuments: z.array(dashItem),
@@ -493,7 +503,17 @@ export const dashboardOps = z.object({
     openTasks: z.number().int(),
     overdueTasks: z.number().int(),
     approvalsWaiting: z.number().int(),
+    productionsRunning: z.number().int(),
+    productionsToday: z.number().int(),
+    productionsOverdue: z.number().int(),
+    batchesAwaitingQc: z.number().int(),
+    batchesFailedQc: z.number().int(),
+    batchesReadyToHandOver: z.number().int(),
   }),
+  runningBatches: z.array(dashItem),
+  qcPendingBatches: z.array(dashItem),
+  qcFailedBatches: z.array(dashItem),
+  readyToHandOver: z.array(dashItem),
   workload: z.array(
     z.object({ userId: id, name: z.string(), openTasks: z.number().int() }),
   ),
@@ -779,7 +799,9 @@ export class ReportResultDto extends createZodDto(
       z.object({
         key: z.string(),
         label: z.string(),
-        type: z.enum(['text', 'date', 'int', 'percent']).optional(),
+        type: z
+          .enum(['text', 'date', 'int', 'percent', 'money', 'qty'])
+          .optional(),
       }),
     ),
     rows: z.array(
@@ -970,6 +992,82 @@ export class DocumentSignatureDto extends createZodDto(documentSignature) {}
 export class SignatureVerificationDto extends createZodDto(
   signatureVerification,
 ) {}
+// ───────── Komplain (FR-CP-01)
+export const complaint = z.object({
+  id,
+  ticketNo: z.string(),
+  clientId: id,
+  poId: nid,
+  batchId: nid,
+  deliveryId: nid,
+  type: z.enum(E.ComplaintsType),
+  /** Tanggal klien menyampaikan keluhan. */
+  reportedDate: ts,
+  /** Dihitung sistem. Hanya bermakna untuk jenis terlihat: false = dilaporkan setelah batas klaim DL-05. */
+  withinClaimWindow: z.boolean(),
+  status: z.enum(E.ComplaintsStatus),
+  description: z.string(),
+  resolution: ns,
+  resolvedDate: nts,
+  client: z.object({ id, legalName: z.string() }),
+  po: z.object({ id, poNo: z.string() }).nullable(),
+  batch: z.object({ id, batchNo: z.string() }).nullable(),
+  delivery: z.object({ id, status: z.string() }).nullable(),
+  /** Batas klaim dari penyerahan terkait (DL-05); null bila tanpa penyerahan. */
+  claimDueDate: nts,
+  isOpen: z.boolean(),
+  ...audit,
+});
+export class ComplaintDto extends createZodDto(complaint) {}
+export class ComplaintPageDto extends createZodDto(paginated(complaint)) {}
+
+// ───────── Penyerahan dan serah terima (FR-DL-01/02)
+export const delivery = z.object({
+  id,
+  poId: id,
+  method: z.enum(E.DeliveriesMethod),
+  plannedDate: nts,
+  location: ns,
+  status: z.enum(E.DeliveriesStatus),
+  po: z.object({
+    id,
+    poNo: z.string(),
+    status: z.string(),
+    poType: z.string(),
+    clientId: id,
+    client: z.object({ id, legalName: z.string() }),
+  }),
+  items: z.array(
+    z.object({
+      id,
+      deliveryId: id,
+      poItemId: id,
+      batchId: id,
+      qty: z.string(),
+      batchNo: z.string(),
+      batchStatus: z.string(),
+      batchQtyActual: ns,
+      qtyOrdered: z.string(),
+      uom: z.string(),
+    }),
+  ),
+  /** BA Serah Terima. Tanggal terima menjadi dasar batas klaim (DL-05). */
+  handover: z
+    .object({
+      id,
+      deliveryId: id,
+      receivedDate: ts,
+      receiverName: ns,
+      baDocId: nid,
+    })
+    .nullable(),
+  /** Batas klaim 7 Hari Kalender sejak tanggal terima; null bila belum diterima. */
+  claimDeadline: z.object({ dueDate: ts, status: z.string() }).nullable(),
+  ...audit,
+});
+export class DeliveryDto extends createZodDto(delivery) {}
+export class DeliveryPageDto extends createZodDto(paginated(delivery)) {}
+
 export const reconciliation = z.object({
   id,
   poId: id,
@@ -1148,6 +1246,16 @@ export const productionBatch = z.object({
   ),
   retainedSamples: z.array(
     z.object({ id, qty: z.string(), retainUntil: nts, locationId: nid }),
+  ),
+  /** Komplain yang terhubung ke Batch ini (FR-CP-01: tampil di riwayat Batch). */
+  complaints: z.array(
+    z.object({
+      id,
+      ticketNo: z.string(),
+      type: z.enum(E.ComplaintsType),
+      status: z.enum(E.ComplaintsStatus),
+      reportedDate: ts,
+    }),
   ),
   ...audit,
 });

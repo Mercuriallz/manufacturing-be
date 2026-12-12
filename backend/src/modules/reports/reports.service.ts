@@ -8,8 +8,13 @@ import { formatInTimeZone } from 'date-fns-tz';
 import { Prisma } from '../../generated/prisma/client';
 import { ActivityLogService } from '../../common/audit/activity-log.service';
 import type { AuthUser } from '../../common/auth/auth.types';
+import type { AppAbility } from '../../common/authz/ability.factory';
+import { AbilityFactory } from '../../common/authz/ability.factory';
+import { accessibleWhere } from '../../common/authz/accessible';
 import { PrismaService } from '../../common/prisma/prisma.service';
+import { SettingsService } from '../../common/settings/settings.service';
 import { ClockService } from '../../common/time/clock.service';
+import { PurchaseOrdersService } from '../purchase-orders/purchase-orders.service';
 import { buildWorkbook } from './excel';
 import { PENDING_REPORTS, RAW_TABLES, REPORTS } from './reports.catalog';
 import type { ReportFilterDto } from './reports.dto';
@@ -70,6 +75,62 @@ const DEADLINE_LABEL: Record<string, string> = {
   terlewat: 'Terlewat',
   dibatalkan: 'Dibatalkan',
 };
+const INVOICE_LABEL: Record<string, string> = {
+  terbit: 'Terbit',
+  menunggu: 'Menunggu pembayaran',
+  sebagian: 'Dibayar sebagian',
+  lunas: 'Lunas',
+  terlambat: 'Terlambat',
+};
+const INVOICE_TYPE_LABEL: Record<string, string> = {
+  deposit: 'Deposit',
+  uang_muka: 'Uang muka',
+  pelunasan: 'Pelunasan',
+  bpom: 'BPOM',
+  stabilitas: 'Stabilitas',
+  desain: 'Desain',
+  kirim: 'Pengiriman',
+  reimburse: 'Reimburse',
+};
+const DEPOSIT_LABEL: Record<string, string> = {
+  ditagih: 'Ditagih',
+  diterima: 'Diterima',
+  ditahan: 'Ditahan',
+  dalam_pemeriksaan: 'Dalam pemeriksaan',
+  siap_kembali: 'Siap dikembalikan',
+  dikembalikan: 'Dikembalikan',
+  hak_perusahaan: 'Hak perusahaan',
+  penyelesaian_lain: 'Penyelesaian lain',
+};
+/** Deposit yang masih dipegang perusahaan atas nama klien (belum kembali dan belum menjadi hak perusahaan). */
+const DEPOSIT_HELD = [
+  'diterima',
+  'ditahan',
+  'dalam_pemeriksaan',
+  'siap_kembali',
+];
+const DEPOSIT_OPEN_REFUND = ['ditahan', 'dalam_pemeriksaan', 'siap_kembali'];
+const BATCH_LABEL: Record<string, string> = {
+  menunggu: 'Menunggu',
+  produksi: 'Dalam produksi',
+  tertunda: 'Tertunda',
+  selesai: 'Selesai produksi',
+  menunggu_qc: 'Menunggu QC',
+  lulus: 'Lulus QC',
+  gagal: 'Gagal QC',
+};
+const QC_LABEL: Record<string, string> = {
+  menunggu: 'Menunggu',
+  pemeriksaan: 'Dalam pemeriksaan',
+  lulus: 'Lulus',
+  tidak_lulus: 'Tidak lulus',
+  ulang: 'Diperiksa ulang',
+};
+const PO_TYPE_LABEL: Record<string, string> = {
+  sekaligus: 'Sekaligus',
+  induk: 'Induk',
+  parsial: 'Parsial',
+};
 const ENTITY_LABEL: Record<string, string> = {
   clients: 'Klien',
   products: 'Produk',
@@ -96,6 +157,9 @@ export class ReportsService {
     private readonly prisma: PrismaService,
     private readonly clock: ClockService,
     private readonly activity: ActivityLogService,
+    private readonly abilities: AbilityFactory,
+    private readonly settings: SettingsService,
+    private readonly pos: PurchaseOrdersService,
   ) {}
 
   catalog(user: AuthUser) {
@@ -177,6 +241,12 @@ export class ReportsService {
         return this.productStatus(f);
       case 'RP-04':
         return this.deadlines(f);
+      case 'RP-05':
+        return this.finance(f, user);
+      case 'RP-06':
+        return this.deposits(f, user);
+      case 'RP-07':
+        return this.production(f, user);
       default:
         return this.raw(f);
     }
@@ -512,6 +582,285 @@ export class ReportsService {
           type: 'int',
         },
         { key: 'status', label: 'Status' },
+      ],
+      rows,
+    };
+  }
+
+  /** Batas hari aging dari konfigurasi (`reports.aging_days`); nilai tak valid jatuh ke 30/60/90. */
+  private async agingBuckets() {
+    const raw = await this.settings.get<unknown>(
+      'reports.aging_days',
+      [30, 60, 90],
+    );
+    const ok =
+      Array.isArray(raw) &&
+      raw.length > 0 &&
+      raw.every((n) => Number.isInteger(n) && n > 0);
+    return ok ? [...(raw as number[])].sort((a, b) => a - b) : [30, 60, 90];
+  }
+
+  private agingLabel(daysOverdue: number, buckets: number[]) {
+    if (daysOverdue <= 0) return 'Belum jatuh tempo';
+    let prev = 0;
+    for (const b of buckets) {
+      if (daysOverdue <= b) return `${prev + 1}–${b} hari`;
+      prev = b;
+    }
+    return `> ${prev} hari`;
+  }
+
+  private scope<T>(
+    ability: AppAbility,
+    subject: Parameters<typeof accessibleWhere>[2],
+  ) {
+    return accessibleWhere(ability, 'read', subject) as T;
+  }
+
+  // RP-05 ───────────────────────────────────────────────
+  private async finance(
+    f: ReportFilterDto,
+    user: AuthUser,
+  ): Promise<ReportData> {
+    const ability = await this.abilities.build(user);
+    const today = this.clock.today();
+    const buckets = await this.agingBuckets();
+    const filters: Prisma.InvoiceWhereInput[] = [
+      // cakupan di level query (aturan emas #10): CS hanya invoice miliknya
+      this.scope<Prisma.InvoiceWhereInput>(ability, 'Invoice'),
+      { deletedAt: null, status: { notIn: ['draft', 'batal'] } },
+    ];
+    if (f.status) filters.push({ status: f.status });
+    if (f.clientId) filters.push({ clientId: BigInt(f.clientId) });
+    const range = this.dateRange(f);
+    if (range) filters.push({ issueDate: range });
+    const invoices = await this.prisma.client.invoice.findMany({
+      where: { AND: filters },
+      include: {
+        po: { select: { poNo: true, totalValue: true } },
+        client: { select: { legalName: true } },
+      },
+      orderBy: [{ issueDate: 'asc' }, { id: 'asc' }],
+      take: EXPORT_LIMIT + 1,
+    });
+    const rows: Row[] = invoices.map((i) => {
+      const open = i.outstanding.gt(0);
+      const due = i.dueDate;
+      const over = due
+        ? Math.round((today.getTime() - due.getTime()) / DAY_MS)
+        : null;
+      return {
+        invoiceNo: i.invoiceNo,
+        po: i.po.poNo,
+        client: i.client.legalName,
+        type: INVOICE_TYPE_LABEL[i.invoiceType] ?? i.invoiceType,
+        status: INVOICE_LABEL[i.status] ?? i.status,
+        issueDate: day(i.issueDate),
+        dueDate: day(due),
+        poValue: i.po.totalValue.toString(),
+        amount: i.amount.toString(),
+        paid: i.paidAmount.toString(),
+        outstanding: i.outstanding.toString(),
+        daysOverdue: open && over !== null && over > 0 ? over : 0,
+        aging: !open
+          ? 'Lunas'
+          : over === null
+            ? 'Tanpa jatuh tempo'
+            : this.agingLabel(over, buckets),
+      };
+    });
+    return {
+      columns: [
+        { key: 'invoiceNo', label: 'No. invoice' },
+        { key: 'po', label: 'PO' },
+        { key: 'client', label: 'Klien' },
+        { key: 'type', label: 'Jenis' },
+        { key: 'status', label: 'Status' },
+        { key: 'issueDate', label: 'Tanggal terbit', type: 'date' },
+        { key: 'dueDate', label: 'Jatuh tempo', type: 'date' },
+        { key: 'poValue', label: 'Nilai PO (Rp)', type: 'money' },
+        { key: 'amount', label: 'Nilai invoice (Rp)', type: 'money' },
+        { key: 'paid', label: 'Dibayar terverifikasi (Rp)', type: 'money' },
+        { key: 'outstanding', label: 'Sisa tagihan (Rp)', type: 'money' },
+        { key: 'daysOverdue', label: 'Hari lewat jatuh tempo', type: 'int' },
+        { key: 'aging', label: 'Aging piutang' },
+      ],
+      rows,
+    };
+  }
+
+  // RP-06 ───────────────────────────────────────────────
+  private async deposits(
+    f: ReportFilterDto,
+    user: AuthUser,
+  ): Promise<ReportData> {
+    const ability = await this.abilities.build(user);
+    const today = this.clock.today();
+    const filters: Prisma.DepositWhereInput[] = [
+      this.scope<Prisma.DepositWhereInput>(ability, 'Deposit'),
+      { deletedAt: null },
+    ];
+    if (f.status) filters.push({ status: f.status });
+    if (f.clientId)
+      filters.push({ masterPo: { clientId: BigInt(f.clientId) } });
+    const list = await this.prisma.client.deposit.findMany({
+      where: { AND: filters },
+      include: {
+        masterPo: {
+          select: { poNo: true, client: { select: { legalName: true } } },
+        },
+        invoice: { select: { invoiceNo: true } },
+      },
+      orderBy: [{ id: 'asc' }],
+      take: EXPORT_LIMIT + 1,
+    });
+    const rows: Row[] = list.map((d) => ({
+      client: d.masterPo.client.legalName,
+      po: d.masterPo.poNo,
+      invoiceNo: d.invoice?.invoiceNo ?? null,
+      amount: d.amount.toString(),
+      status: DEPOSIT_LABEL[d.status] ?? d.status,
+      held: DEPOSIT_HELD.includes(d.status) ? 'Ya' : 'Tidak',
+      receivedDate: day(d.receivedDate),
+      completedDate: day(d.commitmentCompletedDate),
+      refundDue: day(d.refundDueDate),
+      daysToRefund:
+        d.refundDueDate && DEPOSIT_OPEN_REFUND.includes(d.status)
+          ? Math.round((d.refundDueDate.getTime() - today.getTime()) / DAY_MS)
+          : null,
+    }));
+    return {
+      columns: [
+        { key: 'client', label: 'Klien' },
+        { key: 'po', label: 'PO Induk' },
+        { key: 'invoiceNo', label: 'No. invoice Deposit' },
+        { key: 'amount', label: 'Nilai Deposit (Rp)', type: 'money' },
+        { key: 'status', label: 'Status' },
+        { key: 'held', label: 'Dikuasai perusahaan' },
+        { key: 'receivedDate', label: 'Tanggal diterima', type: 'date' },
+        { key: 'completedDate', label: 'Komitmen selesai', type: 'date' },
+        { key: 'refundDue', label: 'Jatuh tempo pengembalian', type: 'date' },
+        {
+          key: 'daysToRefund',
+          label: 'Sisa hari pengembalian (negatif = terlewat)',
+          type: 'int',
+        },
+      ],
+      rows,
+    };
+  }
+
+  // RP-07 ───────────────────────────────────────────────
+  private async production(
+    f: ReportFilterDto,
+    user: AuthUser,
+  ): Promise<ReportData> {
+    const ability = await this.abilities.build(user);
+    const filters: Prisma.ProductionBatchWhereInput[] = [
+      this.scope<Prisma.ProductionBatchWhereInput>(ability, 'ProductionBatch'),
+      { deletedAt: null },
+    ];
+    if (f.status) filters.push({ status: f.status });
+    if (f.clientId)
+      filters.push({
+        productionRecord: { poItem: { po: { clientId: BigInt(f.clientId) } } },
+      });
+    const range = this.dateRange(f);
+    if (range) filters.push({ productionDate: range });
+    const batches = await this.prisma.client.productionBatch.findMany({
+      where: { AND: filters },
+      include: {
+        product: { select: { name: true } },
+        qcRecordsByBatch: {
+          where: { deletedAt: null },
+          orderBy: { attemptNo: 'desc' },
+          select: { attemptNo: true, status: true, qcDate: true },
+        },
+        productionRecord: {
+          select: {
+            poItem: {
+              select: {
+                parentItemId: true,
+                po: {
+                  select: {
+                    poNo: true,
+                    poType: true,
+                    parentPoId: true,
+                    parentPo: { select: { poNo: true } },
+                    client: { select: { legalName: true } },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+      orderBy: [{ id: 'asc' }],
+      take: EXPORT_LIMIT + 1,
+    });
+    // Sisa komitmen PO Induk per item (dihitung sistem, sama dengan tab komitmen PO), sekali per PO Induk.
+    const commitments = new Map<
+      bigint,
+      Awaited<ReturnType<PurchaseOrdersService['commitment']>>
+    >();
+    for (const b of batches) {
+      const parent = b.productionRecord.poItem.po.parentPoId;
+      if (parent && !commitments.has(parent))
+        commitments.set(
+          parent,
+          await this.pos.commitment(this.prisma.client, parent),
+        );
+    }
+    const rows: Row[] = batches.map((b) => {
+      const { po, parentItemId } = b.productionRecord.poItem;
+      const last = b.qcRecordsByBatch[0];
+      const remaining =
+        po.parentPoId && parentItemId
+          ? commitments
+              .get(po.parentPoId)
+              ?.find((c) => c.itemId === parentItemId)?.remaining
+          : undefined;
+      return {
+        batchNo: b.batchNo,
+        po: po.poNo,
+        poType: PO_TYPE_LABEL[po.poType] ?? po.poType,
+        parentPo: po.parentPo?.poNo ?? null,
+        client: po.client.legalName,
+        product: b.product.name,
+        productionDate: day(b.productionDate),
+        status: BATCH_LABEL[b.status] ?? b.status,
+        qtyPlanned: b.qtyPlanned.toString(),
+        qtyActual: b.qtyActual?.toString() ?? null,
+        qtyDiff: b.qtyActual
+          ? b.qtyActual.minus(b.qtyPlanned).toString()
+          : null,
+        qcAttempts: b.qcRecordsByBatch.length,
+        qcLast: last ? (QC_LABEL[last.status] ?? last.status) : null,
+        qcDate: day(last?.qcDate),
+        commitmentRemaining: remaining?.toString() ?? null,
+      };
+    });
+    return {
+      columns: [
+        { key: 'batchNo', label: 'No. Batch' },
+        { key: 'po', label: 'PO' },
+        { key: 'poType', label: 'Jenis PO' },
+        { key: 'parentPo', label: 'PO Induk' },
+        { key: 'client', label: 'Klien' },
+        { key: 'product', label: 'Produk' },
+        { key: 'productionDate', label: 'Tanggal produksi', type: 'date' },
+        { key: 'status', label: 'Status Batch' },
+        { key: 'qtyPlanned', label: 'Qty rencana', type: 'qty' },
+        { key: 'qtyActual', label: 'Qty aktual', type: 'qty' },
+        { key: 'qtyDiff', label: 'Selisih (aktual − rencana)', type: 'qty' },
+        { key: 'qcAttempts', label: 'Percobaan QC', type: 'int' },
+        { key: 'qcLast', label: 'Hasil QC terakhir' },
+        { key: 'qcDate', label: 'Tanggal QC terakhir', type: 'date' },
+        {
+          key: 'commitmentRemaining',
+          label: 'Sisa komitmen PO Induk (item ini)',
+          type: 'qty',
+        },
       ],
       rows,
     };

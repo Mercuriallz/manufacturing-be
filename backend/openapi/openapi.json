@@ -4392,6 +4392,619 @@
         ]
       }
     },
+    "/api/v1/complaints": {
+      "get": {
+        "operationId": "ComplaintsList",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 9007199254740991,
+              "default": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "pageSize",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 200,
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "baru",
+                "investigasi",
+                "menunggu_klien",
+                "selesai",
+                "ditolak"
+              ]
+            }
+          },
+          {
+            "name": "type",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "kurang_qty",
+                "kemasan_rusak",
+                "cacat_terlihat",
+                "cacat_tersembunyi",
+                "lainnya"
+              ]
+            }
+          },
+          {
+            "name": "clientId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "pattern": "^\\d+$",
+              "type": "string"
+            }
+          },
+          {
+            "name": "poId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "pattern": "^\\d+$",
+              "type": "string"
+            }
+          },
+          {
+            "name": "batchId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "pattern": "^\\d+$",
+              "type": "string"
+            }
+          },
+          {
+            "name": "deliveryId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "pattern": "^\\d+$",
+              "type": "string"
+            }
+          },
+          {
+            "name": "open",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "0",
+                "1"
+              ]
+            }
+          },
+          {
+            "name": "outsideWindow",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "0",
+                "1"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComplaintPageDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "complaints"
+        ]
+      },
+      "post": {
+        "operationId": "ComplaintsCreate",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateComplaintDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComplaintDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "complaints"
+        ]
+      }
+    },
+    "/api/v1/complaints/{id}": {
+      "get": {
+        "operationId": "ComplaintsGet",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComplaintDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "complaints"
+        ]
+      },
+      "patch": {
+        "operationId": "ComplaintsUpdate",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateComplaintDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComplaintDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "complaints"
+        ]
+      }
+    },
+    "/api/v1/complaints/{id}/available-transitions": {
+      "get": {
+        "operationId": "ComplaintsAvailableTransitions",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AvailableTransitionsDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "complaints"
+        ]
+      }
+    },
+    "/api/v1/complaints/{id}/transitions": {
+      "post": {
+        "operationId": "ComplaintsTransition",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TransitionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransitionResultDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "complaints"
+        ]
+      }
+    },
+    "/api/v1/deliveries": {
+      "get": {
+        "operationId": "DeliveryList",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 9007199254740991,
+              "default": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "pageSize",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 200,
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "disiapkan",
+                "dikirim",
+                "diterima"
+              ]
+            }
+          },
+          {
+            "name": "method",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "diambil_klien",
+                "dikirim"
+              ]
+            }
+          },
+          {
+            "name": "poId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "pattern": "^\\d+$",
+              "type": "string"
+            }
+          },
+          {
+            "name": "clientId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "pattern": "^\\d+$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeliveryPageDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "delivery"
+        ]
+      },
+      "post": {
+        "operationId": "DeliveryCreate",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateDeliveryDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeliveryDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "delivery"
+        ]
+      }
+    },
+    "/api/v1/deliveries/{id}": {
+      "get": {
+        "operationId": "DeliveryGet",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeliveryDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "delivery"
+        ]
+      },
+      "patch": {
+        "operationId": "DeliveryUpdate",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateDeliveryDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeliveryDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "delivery"
+        ]
+      }
+    },
+    "/api/v1/deliveries/{id}/handover": {
+      "post": {
+        "operationId": "DeliveryHandover",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordHandoverDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeliveryDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "delivery"
+        ]
+      }
+    },
+    "/api/v1/deliveries/{id}/available-transitions": {
+      "get": {
+        "operationId": "DeliveryAvailableTransitions",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AvailableTransitionsDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "delivery"
+        ]
+      }
+    },
+    "/api/v1/deliveries/{id}/transitions": {
+      "post": {
+        "operationId": "DeliveryTransition",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TransitionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransitionResultDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "delivery"
+        ]
+      }
+    },
     "/api/v1/reconciliations": {
       "get": {
         "operationId": "ReconciliationsList",
@@ -16981,6 +17594,1042 @@
         ],
         "additionalProperties": false
       },
+      "ComplaintPageDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "ticketNo": {
+                  "type": "string"
+                },
+                "clientId": {
+                  "type": "string"
+                },
+                "poId": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "batchId": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "deliveryId": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "kurang_qty",
+                    "kemasan_rusak",
+                    "cacat_terlihat",
+                    "cacat_tersembunyi",
+                    "lainnya"
+                  ]
+                },
+                "reportedDate": {
+                  "type": "string"
+                },
+                "withinClaimWindow": {
+                  "type": "boolean"
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "baru",
+                    "investigasi",
+                    "menunggu_klien",
+                    "selesai",
+                    "ditolak"
+                  ]
+                },
+                "description": {
+                  "type": "string"
+                },
+                "resolution": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "resolvedDate": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "client": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "legalName": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "legalName"
+                  ]
+                },
+                "po": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "poNo": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "poNo"
+                  ],
+                  "nullable": true
+                },
+                "batch": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "batchNo": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "batchNo"
+                  ],
+                  "nullable": true
+                },
+                "delivery": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "status"
+                  ],
+                  "nullable": true
+                },
+                "claimDueDate": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "isOpen": {
+                  "type": "boolean"
+                },
+                "createdAt": {
+                  "type": "string"
+                },
+                "createdBy": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "updatedAt": {
+                  "type": "string"
+                },
+                "updatedBy": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "deletedAt": {
+                  "type": "string",
+                  "nullable": true
+                }
+              },
+              "required": [
+                "id",
+                "ticketNo",
+                "clientId",
+                "poId",
+                "batchId",
+                "deliveryId",
+                "type",
+                "reportedDate",
+                "withinClaimWindow",
+                "status",
+                "description",
+                "resolution",
+                "resolvedDate",
+                "client",
+                "po",
+                "batch",
+                "delivery",
+                "claimDueDate",
+                "isOpen",
+                "createdAt",
+                "createdBy",
+                "updatedAt",
+                "updatedBy",
+                "deletedAt"
+              ]
+            }
+          },
+          "meta": {
+            "type": "object",
+            "properties": {
+              "page": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "pageSize": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "total": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "page",
+              "pageSize",
+              "total"
+            ]
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
+      },
+      "ComplaintDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "ticketNo": {
+            "type": "string"
+          },
+          "clientId": {
+            "type": "string"
+          },
+          "poId": {
+            "type": "string",
+            "nullable": true
+          },
+          "batchId": {
+            "type": "string",
+            "nullable": true
+          },
+          "deliveryId": {
+            "type": "string",
+            "nullable": true
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "kurang_qty",
+              "kemasan_rusak",
+              "cacat_terlihat",
+              "cacat_tersembunyi",
+              "lainnya"
+            ]
+          },
+          "reportedDate": {
+            "type": "string"
+          },
+          "withinClaimWindow": {
+            "type": "boolean"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "baru",
+              "investigasi",
+              "menunggu_klien",
+              "selesai",
+              "ditolak"
+            ]
+          },
+          "description": {
+            "type": "string"
+          },
+          "resolution": {
+            "type": "string",
+            "nullable": true
+          },
+          "resolvedDate": {
+            "type": "string",
+            "nullable": true
+          },
+          "client": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "legalName": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "legalName"
+            ]
+          },
+          "po": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "poNo": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "poNo"
+            ],
+            "nullable": true
+          },
+          "batch": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "batchNo": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "batchNo"
+            ],
+            "nullable": true
+          },
+          "delivery": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "status"
+            ],
+            "nullable": true
+          },
+          "claimDueDate": {
+            "type": "string",
+            "nullable": true
+          },
+          "isOpen": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "createdBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "updatedAt": {
+            "type": "string"
+          },
+          "updatedBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "deletedAt": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "ticketNo",
+          "clientId",
+          "poId",
+          "batchId",
+          "deliveryId",
+          "type",
+          "reportedDate",
+          "withinClaimWindow",
+          "status",
+          "description",
+          "resolution",
+          "resolvedDate",
+          "client",
+          "po",
+          "batch",
+          "delivery",
+          "claimDueDate",
+          "isOpen",
+          "createdAt",
+          "createdBy",
+          "updatedAt",
+          "updatedBy",
+          "deletedAt"
+        ]
+      },
+      "CreateComplaintDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "kurang_qty",
+              "kemasan_rusak",
+              "cacat_terlihat",
+              "cacat_tersembunyi",
+              "lainnya"
+            ]
+          },
+          "reportedDate": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          },
+          "clientId": {
+            "type": "string",
+            "pattern": "^\\d+$"
+          },
+          "poId": {
+            "type": "string",
+            "pattern": "^\\d+$"
+          },
+          "batchId": {
+            "type": "string",
+            "pattern": "^\\d+$"
+          },
+          "deliveryId": {
+            "type": "string",
+            "pattern": "^\\d+$"
+          }
+        },
+        "required": [
+          "type",
+          "reportedDate",
+          "description"
+        ],
+        "additionalProperties": false
+      },
+      "UpdateComplaintDto": {
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          },
+          "resolution": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "DeliveryPageDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "poId": {
+                  "type": "string"
+                },
+                "method": {
+                  "type": "string",
+                  "enum": [
+                    "diambil_klien",
+                    "dikirim"
+                  ]
+                },
+                "plannedDate": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "location": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "disiapkan",
+                    "dikirim",
+                    "diterima"
+                  ]
+                },
+                "po": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "poNo": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string"
+                    },
+                    "poType": {
+                      "type": "string"
+                    },
+                    "clientId": {
+                      "type": "string"
+                    },
+                    "client": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "legalName": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "legalName"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "poNo",
+                    "status",
+                    "poType",
+                    "clientId",
+                    "client"
+                  ]
+                },
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "deliveryId": {
+                        "type": "string"
+                      },
+                      "poItemId": {
+                        "type": "string"
+                      },
+                      "batchId": {
+                        "type": "string"
+                      },
+                      "qty": {
+                        "type": "string"
+                      },
+                      "batchNo": {
+                        "type": "string"
+                      },
+                      "batchStatus": {
+                        "type": "string"
+                      },
+                      "batchQtyActual": {
+                        "type": "string",
+                        "nullable": true
+                      },
+                      "qtyOrdered": {
+                        "type": "string"
+                      },
+                      "uom": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "deliveryId",
+                      "poItemId",
+                      "batchId",
+                      "qty",
+                      "batchNo",
+                      "batchStatus",
+                      "batchQtyActual",
+                      "qtyOrdered",
+                      "uom"
+                    ]
+                  }
+                },
+                "handover": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "deliveryId": {
+                      "type": "string"
+                    },
+                    "receivedDate": {
+                      "type": "string"
+                    },
+                    "receiverName": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "baDocId": {
+                      "type": "string",
+                      "nullable": true
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "deliveryId",
+                    "receivedDate",
+                    "receiverName",
+                    "baDocId"
+                  ],
+                  "nullable": true
+                },
+                "claimDeadline": {
+                  "type": "object",
+                  "properties": {
+                    "dueDate": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "dueDate",
+                    "status"
+                  ],
+                  "nullable": true
+                },
+                "createdAt": {
+                  "type": "string"
+                },
+                "createdBy": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "updatedAt": {
+                  "type": "string"
+                },
+                "updatedBy": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "deletedAt": {
+                  "type": "string",
+                  "nullable": true
+                }
+              },
+              "required": [
+                "id",
+                "poId",
+                "method",
+                "plannedDate",
+                "location",
+                "status",
+                "po",
+                "items",
+                "handover",
+                "claimDeadline",
+                "createdAt",
+                "createdBy",
+                "updatedAt",
+                "updatedBy",
+                "deletedAt"
+              ]
+            }
+          },
+          "meta": {
+            "type": "object",
+            "properties": {
+              "page": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "pageSize": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "total": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "page",
+              "pageSize",
+              "total"
+            ]
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
+      },
+      "DeliveryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "poId": {
+            "type": "string"
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "diambil_klien",
+              "dikirim"
+            ]
+          },
+          "plannedDate": {
+            "type": "string",
+            "nullable": true
+          },
+          "location": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "disiapkan",
+              "dikirim",
+              "diterima"
+            ]
+          },
+          "po": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "poNo": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              },
+              "poType": {
+                "type": "string"
+              },
+              "clientId": {
+                "type": "string"
+              },
+              "client": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "legalName": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "legalName"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "poNo",
+              "status",
+              "poType",
+              "clientId",
+              "client"
+            ]
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "deliveryId": {
+                  "type": "string"
+                },
+                "poItemId": {
+                  "type": "string"
+                },
+                "batchId": {
+                  "type": "string"
+                },
+                "qty": {
+                  "type": "string"
+                },
+                "batchNo": {
+                  "type": "string"
+                },
+                "batchStatus": {
+                  "type": "string"
+                },
+                "batchQtyActual": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "qtyOrdered": {
+                  "type": "string"
+                },
+                "uom": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "deliveryId",
+                "poItemId",
+                "batchId",
+                "qty",
+                "batchNo",
+                "batchStatus",
+                "batchQtyActual",
+                "qtyOrdered",
+                "uom"
+              ]
+            }
+          },
+          "handover": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "deliveryId": {
+                "type": "string"
+              },
+              "receivedDate": {
+                "type": "string"
+              },
+              "receiverName": {
+                "type": "string",
+                "nullable": true
+              },
+              "baDocId": {
+                "type": "string",
+                "nullable": true
+              }
+            },
+            "required": [
+              "id",
+              "deliveryId",
+              "receivedDate",
+              "receiverName",
+              "baDocId"
+            ],
+            "nullable": true
+          },
+          "claimDeadline": {
+            "type": "object",
+            "properties": {
+              "dueDate": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "dueDate",
+              "status"
+            ],
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "createdBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "updatedAt": {
+            "type": "string"
+          },
+          "updatedBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "deletedAt": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "poId",
+          "method",
+          "plannedDate",
+          "location",
+          "status",
+          "po",
+          "items",
+          "handover",
+          "claimDeadline",
+          "createdAt",
+          "createdBy",
+          "updatedAt",
+          "updatedBy",
+          "deletedAt"
+        ]
+      },
+      "CreateDeliveryDto": {
+        "type": "object",
+        "properties": {
+          "poId": {
+            "type": "string",
+            "pattern": "^\\d+$"
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "diambil_klien",
+              "dikirim"
+            ]
+          },
+          "plannedDate": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "location": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "items": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "batchId": {
+                  "type": "string",
+                  "pattern": "^\\d+$"
+                },
+                "qty": {
+                  "type": "string",
+                  "pattern": "^\\d{1,15}(\\.\\d{1,3})?$"
+                }
+              },
+              "required": [
+                "batchId",
+                "qty"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "poId",
+          "method",
+          "items"
+        ],
+        "additionalProperties": false
+      },
+      "UpdateDeliveryDto": {
+        "type": "object",
+        "properties": {
+          "method": {
+            "type": "string",
+            "enum": [
+              "diambil_klien",
+              "dikirim"
+            ]
+          },
+          "plannedDate": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+            "nullable": true
+          },
+          "location": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500,
+            "nullable": true
+          },
+          "items": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "batchId": {
+                  "type": "string",
+                  "pattern": "^\\d+$"
+                },
+                "qty": {
+                  "type": "string",
+                  "pattern": "^\\d{1,15}(\\.\\d{1,3})?$"
+                }
+              },
+              "required": [
+                "batchId",
+                "qty"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "RecordHandoverDto": {
+        "type": "object",
+        "properties": {
+          "receivedDate": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "receiverName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "baDocId": {
+            "type": "string",
+            "pattern": "^\\d+$"
+          }
+        },
+        "required": [
+          "receivedDate",
+          "receiverName",
+          "baDocId"
+        ],
+        "additionalProperties": false
+      },
       "ReconciliationPageDto": {
         "type": "object",
         "properties": {
@@ -18628,6 +20277,50 @@
                     ]
                   }
                 },
+                "complaints": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "ticketNo": {
+                        "type": "string"
+                      },
+                      "type": {
+                        "type": "string",
+                        "enum": [
+                          "kurang_qty",
+                          "kemasan_rusak",
+                          "cacat_terlihat",
+                          "cacat_tersembunyi",
+                          "lainnya"
+                        ]
+                      },
+                      "status": {
+                        "type": "string",
+                        "enum": [
+                          "baru",
+                          "investigasi",
+                          "menunggu_klien",
+                          "selesai",
+                          "ditolak"
+                        ]
+                      },
+                      "reportedDate": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "ticketNo",
+                      "type",
+                      "status",
+                      "reportedDate"
+                    ]
+                  }
+                },
                 "createdAt": {
                   "type": "string"
                 },
@@ -18667,6 +20360,7 @@
                 "product",
                 "qcRecords",
                 "retainedSamples",
+                "complaints",
                 "createdAt",
                 "createdBy",
                 "updatedAt",
@@ -18915,6 +20609,50 @@
               ]
             }
           },
+          "complaints": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "ticketNo": {
+                  "type": "string"
+                },
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "kurang_qty",
+                    "kemasan_rusak",
+                    "cacat_terlihat",
+                    "cacat_tersembunyi",
+                    "lainnya"
+                  ]
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "baru",
+                    "investigasi",
+                    "menunggu_klien",
+                    "selesai",
+                    "ditolak"
+                  ]
+                },
+                "reportedDate": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "ticketNo",
+                "type",
+                "status",
+                "reportedDate"
+              ]
+            }
+          },
           "createdAt": {
             "type": "string"
           },
@@ -18954,6 +20692,7 @@
           "product",
           "qcRecords",
           "retainedSamples",
+          "complaints",
           "createdAt",
           "createdBy",
           "updatedAt",
@@ -23291,6 +25030,26 @@
                 "type": "integer",
                 "minimum": -9007199254740991,
                 "maximum": 9007199254740991
+              },
+              "productionsInProgress": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "bpomNearDeadline": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "unpaidInvoices": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "openComplaints": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
               }
             },
             "required": [
@@ -23304,8 +25063,15 @@
               "overdueTasks",
               "agreementsAwaitingApproval",
               "agreementsExpiring",
-              "activePurchaseOrders"
+              "activePurchaseOrders",
+              "productionsInProgress",
+              "bpomNearDeadline",
+              "unpaidInvoices",
+              "openComplaints"
             ]
+          },
+          "depositHeldTotal": {
+            "type": "string"
           },
           "delayByParty": {
             "type": "object",
@@ -23393,6 +25159,7 @@
           "generatedAt",
           "expiringWithinDays",
           "counts",
+          "depositHeldTotal",
           "delayByParty",
           "attention"
         ]
@@ -23450,6 +25217,16 @@
                 "type": "integer",
                 "minimum": -9007199254740991,
                 "maximum": 9007199254740991
+              },
+              "openComplaints": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "scheduledDeliveries": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
               }
             },
             "required": [
@@ -23461,8 +25238,102 @@
               "myOpenTasks",
               "followUpsToday",
               "approvalsWaiting",
-              "posAwaitingClient"
+              "posAwaitingClient",
+              "openComplaints",
+              "scheduledDeliveries"
             ]
+          },
+          "complaints": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "detail": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "clientName": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "date": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "ref": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "id"
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "title",
+                "ref"
+              ]
+            }
+          },
+          "deliveries": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "detail": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "clientName": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "date": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "ref": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "id"
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "title",
+                "ref"
+              ]
+            }
           },
           "followUps": {
             "type": "array",
@@ -23704,6 +25575,8 @@
         "required": [
           "generatedAt",
           "counts",
+          "complaints",
+          "deliveries",
           "followUps",
           "awaitingPo",
           "awaitingDocuments",
@@ -24042,6 +25915,36 @@
                 "type": "integer",
                 "minimum": -9007199254740991,
                 "maximum": 9007199254740991
+              },
+              "productionsRunning": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "productionsToday": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "productionsOverdue": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "batchesAwaitingQc": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "batchesFailedQc": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "batchesReadyToHandOver": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
               }
             },
             "required": [
@@ -24050,8 +25953,198 @@
               "projectsAwaitingFeasibility",
               "openTasks",
               "overdueTasks",
-              "approvalsWaiting"
+              "approvalsWaiting",
+              "productionsRunning",
+              "productionsToday",
+              "productionsOverdue",
+              "batchesAwaitingQc",
+              "batchesFailedQc",
+              "batchesReadyToHandOver"
             ]
+          },
+          "runningBatches": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "detail": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "clientName": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "date": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "ref": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "id"
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "title",
+                "ref"
+              ]
+            }
+          },
+          "qcPendingBatches": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "detail": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "clientName": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "date": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "ref": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "id"
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "title",
+                "ref"
+              ]
+            }
+          },
+          "qcFailedBatches": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "detail": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "clientName": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "date": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "ref": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "id"
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "title",
+                "ref"
+              ]
+            }
+          },
+          "readyToHandOver": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "detail": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "clientName": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "date": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "ref": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "id"
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "title",
+                "ref"
+              ]
+            }
           },
           "workload": {
             "type": "array",
@@ -24207,6 +26300,10 @@
         "required": [
           "generatedAt",
           "counts",
+          "runningBatches",
+          "qcPendingBatches",
+          "qcFailedBatches",
+          "readyToHandOver",
           "workload",
           "notReadyProducts",
           "stockAlerts",
@@ -24355,7 +26452,9 @@
                     "text",
                     "date",
                     "int",
-                    "percent"
+                    "percent",
+                    "money",
+                    "qty"
                   ]
                 }
               },

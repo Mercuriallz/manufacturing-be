@@ -711,8 +711,9 @@ describe('Persediaan bagian 2 (e2e)', () => {
     expect(await mine(ops)).toHaveLength(1);
 
     // masih berlaku setelah jeda (7 hari) → diingatkan lagi, sekali
+    // hanya notifikasi milik akun Ops ini: akun Ops dari suite lain di DB bersama tidak ikut diingatkan ulang
     await prisma.raw.notification.updateMany({
-      where: { entityType: 'raw_materials', entityId: BigInt(rm.id) },
+      where: { id: { in: (await mine(ops)).map((n) => BigInt(n.id)) } },
       data: { sentAt: new Date(Date.now() - 8 * 86_400_000) },
     });
     expect((await job.runDaily()).notificationsCreated).toBe(1);

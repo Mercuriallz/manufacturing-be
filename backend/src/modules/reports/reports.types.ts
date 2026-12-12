@@ -1,4 +1,4 @@
-export type ColType = 'text' | 'date' | 'int' | 'percent';
+export type ColType = 'text' | 'date' | 'int' | 'percent' | 'money' | 'qty';
 export interface Col {
   key: string;
   label: string;

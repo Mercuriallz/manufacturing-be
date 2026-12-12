@@ -103,6 +103,81 @@ export const REPORTS: ReportDef[] = [
     ],
   },
   {
+    code: 'RP-05',
+    name: 'Keuangan operasional',
+    description:
+      'Per invoice: nilai PO, nilai invoice, pembayaran terverifikasi, sisa tagihan, dan aging piutang. Draft dan invoice batal tidak dihitung. CS hanya melihat invoice miliknya.',
+    roles: ['DIR', 'FINANCE', 'CS'],
+    filters: [
+      FROM,
+      TO,
+      { key: 'clientId', label: 'Klien', type: 'client' },
+      {
+        key: 'status',
+        label: 'Status invoice',
+        type: 'select',
+        options: opt([
+          ['terbit', 'Terbit'],
+          ['menunggu', 'Menunggu pembayaran'],
+          ['sebagian', 'Dibayar sebagian'],
+          ['lunas', 'Lunas'],
+          ['terlambat', 'Terlambat'],
+        ]),
+      },
+    ],
+  },
+  {
+    code: 'RP-06',
+    name: 'Deposit',
+    description:
+      'Deposit per klien: nilai, status, apakah masih dikuasai perusahaan, dan jatuh tempo pengembalian. Tanggal dan batas dihitung sistem, bukan diisi manual.',
+    roles: ['DIR', 'FINANCE', 'LEGAL'],
+    filters: [
+      { key: 'clientId', label: 'Klien', type: 'client' },
+      {
+        key: 'status',
+        label: 'Status Deposit',
+        type: 'select',
+        options: opt([
+          ['ditagih', 'Ditagih'],
+          ['diterima', 'Diterima'],
+          ['ditahan', 'Ditahan'],
+          ['dalam_pemeriksaan', 'Dalam pemeriksaan'],
+          ['siap_kembali', 'Siap dikembalikan'],
+          ['dikembalikan', 'Dikembalikan'],
+          ['hak_perusahaan', 'Hak perusahaan'],
+          ['penyelesaian_lain', 'Penyelesaian lain'],
+        ]),
+      },
+    ],
+  },
+  {
+    code: 'RP-07',
+    name: 'Produksi dan penyelesaian',
+    description:
+      'Per Batch: qty rencana vs aktual, hasil QC terakhir, dan sisa komitmen PO Induk untuk item Parsial.',
+    roles: ['DIR', 'OPS'],
+    filters: [
+      FROM,
+      TO,
+      { key: 'clientId', label: 'Klien', type: 'client' },
+      {
+        key: 'status',
+        label: 'Status Batch',
+        type: 'select',
+        options: opt([
+          ['menunggu', 'Menunggu'],
+          ['produksi', 'Dalam produksi'],
+          ['tertunda', 'Tertunda'],
+          ['selesai', 'Selesai produksi'],
+          ['menunggu_qc', 'Menunggu QC'],
+          ['lulus', 'Lulus QC'],
+          ['gagal', 'Gagal QC'],
+        ]),
+      },
+    ],
+  },
+  {
     code: 'RP-10',
     name: 'Ekspor data mentah',
     description:
@@ -129,19 +204,8 @@ export const REPORTS: ReportDef[] = [
   },
 ];
 
-/** Laporan yang butuh modul yang belum dibangun. Ditampilkan agar jelas bukan terlewat. */
+/** Laporan yang belum dibangun (modulnya sudah ada). Ditampilkan agar jelas bukan terlewat. */
 export const PENDING_REPORTS = [
-  {
-    code: 'RP-05',
-    name: 'Keuangan operasional',
-    needs: 'modul invoice dan pembayaran',
-  },
-  { code: 'RP-06', name: 'Deposit', needs: 'modul Deposit' },
-  {
-    code: 'RP-07',
-    name: 'Produksi dan penyelesaian',
-    needs: 'modul produksi dan QC',
-  },
-  { code: 'RP-08', name: 'Persediaan', needs: 'modul persediaan' },
-  { code: 'RP-09', name: 'Komplain', needs: 'modul komplain' },
+  { code: 'RP-08', name: 'Persediaan', needs: 'laporan belum dibuat' },
+  { code: 'RP-09', name: 'Komplain', needs: 'laporan belum dibuat' },
 ];

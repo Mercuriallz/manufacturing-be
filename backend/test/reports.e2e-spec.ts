@@ -35,12 +35,15 @@ describe('Laporan dan ekspor (e2e)', () => {
       'RP-02',
       'RP-03',
       'RP-04',
+      'RP-05',
+      'RP-06',
+      'RP-07',
       'RP-10',
     ]);
-    expect(d.pending.map((r) => r.code)).toContain('RP-05');
+    expect(d.pending.map((r) => r.code)).toEqual(['RP-08', 'RP-09']);
     const c = (await as(app, cs.session).get(`${V}/reports`).expect(200))
       .body as Catalog;
-    expect(c.data.map((r) => r.code)).toEqual(['RP-01', 'RP-03']);
+    expect(c.data.map((r) => r.code)).toEqual(['RP-01', 'RP-03', 'RP-05']);
   });
 
   it('DITOLAK: laporan di luar peran, dan PIC Teknis tanpa akses laporan', async () => {

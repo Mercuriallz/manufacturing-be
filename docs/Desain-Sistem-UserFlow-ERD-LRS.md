@@ -650,7 +650,9 @@ erDiagram
     date reported_date
     bool within_claim_window "turunan"
     enum status "baru|investigasi|menunggu_klien|selesai|ditolak"
+    text description "uraian keluhan, wajib"
     text resolution
+    date resolved_date "diisi sistem saat selesai/ditolak"
   }
 ```
 
