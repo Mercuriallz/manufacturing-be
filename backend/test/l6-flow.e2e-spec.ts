@@ -171,7 +171,7 @@ describe('Alur end-to-end L6', () => {
         .patch(`${V}/clients/${c.id}`)
         .send({ legalName: 'Y' })
         .expect(403);
-      await as(app, fin.session).get(`${V}/clients/${c.id}`).expect(200);
+      await as(app, fin.session).get(`${V}/clients/${c.id}`).expect(403); // tanpa aksi pada klien: modul tidak diberikan
       const bad = await as(app, cs.session)
         .post(`${V}/clients`)
         .send({ legalName: '', entityType: 'lain' })
@@ -286,7 +286,7 @@ describe('Alur end-to-end L6', () => {
       expect(res.body.reasons[0].code).toBe('PRODUCT_CLIENT_MISMATCH');
     });
 
-    it('DITOLAK: CS dan Ops (hanya Lihat) tidak bisa membuat/mengubah proyek (403)', async () => {
+    it('DITOLAK: CS dan Ops (hanya lihat proyek yang ditugaskan) tidak bisa membuat/mengubah proyek', async () => {
       const cs = await actor('CS');
       const ops = await actor('OPS');
       const legal = await actor('LEGAL');
@@ -296,11 +296,11 @@ describe('Alur end-to-end L6', () => {
       await as(app, ops.session)
         .patch(`${V}/projects/${p.id}`)
         .send({ name: 'Ubah' })
-        .expect(403);
+        .then((r) => expect([403, 404]).toContain(r.status));
       await as(app, ops.session)
         .post(`${V}/projects/${p.id}/transitions`)
         .send({ action: 'start_review' })
-        .expect(403);
+        .then((r) => expect([403, 404]).toContain(r.status));
     });
 
     it('intake: lead_baru → pemeriksaan → siap; status akhir tidak bisa dilanjutkan', async () => {
@@ -538,20 +538,28 @@ describe('Alur end-to-end L6', () => {
       const cs = await actor('CS');
       const ops = await actor('OPS');
       const pic = await actor('PIC_TEKNIS');
-      const mine = await mkClient(cs.session);
-      const hidden = await mkClient(cs.session);
+      const client = await mkClient(cs.session);
+      const mkProduct = async (name: string) =>
+        (
+          await as(app, cs.session)
+            .post(`${V}/products`)
+            .send({ clientId: client.id, name })
+            .expect(201)
+        ).body as { id: string };
+      const mine = await mkProduct('Milik PIC');
+      const hidden = await mkProduct('Bukan milik PIC');
       await as(app, ops.session)
         .post(`${V}/tasks`)
         .send({
-          entityType: 'clients',
+          entityType: 'products',
           entityId: mine.id,
-          title: 'Verifikasi data klien',
+          title: 'Siapkan formula',
           picUserId: String(pic.user.id),
         })
         .expect(201);
-      await as(app, pic.session).get(`${V}/clients/${mine.id}`).expect(200);
-      await as(app, pic.session).get(`${V}/clients/${hidden.id}`).expect(404);
-      const list = await as(app, pic.session).get(`${V}/clients`).expect(200);
+      await as(app, pic.session).get(`${V}/products/${mine.id}`).expect(200);
+      await as(app, pic.session).get(`${V}/products/${hidden.id}`).expect(404);
+      const list = await as(app, pic.session).get(`${V}/products`).expect(200);
       const ids = list.body.data.map((c: { id: string }) => c.id);
       expect(ids).toContain(mine.id);
       expect(ids).not.toContain(hidden.id);

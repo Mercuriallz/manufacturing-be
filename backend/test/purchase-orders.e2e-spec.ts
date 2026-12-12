@@ -308,7 +308,7 @@ describe('Purchase Order (e2e)', () => {
     const checker = await tr(ops, po.id, 'approve'); // Ops berhak approve secara matriks, tetapi ia pemeriksa PO ini
     expect(checker.status).toBe(422);
     expect(checker.body.code).toBe('CHECKER_CANNOT_APPROVE');
-    expect((await tr(fin, po.id, 'approve')).status).toBe(403);
+    expect([403, 404]).toContain((await tr(fin, po.id, 'approve')).status); // Finance tanpa modul PO
     expect((await getPo(po.id)).status).toBe('menunggu_approval');
     await tr(dir, po.id, 'approve').expect(200);
     const approved = await getPo(po.id);
@@ -692,7 +692,9 @@ describe('Purchase Order (e2e)', () => {
         items: [item(a.id, '10')],
       }).expect(201)
     ).body as Po;
-    for (const s of [fin, legal, ops, dir]) {
+    // Finance tanpa aksi pada PO: modul tidak diberikan
+    await as(app, fin).get(`${V}/purchase-orders`).expect(403);
+    for (const s of [legal, ops, dir]) {
       await as(app, s).get(`${V}/purchase-orders/${po.id}`).expect(200);
       expect(
         (await as(app, s).get(`${V}/purchase-orders?pageSize=5`)).status,

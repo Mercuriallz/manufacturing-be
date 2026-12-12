@@ -34,25 +34,27 @@ Keterangan: **K** = Kelola, **L** = Lihat, **L\*** = Lihat terbatas (data terkai
 | Modul | Direktur | CS | Legal | Mgr Operasional | PIC Teknis | Finance |
 | --- | --- | --- | --- | --- | --- | --- |
 | Dashboard | K (semua) | L\* | L\* | L\* | L\* | L\* |
-| Client Management | L | K | L | L | L\* | L |
-| Product Management | L | K | L | K (teknis) | K\* (teknis) | — |
-| Project & Agreement | S | L | K | L | — | L |
+| Client Management | L | K | L (rujukan) | L (rujukan) | — | — |
+| Product Management | L | K | L (rujukan) | K (teknis) | K\* (teknis) | — |
+| Project & Agreement | S | L\* | K | L (rujukan) | — | — |
 | BPOM Monitoring | L | K (koordinasi) | V (kewajiban) | K (teknis) | K\* | — |
-| Purchase Order | S | K (administratif) | V | V + S | — | L |
+| Purchase Order | S | K (administratif) | V | V + S | — | — |
 | Approval Workflow | S | U | V | U + V + S | U | V |
-| Production & Batch | L | L | L | K | K\* | — |
-| Raw Material / Packaging Inventory | L | L | L | K | L\* | L |
-| Quality Control | L | L | L | K | K\* | — |
-| Invoice & Payment | L + S | U + follow-up | L | V (dasar tagihan) | — | K |
+| Production & Batch | L | — | — | K | K\* | — |
+| Raw Material / Packaging Inventory | L | — | — | K | — | — |
+| Quality Control | L | — | — | K | K\* | — |
+| Invoice & Payment | L + S | U + follow-up | — | V (dasar tagihan) | — | K |
 | Deposit & Reconciliation | S | K (koordinasi) | V (ketentuan) | V (data produksi) + S | — | K (keuangan) |
-| Delivery & Handover | L | K (koordinasi) | L | K | — | L |
+| Delivery & Handover | L | K (koordinasi) | — | K | — | — |
 | Document Center | L | K (dok. klien) | K (dok. legal) | K (dok. operasional) | K\* | K (dok. keuangan) |
 | Task & Deadline | K | K\* | K\* | K + delegasi | K\* | K\* |
 | WhatsApp & Email | L (ringkasan) | K | L\* (legal) | L\* (operasional) | — | — |
-| Complaint Management | L | K | L | K (investigasi Batch) | L\* | — |
-| Surat teguran / pengakhiran | S | Koordinasi | K | Memberi informasi | — | — |
+| Complaint Management | L | K | — | K (investigasi Batch) | — | — |
+| Surat teguran / pengakhiran | S | Koordinasi | K | — (memberi informasi lewat Komunikasi) | — | — |
 | Reports | Semua | Terkait klien | Legal | Operasional | — | Keuangan |
 | User & Access, System Configuration | K | — | — | K\* (tunjuk PIC Teknis) | — | — |
+
+**Pembaruan matriks (menggantikan versi awal):** peran selain Direktur tidak diberi modul yang hanya bisa dilihat tanpa aksi apa pun. "Rujukan" = Lihat yang dipertahankan karena alur kerja butuh (Legal: klien dan produk untuk proyek/perjanjian; Ops: klien dan proyek untuk menunjuk PIC Teknis). Ini menyimpang dari BRD §5.
 
 Aturan pemisahan tugas: dalam satu permintaan approval, pengguna yang menjadi pengusul atau pemeriksa tidak boleh menjadi pemberi persetujuan. Aturan ini penting karena Manager Operasional bisa menjadi pemeriksa sekaligus approver pada beberapa jenis transaksi.
 
@@ -956,7 +958,7 @@ erDiagram
     bigint id PK
     bigint role_id FK
     string module
-    string action "view|manage|verify|approve|submit|delegate"
+    string action "view|manage|verify|approve|submit|delegate|menu"
     string scope "all|assigned|own"
   }
   user_roles {
@@ -1110,7 +1112,7 @@ erDiagram
   }
   communication_channels {
     bigint id PK
-    enum kind "whatsapp|email|manual"
+    enum kind "whatsapp|email|telepon|tatap_muka|manual"
     string account_ref
   }
   communication_logs {
@@ -1121,6 +1123,7 @@ erDiagram
     string entity_type
     bigint entity_id
     enum direction "keluar|masuk"
+    enum topic "umum|legal|operasional|keuangan"
     datetime occurred_at
     bigint user_id FK
     string subject

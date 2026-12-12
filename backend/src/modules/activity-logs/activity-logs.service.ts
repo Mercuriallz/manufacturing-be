@@ -98,6 +98,8 @@ export class ActivityLogsService {
     if (!(entityType in HISTORY_ENTITIES)) return notFound('Riwayat entitas');
     const type = entityType as HistoryType;
     const ability = await this.abilities.build(user);
+    // Tanpa izin baca atas jenis entitas ini, riwayatnya pun tidak terlihat (sama seperti entitas yang tak ditemukan).
+    if (!ability.can('read', HISTORY_ENTITIES[type])) return notFound('Data');
     // Deadline: yang boleh membacanya = yang boleh melihat deadline itu (Direktur/Ops semua; lainnya hanya tugas atau
     // rule yang menjadi tanggung jawab perannya), sama seperti `GET /deadlines/:id`.
     const where =

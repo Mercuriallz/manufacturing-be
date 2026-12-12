@@ -294,6 +294,8 @@ export const me = z.object({
   }),
   /** Aturan CASL yang di-pack (`@casl/ability/extra`); FE memakai `unpackRules`. */
   abilities: z.array(z.unknown()),
+  /** Modul yang tampil di menu (RBAC menu, diatur di Hak Akses Modul). */
+  menuModules: z.array(z.string()),
 });
 
 // ───────── DTO kelas (untuk @ApiOkResponse({ type }))
@@ -1004,6 +1006,75 @@ export class DocumentSignatureDto extends createZodDto(documentSignature) {}
 export class SignatureVerificationDto extends createZodDto(
   signatureVerification,
 ) {}
+// ───────── Peran dan izin modul (FR-UA-03)
+export const rolePermission = z.object({
+  module: z.string(),
+  action: z.enum([
+    'view',
+    'manage',
+    'verify',
+    'approve',
+    'submit',
+    'delegate',
+    'menu',
+  ]),
+  scope: z.enum(['all', 'own', 'assigned']),
+});
+export const roleWithPermissions = z.object({
+  id,
+  code: z.string(),
+  name: z.string(),
+  rolePermissionsByRole: z.array(rolePermission),
+  ...audit,
+});
+export class RoleWithPermissionsDto extends createZodDto(roleWithPermissions) {}
+export const setPermissionsResult = z.object({
+  roleId: id,
+  count: z.number().int(),
+});
+export class SetPermissionsResultDto extends createZodDto(
+  setPermissionsResult,
+) {}
+
+// ───────── Communication Log manual (FR-CM-01)
+export const communicationLog = z.object({
+  id,
+  clientId: nid,
+  contactId: nid,
+  channelId: id,
+  channel: z.object({ id, kind: z.enum(E.CommunicationChannelsKind) }),
+  direction: z.enum(E.CommunicationLogsDirection),
+  topic: z.enum(E.CommunicationLogsTopic),
+  /** Waktu komunikasi terjadi. */
+  occurredAt: ts,
+  userId: nid,
+  subject: ns,
+  summary: z.string(),
+  entityType: ns,
+  entityId: nid,
+  followUpTaskId: nid,
+  client: z.object({ id, legalName: z.string() }).nullable(),
+  contact: z.object({ id, name: z.string() }).nullable(),
+  /** Pencatat. */
+  user: z.object({ id, name: z.string() }).nullable(),
+  attachments: z.array(z.object({ id, name: z.string() })),
+  followUpTask: z
+    .object({
+      id,
+      title: z.string(),
+      status: z.string(),
+      picUserId: nid,
+      /** Batas dari SLA-11 bila aturan aktif; null bila tanpa deadline. */
+      dueDate: nts,
+    })
+    .nullable(),
+  ...audit,
+});
+export class CommunicationLogDto extends createZodDto(communicationLog) {}
+export class CommunicationLogPageDto extends createZodDto(
+  paginated(communicationLog),
+) {}
+
 // ───────── Komplain (FR-CP-01)
 export const complaint = z.object({
   id,

@@ -28,30 +28,128 @@ const ROLE_ORDER = ['DIR', 'CS', 'LEGAL', 'OPS', 'PIC_TEKNIS', 'FINANCE'];
  * D=delegasi, K*=kelola terbatas (assigned), "-"=tanpa akses. Digabung dengan "+".
  * Urutan kolom: DIR, CS, LEGAL, OPS, PIC_TEKNIS, FINANCE.
  */
+/**
+ * Aturan matriks: peran selain Direktur tidak diberi modul yang hanya bisa dilihat tanpa aksi apa pun (tanpa kelola,
+ * verifikasi, setujui, atau usulkan). Dashboard, Laporan, dan Komunikasi tetap karena memang modul keluaran/pantauan.
+ * Direktur tetap L pada modul pengawasan.
+ */
 const MATRIX: Record<string, string[]> = {
   dashboard: ['K', 'L*', 'L*', 'L*', 'L*', 'L*'],
-  clients: ['L', 'K', 'L', 'L', 'L*', 'L'],
-  products: ['L', 'K', 'L', 'K', 'K*', '-'],
-  projects_agreements: ['S', 'L', 'K', 'L', '-', 'L'],
+  clients: ['L', 'K', 'L', 'L', '-', '-'], // Legal dan Ops: rujukan klien saat membuat proyek/perjanjian dan menunjuk PIC tugas (menunya tidak ditampilkan)
+  products: ['L', 'K', 'L', 'K', 'K*', '-'], // Legal: rujukan produk saat menautkan ke proyek
+  projects_agreements: ['S', 'L*', 'K', 'L', '-', '-'], // CS: hanya proyek yang ditugaskan; Ops menunjuk PIC Teknis pada proyek apa pun
   bpom: ['L', 'K', 'V', 'K', 'K*', '-'],
-  purchase_orders: ['S', 'K', 'V', 'V+S', '-', 'L'],
+  purchase_orders: ['S', 'K', 'V', 'V+S', '-', '-'],
   approvals: ['S', 'U', 'V', 'U+V+S', 'U', 'V'],
-  production: ['L', 'L', 'L', 'K', 'K*', '-'],
-  inventory: ['L+S', 'L', 'L', 'K', 'L*', 'L'], // BRD §5: Legal = Lihat. Direktur menyetujui PR dan selisih opname (asumsi, matriks approval persediaan belum diputuskan)
-  qc: ['L', 'L', 'L', 'K', 'K*', '-'],
-  invoices_payments: ['L+S', 'U', 'L', 'V', '-', 'K'],
+  production: ['L', '-', '-', 'K', 'K*', '-'],
+  inventory: ['L+S', '-', '-', 'K', '-', '-'], // Peran selain Direktur/Ops tanpa aksi pada persediaan tidak diberi akses. Direktur menyetujui PR dan selisih opname (asumsi, matriks approval persediaan belum diputuskan)
+  qc: ['L', '-', '-', 'K', 'K*', '-'],
+  invoices_payments: ['L+S', 'U', '-', 'V', '-', 'K'],
   deposits_reconciliation: ['S', 'K', 'V', 'V+S', '-', 'K'],
-  delivery: ['L', 'K', 'L', 'K', '-', 'L'],
+  delivery: ['L', 'K', '-', 'K', '-', '-'],
   documents: ['L', 'K', 'K', 'K', 'K*', 'K'],
   // BRD v1.0 §4A: Direktur menetapkan/mengubah PIC (D). Manager Ops juga D (menunjuk PIC Teknis).
   tasks_deadlines: ['K+D', 'K*', 'K*', 'K+D', 'K*', 'K*'],
   communications: ['L', 'K', 'L*', 'L*', '-', '-'],
-  complaints: ['L', 'K', 'L', 'K', 'L*', '-'],
-  termination_letters: ['S', 'U', 'K', 'L', '-', '-'], // CS: koordinasi; Ops: memberi informasi
+  complaints: ['L', 'K', '-', 'K', '-', '-'],
+  termination_letters: ['S', 'U', 'K', '-', '-', '-'], // CS: koordinasi; Ops: memberi informasi
   reports: ['L', 'L*', 'L*', 'L*', '-', 'L*'], // "terkait klien/legal/operasional/keuangan" → scope assigned (asumsi)
   users_config: ['K', '-', '-', 'K*', '-', '-'], // Ops: hanya menunjuk PIC Teknis
   // BRD §4A: Direktur melihat riwayat aktivitas seluruh pengguna. Peran lain melihat riwayat per entitas (tab Riwayat), bukan log global.
   activity_logs: ['L', '-', '-', '-', '-', '-'],
+};
+
+/**
+ * Menu per peran (RBAC menu): modul yang tampil di sidebar. Terpisah dari izin data karena peran boleh MEMBACA modul
+ * lain untuk pencarian/rujukan (mis. Legal membaca klien saat membuat perjanjian) tanpa menu itu perlu muncul.
+ * Disimpan sebagai `role_permissions` aksi `menu` dan diubah Direktur di Pengaturan, Hak Akses Modul.
+ */
+const MENU: Record<string, string[]> = {
+  DIR: [
+    'dashboard',
+    'approvals',
+    'tasks_deadlines',
+    'clients',
+    'products',
+    'projects_agreements',
+    'bpom',
+    'purchase_orders',
+    'communications',
+    'complaints',
+    'termination_letters',
+    'production',
+    'delivery',
+    'inventory',
+    'invoices_payments',
+    'deposits_reconciliation',
+    'reports',
+    'documents',
+    'users_config',
+  ],
+  CS: [
+    'dashboard',
+    'approvals',
+    'tasks_deadlines',
+    'clients',
+    'products',
+    'bpom',
+    'purchase_orders',
+    'communications',
+    'complaints',
+    'termination_letters',
+    'delivery',
+    'invoices_payments',
+    'deposits_reconciliation',
+    'reports',
+    'documents',
+  ],
+  LEGAL: [
+    'dashboard',
+    'approvals',
+    'tasks_deadlines',
+    'projects_agreements',
+    'bpom',
+    'purchase_orders',
+    'communications',
+    'termination_letters',
+    'deposits_reconciliation',
+    'reports',
+    'documents',
+  ],
+  OPS: [
+    'dashboard',
+    'approvals',
+    'tasks_deadlines',
+    'products',
+    'bpom',
+    'purchase_orders',
+    'communications',
+    'complaints',
+    'production',
+    'delivery',
+    'inventory',
+    'invoices_payments',
+    'deposits_reconciliation',
+    'reports',
+    'documents',
+    'users_config',
+  ],
+  PIC_TEKNIS: [
+    'approvals',
+    'tasks_deadlines',
+    'products',
+    'bpom',
+    'production',
+    'documents',
+  ],
+  FINANCE: [
+    'approvals',
+    'tasks_deadlines',
+    'invoices_payments',
+    'deposits_reconciliation',
+    'reports',
+    'documents',
+  ],
 };
 const ACTION: Record<string, string> = {
   K: 'manage',
@@ -446,7 +544,15 @@ async function main() {
       })),
     ),
   );
-  await prisma.rolePermission.createMany({ data: perms });
+  const menuPerms = Object.entries(MENU).flatMap(([role, modules]) =>
+    modules.map((module) => ({
+      roleId: roleId[role],
+      module,
+      action: 'menu',
+      scope: 'all',
+    })),
+  );
+  await prisma.rolePermission.createMany({ data: [...perms, ...menuPerms] });
 
   // approval_workflows: matriks approval adalah konfigurasi (aturan emas #8). Hanya dibuat bila belum ada, agar perubahan
   // perusahaan tidak tertimpa. Perjanjian: satu langkah "setujui" oleh Direktur (BRD v1.0 §4A, §6).

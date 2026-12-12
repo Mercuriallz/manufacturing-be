@@ -414,7 +414,7 @@ describe('Persediaan (e2e)', () => {
     ]);
   });
 
-  it('hak akses: Ops menulis, peran lain hanya membaca', async () => {
+  it('hak akses: Ops menulis, Direktur hanya membaca, CS/Legal/Finance tanpa akses', async () => {
     const rm = (
       await post(ops, '/raw-materials', {
         code: uniq('RM-'),
@@ -422,9 +422,14 @@ describe('Persediaan (e2e)', () => {
         uom: 'l',
       }).expect(201)
     ).body;
+    await as(app, dir).get(`${V}/raw-materials/${rm.id}`).expect(200);
+    await as(app, dir).get(`${V}/inventory/lots`).expect(200);
+    for (const s of [cs, legal, fin]) {
+      // tanpa aksi pada persediaan: modul tidak diberikan
+      await as(app, s).get(`${V}/raw-materials/${rm.id}`).expect(403);
+      await as(app, s).get(`${V}/inventory/lots`).expect(403);
+    }
     for (const s of [cs, legal, dir, fin]) {
-      await as(app, s).get(`${V}/raw-materials/${rm.id}`).expect(200);
-      await as(app, s).get(`${V}/inventory/lots`).expect(200);
       await post(s, '/raw-materials', {
         code: uniq('X-'),
         name: 'X',

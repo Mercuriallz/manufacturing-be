@@ -48,6 +48,16 @@ export class AbilityFactory {
               continue;
             if (subject === 'Task')
               can(action, subject, { picUserId: user.id } as never);
+            else if (subject === 'Project')
+              // ditugaskan = punya tugas pada proyek itu, atau ditunjuk sebagai PIC CS/Legal/Ops proyeknya
+              can(action, subject, {
+                OR: [
+                  { id: { in: assigned.get('projects') ?? [] } },
+                  { picCsId: user.id },
+                  { picLegalId: user.id },
+                  { picOpsId: user.id },
+                ],
+              } as never);
             else if (MODEL_TABLES[subject])
               can(action, subject, {
                 id: { in: assigned.get(MODEL_TABLES[subject]) ?? [] },
@@ -62,6 +72,15 @@ export class AbilityFactory {
     can('update', 'Notification', { userId: user.id } as never);
 
     return build();
+  }
+
+  /** Modul yang tampil di menu peran-peran user (`role_permissions.action = 'menu'`). Hanya tampilan; akses data tetap dari ability. */
+  async menuModules(user: AuthUser): Promise<string[]> {
+    const rows = await this.prisma.client.rolePermission.findMany({
+      where: { roleId: { in: user.roleIds }, action: 'menu' },
+      select: { module: true },
+    });
+    return [...new Set(rows.map((r) => r.module))];
   }
 
   /** Peta nama tabel → id entitas yang terkait task milik user (dasar scope `assigned`). */

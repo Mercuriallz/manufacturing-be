@@ -36,6 +36,9 @@ describe('Kontrak response API (e2e)', () => {
     // /me
     conforms(R.me, await get(cs.session, '/me'));
 
+    // peran + izin modul (layar Hak Akses Modul)
+    conforms(z.array(R.roleWithPermissions), await get(dir.session, '/roles'));
+
     // dashboard Direktur
     conforms(
       R.dashboardDirector,

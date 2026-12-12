@@ -31,7 +31,8 @@ describe('Pembuatan data induk oleh peran scope assigned (e2e)', () => {
         evidenceRequired: false,
       })
       .expect(201);
-    await as(app, pic.session).get(`${V}/clients/${client.id}`).expect(200);
+    // PIC tidak lagi punya modul Klien (hanya lihat, tanpa aksi): membuat tetap ditolak
+    await as(app, pic.session).get(`${V}/clients/${client.id}`).expect(403);
 
     const denied = (r: string, body: object) =>
       as(app, pic.session).post(`${V}/${r}`).send(body).expect(403);

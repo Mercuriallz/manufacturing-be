@@ -41,29 +41,31 @@ Sumber: seed `MATRIX`. K = Kelola, L = Lihat, S = Setujui, V = Verifikasi, U = U
 | Modul | Direktur | CS | Legal | Mgr Ops | PIC Teknis | Finance |
 | --- | --- | --- | --- | --- | --- | --- |
 | Dashboard | K (semua) | L\* | L\* | L\* | L\* | L\* |
-| Klien | L | K | L | L | L\* | L |
-| Produk (sampel, kemasan, BOM) | L | K | L | K | K\* | - |
-| Proyek dan Perjanjian | S | L | K | L | - | L |
+| Klien | L | K | L (rujukan) | L (rujukan) | - | - |
+| Produk (sampel, kemasan, BOM) | L | K | L (rujukan) | K | K\* | - |
+| Proyek dan Perjanjian | S | L\* | K | L (rujukan) | - | - |
 | Notifikasi BPOM | L | K | V | K | K\* | - |
-| Purchase Order | S | K | V | V + S | - | L |
+| Purchase Order | S | K | V | V + S | - | - |
 | Approval (antrean persetujuan) | S | U | V | U + V + S | U | V |
-| Produksi dan Batch | L | L | L | K | K\* | - |
-| Persediaan (bahan, lot, PR, opname) | L + S | L | L | K | L\* | L |
-| Quality Control | L | L | L | K | K\* | - |
-| Invoice dan Pembayaran | L + S | U | L | V | - | K |
+| Produksi dan Batch | L | - | - | K | K\* | - |
+| Persediaan (bahan, lot, PR, opname) | L + S | - | - | K | - | - |
+| Quality Control | L | - | - | K | K\* | - |
+| Invoice dan Pembayaran | L + S | U | - | V | - | K |
 | Deposit dan Rekonsiliasi | S | K | V | V + S | - | K |
-| Penyerahan dan BA | L | K | L | K | - | L |
+| Penyerahan dan BA | L | K | - | K | - | - |
 | Dokumen | L | K | K | K | K\* | K |
 | Tugas dan Deadline | K + D | K\* | K\* | K + D | K\* | K\* |
-| Komunikasi (WA, email) | L | K | L\* | L\* | - | - |
-| Komplain | L | K | L | K | L\* | - |
-| Surat Hukum (teguran, FM, pengakhiran) | S | U | K | L | - | - |
+| Komunikasi (catatan manual; WA/email belum) | L | K | L\* | L\* | - | - |
+| Komplain | L | K | - | K | - | - |
+| Surat Hukum (teguran, FM, pengakhiran) | S | U | K | - | - | - |
 | Laporan | L (semua) | L\* | L\* | L\* | - | L\* |
 | Pengguna dan konfigurasi | K | - | - | K\* (hanya menunjuk PIC Teknis) | - | - |
 | Riwayat aktivitas global | L | - | - | - | - | - |
 
 Catatan tambahan:
 
+- **Aturan matriks (keputusan produk):** peran selain Direktur tidak diberi modul yang hanya bisa dilihat tanpa aksi apa pun (kelola, verifikasi, setujui, usulkan). Ini menyimpang dari BRD §5 dan matriks desain awal, yang memberi "Lihat" lintas modul. Dashboard, Laporan, dan Komunikasi tetap karena memang modul pantauan/keluaran. Direktur tetap Lihat pada modul pengawasan.
+- **"Rujukan"** = Lihat yang dipertahankan karena alur kerja butuh: Legal membaca klien dan produk saat membuat proyek/perjanjian; Ops membaca klien dan proyek saat menunjuk PIC Teknis. Menu modul itu tidak ditampilkan untuk peran tersebut (lihat Menu per peran). CS melihat proyek hanya yang ditunjuk kepadanya sebagai PIC (`L*`, termasuk PIC CS pada proyek).
 - **Persediaan:** Direktur menyetujui Purchase Request dan selisih stock opname. Ini asumsi, karena matriks approval persediaan belum diputuskan perusahaan. Bisa diubah di Matriks Approval.
 - **Invoice dan Pembayaran:** Manager Ops memverifikasi dasar tagihan. Finance menerbitkan invoice dan memverifikasi pembayaran. CS hanya mengajukan permintaan invoice dan melihat permintaannya sendiri.
 - **Laporan:** `L*` berarti laporan dibatasi per peran, bukan per record. Lihat bagian 4.
@@ -160,7 +162,7 @@ Setiap bagian berisi: tugas utama, menu yang tampil, yang bisa dilakukan, yang t
 - Mengelola klien, kontak, produk, sampel, dan PO (sisi administratif).
 - Membuat permintaan invoice untuk Finance dan menindaklanjutinya.
 - Mengoordinasikan Deposit dan rekonsiliasi, membuat dan mencatat penyerahan, mencatat serta mengelola komplain.
-- Mengelola dokumen klien dan komunikasi WA atau email.
+- Mengelola dokumen klien dan mencatat komunikasi dengan klien (menu Komunikasi atau tab Komunikasi di detail klien). Pilih topik dengan tepat: topik Hukum hanya terlihat oleh Legal, Operasional oleh Ops (selain Direktur dan CS yang melihat semuanya). Catatan bisa dijadikan tugas tindak lanjut dengan memilih PIC.
 - Mengusulkan surat hukum (koordinasi dengan Legal).
 - Melihat laporan terkait klien: RP-01, RP-03, RP-05, RP-09.
 
@@ -324,6 +326,9 @@ Setiap bagian berisi: tugas utama, menu yang tampil, yang bisa dilakukan, yang t
 
 ### Mengubah izin
 
+- **Menu per peran (RBAC menu):** sidebar tiap peran hanya menampilkan modul yang dicentang **Tampil di menu** pada Hak Akses Modul (disimpan sebagai `role_permissions` aksi `menu`). Ini terpisah dari izin data: Legal tetap bisa membaca daftar klien saat membuat perjanjian walau menu Klien tidak tampil. Daftar bawaan ada di konstanta `MENU` di `backend/prisma/seed.ts` dan migrasi `20261212180000_menu_permissions`. Menu yang modulnya tercentang tetap disaring ability: tanpa izin baca atas datanya menu tidak muncul.
+- **Lewat layar (cara utama):** Direktur membuka **Pengaturan, Hak Akses Modul**, memilih peran, lalu per modul mengatur tingkat akses (Tanpa akses, Lihat, Kelola), cakupan data (semua, hanya yang ditugaskan, hanya buatan sendiri), dan hak khusus (Verifikasi, Setujui, Usulkan, Delegasi). Menu dan tombol di seluruh aplikasi mengikuti izin ini: modul tanpa akses tidak muncul di menu peran itu. Menyimpan mencabut sesi semua pengguna berperan tersebut, jadi mereka harus masuk lagi. Direktur tidak bisa menghapus izin Kelola pada Pengguna & Konfigurasi dari perannya sendiri (pengaman agar tidak terkunci). Perubahan dicatat di riwayat aktivitas (`role.permissions_changed`).
+- Menjalankan ulang seed mengembalikan izin ke matriks bawaan dan menimpa perubahan dari layar.
 - Izin per peran disimpan di tabel `role_permissions` dan di-seed dari `MATRIX` di `backend/prisma/seed.ts`. Menjalankan ulang `npm run db:seed` **mengganti seluruh** `role_permissions` agar konsisten dengan matriks.
 - Untuk perubahan permanen, ubah `MATRIX` di seed dan dokumen ini, lalu jalankan seed.
 - Modul yang tidak dipetakan di `backend/src/common/authz/modules.ts` tidak memberi izin apa pun (fail closed).

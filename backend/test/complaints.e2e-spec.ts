@@ -348,25 +348,28 @@ describe('Komplain (e2e)', () => {
     ).toBe(1);
   });
 
-  it('hak akses: CS dan Ops mengelola; Direktur dan Legal hanya melihat; Finance dan PIC Teknis tidak bisa membuat', async () => {
+  it('hak akses: CS dan Ops mengelola; Direktur hanya melihat; Legal, Finance, dan PIC Teknis tanpa akses', async () => {
     const s = await setup(3);
     const c = (await create(body(s), ops).expect(201)).body;
+    await as(app, dir).get(`${V}/complaints/${c.id}`).expect(200);
+    await as(app, legal)
+      .get(`${V}/complaints/${c.id}`)
+      .then((r) => expect([403, 404]).toContain(r.status)); // Legal tanpa aksi pada komplain: modul tidak diberikan
     for (const sess of [dir, legal]) {
-      await as(app, sess).get(`${V}/complaints/${c.id}`).expect(200);
       await create(body(s), sess).expect(403);
-      await tr(c.id, 'start', sess).expect(403);
+      await tr(c.id, 'start', sess).then((r) =>
+        expect([403, 404]).toContain(r.status),
+      );
       await as(app, sess)
         .patch(`${V}/complaints/${c.id}`)
         .send({ description: 'x' })
-        .expect(403);
+        .then((r) => expect([403, 404]).toContain(r.status));
     }
     await as(app, fin).get(`${V}/complaints`).expect(403);
     await create(body(s), fin).expect(403);
-    // PIC Teknis hanya melihat komplain dari tugasnya: tidak ada tugas → daftar kosong, tidak bisa membuat
-    const picList = (await as(app, pic).get(`${V}/complaints`).expect(200))
-      .body;
-    expect(picList.data).toEqual([]);
+    // PIC Teknis tidak punya aksi pada komplain: modul tidak diberikan
+    await as(app, pic).get(`${V}/complaints`).expect(403);
     await create(body(s), pic).expect(403);
-    await as(app, pic).get(`${V}/complaints/${c.id}`).expect(404);
+    await as(app, pic).get(`${V}/complaints/${c.id}`).expect(403);
   });
 });

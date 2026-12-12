@@ -343,7 +343,9 @@ describe('Kesesuaian BRD', () => {
     type Perm = { role: string; module: string; action: string; scope: string };
     let perms: Perm[];
     beforeAll(async () => {
+      // aksi `menu` hanya penanda tampilan sidebar, bukan izin data
       const rows = await prisma.client.rolePermission.findMany({
+        where: { action: { not: 'menu' } },
         include: { role: true },
       });
       perms = rows.map((r) => ({
@@ -394,20 +396,64 @@ describe('Kesesuaian BRD', () => {
           has('OPS', 'inventory', 'manage'),
       ).toBe(true);
     });
-    it('§4C Legal mengelola perjanjian/legal, tetapi hanya melihat produksi, QC, persediaan, dan penyerahan', () => {
+    // Keputusan produk (menyimpang dari BRD §5 yang memberi Lihat): peran selain Direktur tidak diberi modul yang hanya
+    // bisa dilihat tanpa aksi apa pun. Pengecualian: rujukan yang dibutuhkan alur kerja (Legal membaca klien/produk
+    // saat membuat proyek/perjanjian; Ops membaca klien/proyek saat menunjuk PIC Teknis).
+    it('§4C Legal mengelola perjanjian/legal, dan tidak diberi produksi, QC, persediaan, penyerahan (hanya lihat tanpa aksi)', () => {
       expect(has('LEGAL', 'projects_agreements', 'manage')).toBe(true);
       expect(has('LEGAL', 'termination_letters', 'manage')).toBe(true);
       for (const m of ['production', 'qc', 'inventory', 'delivery'])
-        expect(actions('LEGAL', m)).toEqual(['view']);
+        expect(actions('LEGAL', m)).toEqual([]);
     });
-    it('§5 Persediaan: Direktur, CS, dan Legal Lihat; Manager Operasional Kelola', () => {
-      for (const r of ['CS', 'LEGAL'])
-        expect(actions(r, 'inventory')).toEqual(['view']);
+    it('§5 Persediaan: Manager Operasional Kelola, Direktur Lihat + Setujui; CS, Legal, PIC, Finance tanpa akses', () => {
+      for (const r of ['CS', 'LEGAL', 'PIC_TEKNIS', 'FINANCE'])
+        expect(actions(r, 'inventory')).toEqual([]);
       // Asumsi (BRD XV.1: matriks approval persediaan belum diputuskan): Direktur Lihat + Setujui untuk Purchase Request
       // dan selisih stock opname; tidak mengelola (tidak membuat/mengubah stok).
       expect(actions('DIR', 'inventory')).toEqual(['approve', 'view']);
       expect(has('DIR', 'inventory', 'manage')).toBe(false);
       expect(has('OPS', 'inventory', 'manage')).toBe(true);
+    });
+    it('tidak ada peran selain Direktur yang memegang modul hanya-lihat, kecuali dashboard/laporan/komunikasi dan rujukan yang diizinkan', () => {
+      const ALLOWED = new Set([
+        'dashboard',
+        'reports',
+        'communications',
+        'clients:LEGAL',
+        'products:LEGAL',
+        'clients:OPS',
+        'projects_agreements:OPS',
+        'projects_agreements:CS',
+      ]);
+      const roles = [...new Set(perms.map((p) => p.role))].filter(
+        (r) => r !== 'DIR',
+      );
+      const viewOnly: string[] = [];
+      for (const r of roles)
+        for (const m of new Set(
+          perms.filter((p) => p.role === r).map((p) => p.module),
+        )) {
+          const acts = actions(r, m);
+          if (
+            acts.length &&
+            acts.every((a) => a === 'view') &&
+            !ALLOWED.has(m) &&
+            !ALLOWED.has(`${m}:${r}`)
+          )
+            viewOnly.push(`${r}:${m}`);
+        }
+      expect(viewOnly).toEqual([]);
+    });
+    it('setiap modul yang tampil di menu sebuah peran punya izin data untuk peran itu (tidak ada menu tanpa akses)', async () => {
+      const menus = await prisma.client.rolePermission.findMany({
+        where: { action: 'menu' },
+        include: { role: true },
+      });
+      expect(menus.length).toBeGreaterThan(40);
+      const orphan = menus
+        .filter((m) => actions(m.role.code, m.module).length === 0)
+        .map((m) => `${m.role.code}:${m.module}`);
+      expect(orphan).toEqual([]);
     });
     it('§4A Direktur: menyetujui PO/Perjanjian/Deposit/Surat; mengelola hanya dashboard, tugas, dan pengguna', () => {
       for (const m of [

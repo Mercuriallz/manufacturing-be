@@ -498,7 +498,7 @@ describe('Batch dan QC (e2e)', () => {
     ).toEqual(['BATCH_NOT_PRODUCED']);
   });
 
-  it('hak akses: CS/Legal/Direktur hanya melihat, Finance ditolak', async () => {
+  it('hak akses: Direktur hanya melihat; CS, Legal, dan Finance tanpa akses', async () => {
     const { recId } = await activePo();
     await prisma.raw.productionRecord.update({
       where: { id: BigInt(recId) },
@@ -512,13 +512,20 @@ describe('Batch dan QC (e2e)', () => {
         '2026-12-01',
       ).expect(201)
     ).body;
+    await as(app, dir).get(`${V}/production-batches/${b.id}`).expect(200);
+    for (const s of [cs, legal])
+      // tanpa aksi pada produksi: modul tidak diberikan
+      await as(app, s)
+        .get(`${V}/production-batches/${b.id}`)
+        .then((r) => expect([403, 404]).toContain(r.status));
     for (const s of [cs, legal, dir]) {
-      await as(app, s).get(`${V}/production-batches/${b.id}`).expect(200);
       await as(app, s)
         .post(`${V}/production-batches`)
         .send({ productionRecordId: recId, batchNo: 'ZZ-1', qtyPlanned: '1' })
         .expect(403);
-      await bTr(b.id, 'start', s).expect(403);
+      await bTr(b.id, 'start', s).then((r) =>
+        expect([403, 404]).toContain(r.status),
+      );
     }
     await as(app, fin).get(`${V}/production-batches`).expect(403);
     await as(app, fin).get(`${V}/qc-records`).expect(403);

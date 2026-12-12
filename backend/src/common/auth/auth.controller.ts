@@ -90,6 +90,7 @@ export class AuthController {
         roles: user.roles,
       },
       abilities: packRules(ability.rules as never),
+      menuModules: await this.abilities.menuModules(user),
     };
   }
 }

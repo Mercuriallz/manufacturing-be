@@ -192,7 +192,7 @@ describe('Persediaan bagian 2 (e2e)', () => {
 
     // tanpa stok: kebutuhan 5 kg, perlu pembelian, sistem menawarkan PR
     let mc = (
-      await get(cs, `/purchase-order-items/${itemId}/material-check`).expect(
+      await get(ops, `/purchase-order-items/${itemId}/material-check`).expect(
         200,
       )
     ).body;

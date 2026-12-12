@@ -402,14 +402,25 @@ describe('Penyerahan (e2e)', () => {
       .expect(422);
   });
 
-  it('hak akses: Ops dan CS mengelola; Direktur, Legal, Finance hanya melihat; PIC Teknis tidak punya akses', async () => {
+  it('hak akses: Ops dan CS mengelola; Direktur hanya melihat; Legal dan Finance tanpa akses; PIC Teknis tidak punya akses', async () => {
     const s = await setup();
     const d = (await create(body(s), cs).expect(201)).body;
+    // Direktur hanya melihat; Legal dan Finance tanpa aksi pada penyerahan sehingga modulnya tidak diberikan
+    await as(app, dir).get(`${V}/deliveries/${d.id}`).expect(200);
     for (const sess of [dir, legal, fin]) {
-      await as(app, sess).get(`${V}/deliveries/${d.id}`).expect(200);
       await create(body(await setup()), sess).expect(403);
-      await dTr(d.id, 'receive', sess).expect(403);
-      await handover(d.id, {}, sess).expect(403);
+      await dTr(d.id, 'receive', sess).then((r) =>
+        expect([403, 404]).toContain(r.status),
+      );
+      await handover(d.id, {}, sess).then((r) =>
+        expect([403, 404]).toContain(r.status),
+      );
+    }
+    for (const sess of [legal, fin]) {
+      await as(app, sess)
+        .get(`${V}/deliveries/${d.id}`)
+        .then((r) => expect([403, 404]).toContain(r.status));
+      await as(app, sess).get(`${V}/deliveries`).expect(403);
     }
     await as(app, pic).get(`${V}/deliveries`).expect(403);
     await create(body(s), pic).expect(403);

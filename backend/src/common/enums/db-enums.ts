@@ -427,6 +427,8 @@ export type DocumentsStatus = (typeof DocumentsStatus)[number];
 export const CommunicationChannelsKind = [
   'whatsapp',
   'email',
+  'telepon',
+  'tatap_muka',
   'manual',
 ] as const;
 export type CommunicationChannelsKind =
@@ -456,3 +458,11 @@ export const LegalNoticesStatus = [
   'batal',
 ] as const;
 export type LegalNoticesStatus = (typeof LegalNoticesStatus)[number];
+
+export const CommunicationLogsTopic = [
+  'umum',
+  'legal',
+  'operasional',
+  'keuangan',
+] as const;
+export type CommunicationLogsTopic = (typeof CommunicationLogsTopic)[number];

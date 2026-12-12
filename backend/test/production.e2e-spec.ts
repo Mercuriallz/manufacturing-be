@@ -380,7 +380,7 @@ describe('Kesiapan produksi (e2e)', () => {
       .expect(400);
   });
 
-  it('hak akses: CS/Legal/Direktur hanya melihat, Finance ditolak, status tidak bisa dikirim klien', async () => {
+  it('hak akses: Direktur hanya melihat; CS, Legal, Finance ditolak, status tidak bisa dikirim klien', async () => {
     const x = await activePo();
     await as(app, cs)
       .post(`${V}/production-records`)
@@ -388,15 +388,21 @@ describe('Kesiapan produksi (e2e)', () => {
       .expect(403);
     await as(app, fin).get(`${V}/production-records`).expect(403);
     const rec = await open(x.itemId);
-    for (const s of [cs, legal, dir])
-      await as(app, s).get(`${V}/production-records/${rec.id}`).expect(200);
-    await prTr(cs, rec.id, 'mark_ready').expect(403);
+    await as(app, dir).get(`${V}/production-records/${rec.id}`).expect(200);
+    for (const s of [cs, legal])
+      // tanpa aksi pada produksi: modul tidak diberikan
+      await as(app, s)
+        .get(`${V}/production-records/${rec.id}`)
+        .then((r) => expect([403, 404]).toContain(r.status));
+    await prTr(cs, rec.id, 'mark_ready').then((r) =>
+      expect([403, 404]).toContain(r.status),
+    );
     await as(app, cs)
       .put(`${V}/production-records/${rec.id}/readiness/1`)
       .send({ met: true, metDate: '2026-11-01' })
-      .expect(403);
+      .then((r) => expect([403, 404]).toContain(r.status));
     const list = (
-      await as(app, legal)
+      await as(app, dir)
         .get(`${V}/production-records?poId=${x.po.id}`)
         .expect(200)
     ).body;

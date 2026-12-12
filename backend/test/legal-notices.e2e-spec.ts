@@ -291,9 +291,9 @@ describe('Surat hukum (e2e)', () => {
       })
       .expect(400);
     await create(cs, ag, 'teguran').expect(403); // CS hanya mengoordinasikan
-    await create(ops, ag, 'teguran').expect(403); // Ops hanya melihat
+    await create(ops, ag, 'teguran').expect(403); // Ops tanpa akses
     await as(app, fin).get(`${V}/legal-notices`).expect(403);
-    await as(app, ops).get(`${V}/legal-notices`).expect(200);
+    await as(app, ops).get(`${V}/legal-notices`).expect(403); // Ops tanpa aksi pada surat hukum: modul tidak diberikan
 
     const n = (await create(legal, ag, 'teguran').expect(201)).body;
     await patch(legal, n.id, { status: 'selesai' }).expect(400);

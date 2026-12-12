@@ -91,6 +91,8 @@ export const ACTION_MAP: Record<string, string[]> = {
   approve: ['approve'],
   submit: ['submit'],
   delegate: ['delegate'],
+  /** Bukan izin data: hanya menandai modul tampil di menu peran itu (RBAC menu). Tidak memberi aksi CASL apa pun. */
+  menu: [],
 };
 
 /** Subject virtual (bukan tabel). */

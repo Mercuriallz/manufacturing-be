@@ -56,6 +56,8 @@ export class RoleDashboardsService {
   }
 
   private w<T>(ability: AppAbility, subject: string) {
+    // Peran tanpa izin baca atas modul itu: kartunya nol (filter yang tidak cocok dengan baris mana pun), bukan error
+    if (!ability.can('read', subject)) return { id: { in: [] } } as T;
     return accessibleWhere(ability, 'read', subject) as T;
   }
 

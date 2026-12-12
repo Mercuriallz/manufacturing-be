@@ -10,6 +10,7 @@ import { BpomModule } from './modules/bpom/bpom.module';
 import { DepositsModule } from './modules/deposits/deposits.module';
 import { InventoryModule } from './modules/inventory/inventory.module';
 import { ProductionModule } from './modules/production/production.module';
+import { CommunicationsModule } from './modules/communications/communications.module';
 import { ComplaintsModule } from './modules/complaints/complaints.module';
 import { LegalNoticesModule } from './modules/legal-notices/legal-notices.module';
 import { DeliveryModule } from './modules/delivery/delivery.module';
@@ -42,6 +43,7 @@ import { DocumentsModule } from './modules/documents/documents.module';
     PurchaseOrdersModule,
     FinanceModule,
     DepositsModule,
+    CommunicationsModule,
     ComplaintsModule,
     LegalNoticesModule,
     DeliveryModule,

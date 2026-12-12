@@ -1,3 +1,4 @@
+import { ForbiddenException } from '@nestjs/common';
 import { accessibleBy } from '@casl/prisma';
 import type { AppAbility } from './ability.factory';
 
@@ -14,6 +15,10 @@ export function accessibleWhere(
   action: string,
   subject: string,
 ): Record<string, unknown> {
+  // Gagal tertutup: tanpa satu pun aturan untuk subject ini, @casl/prisma mengembalikan `{ OR: [] }`, dan Prisma
+  // memperlakukan `OR: []` di dalam `AND` sebagai tanpa filter, sehingga semua baris lolos. Tolak sebelum query dibuat.
+  if (!ability.can(action, subject))
+    throw new ForbiddenException('Anda tidak berhak melakukan aksi ini.');
   const where = (
     accessibleBy(ability, action) as unknown as { ofType(s: string): unknown }
   ).ofType(subject);

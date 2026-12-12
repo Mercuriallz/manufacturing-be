@@ -9,7 +9,11 @@ import {
   Query,
 } from '@nestjs/common';
 import { ApiOkResponse, ApiQuery, ApiTags } from '@nestjs/swagger';
-import { UserDirectoryListDto } from '../../contracts/responses';
+import {
+  RoleWithPermissionsDto,
+  SetPermissionsResultDto,
+  UserDirectoryListDto,
+} from '../../contracts/responses';
 import { SkipAudit } from '../../common/audit/audit.decorators';
 import type { AuthUser } from '../../common/auth/auth.types';
 import { CurrentUser } from '../../common/auth/current-user.decorator';
@@ -87,12 +91,14 @@ export class UsersController {
 
   @Get('roles')
   @CheckAbility('read', 'Role')
+  @ApiOkResponse({ type: [RoleWithPermissionsDto] })
   roles(@CurrentAbility() ability: AppAbility) {
     return this.users.listRoles(ability);
   }
 
   @Put('roles/:id/permissions')
   @CheckAbility('update', 'RolePermission')
+  @ApiOkResponse({ type: SetPermissionsResultDto })
   setPermissions(
     @Param('id') id: string,
     @Body() dto: SetPermissionsDto,

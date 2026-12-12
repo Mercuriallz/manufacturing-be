@@ -189,16 +189,21 @@ describe('Perjalanan lintas peran (e2e)', () => {
     expect(hist.find((h) => h.action === 'agreements.approve')!.userId).toBe(
       String(dir.user.id),
     );
-    // Ops & Finance boleh melihat perjanjian (Lihat) tetapi tidak mengubahnya
-    for (const w of [ops, fin]) {
-      await as(app, w.session)
-        .get(`${V}/agreements/${ctx.agreement}`)
-        .expect(200);
-      await as(app, w.session)
-        .patch(`${V}/agreements/${ctx.agreement}`)
-        .send({ specialTerms: 'x' })
-        .expect(403);
-    }
+    // Ops hanya melihat perjanjian (rujukan untuk menunjuk PIC) dan tidak mengubahnya; Finance tanpa aksi: tidak diberi modulnya
+    await as(app, ops.session)
+      .get(`${V}/agreements/${ctx.agreement}`)
+      .expect(200);
+    await as(app, ops.session)
+      .patch(`${V}/agreements/${ctx.agreement}`)
+      .send({ specialTerms: 'x' })
+      .expect(403);
+    await as(app, fin.session)
+      .get(`${V}/agreements/${ctx.agreement}`)
+      .then((r) => expect([403, 404]).toContain(r.status));
+    await as(app, fin.session)
+      .patch(`${V}/agreements/${ctx.agreement}`)
+      .send({ specialTerms: 'x' })
+      .then((r) => expect([403, 404]).toContain(r.status));
   });
 
   it('6. Direktur/Ops menugaskan PIC Teknis; PIC hanya melihat yang ditugaskan kepadanya', async () => {
@@ -290,7 +295,7 @@ describe('Perjalanan lintas peran (e2e)', () => {
   });
 
   it('8. Finance: hanya lihat; tidak bisa membuat klien, produk, perjanjian, atau tugas untuk orang lain; tidak punya dashboard peran', async () => {
-    await as(app, fin.session).get(`${V}/clients`).expect(200);
+    await as(app, fin.session).get(`${V}/clients`).expect(403); // tanpa aksi pada klien: modul tidak diberikan
     await forbidden(fin, 'post', '/clients', {
       legalName: 'X',
       entityType: 'badan_usaha',

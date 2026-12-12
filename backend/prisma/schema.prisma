@@ -1652,6 +1652,7 @@ model CommunicationLog {
   providerMsgId  String?  @map("provider_msg_id")
   deliveryStatus String?  @map("delivery_status")
   followUpTaskId BigInt?  @map("follow_up_task_id")
+  topic          String   @default("umum")
 
   channel      CommunicationChannel @relation("communication_logs_channel_id", fields: [channelId], references: [id])
   client       Client?              @relation("communication_logs_client_id", fields: [clientId], references: [id])
@@ -1673,6 +1674,8 @@ model CommunicationLog {
   @@index([userId])
   @@index([followUpTaskId])
   @@index([entityType, entityId])
+  @@index([topic])
+  @@index([occurredAt])
   @@map("communication_logs")
 }
 

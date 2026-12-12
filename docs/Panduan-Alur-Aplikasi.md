@@ -203,6 +203,8 @@ Per tanggal dokumen ini dibuat. Detail centang ada di `BE-NestJS-Technical-Spec.
 
 ### Belum ada
 
+- **Communication Log:** pencatatan manual sudah ada (menu Komunikasi); kirim email/WhatsApp otomatis dari aplikasi belum.
+
 - **Penyerahan dan Berita Acara Serah Terima** (A12), termasuk deadline batas klaim 7 hari kalender dan status Siap Diserahkan → Diserahkan.
 - **Komplain.**
 - **Pengakhiran kerja sama** (hitung tanggal efektif 180 hari kalender, inventarisasi, deadline instruksi kemasan 30 hari) dan pemicu deadline dari modul domain lainnya.
