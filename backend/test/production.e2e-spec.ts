@@ -154,7 +154,7 @@ describe('Kesiapan produksi (e2e)', () => {
     let g = await getRec(rec.id);
     conforms(R.productionRecord, g);
     expect(g.status).toBe('menunggu');
-    expect(g.checks).toHaveLength(8);
+    expect(g.checks).toHaveLength(9);
     expect(check(g, 'po_signed')).toMatchObject({
       isMet: true,
       source: 'otomatis',
@@ -166,7 +166,7 @@ describe('Kesiapan produksi (e2e)', () => {
     expect(codes(blocked.body).every((c) => c === 'READINESS_ITEM_UNMET')).toBe(
       true,
     );
-    expect(codes(blocked.body)).toHaveLength(7);
+    expect(codes(blocked.body)).toHaveLength(8);
     expect(JSON.stringify(blocked.body)).toContain('Sampel telah disetujui');
 
     // prasyarat yang dihitung sistem tidak bisa dicentang manual
@@ -197,12 +197,20 @@ describe('Kesiapan produksi (e2e)', () => {
       },
     });
     await payDownPayment(po.id, '5000000', '2026-11-10');
+    // Kesiapan Kemasan: belum dipilih → belum terpenuhi; setelah Ops unggah gambar dan CS memilih → terpenuhi otomatis
+    expect(check(g, 'packaging_selected')).toMatchObject({
+      isMet: false,
+      source: 'otomatis',
+      canSetManually: false,
+    });
+    await f.packaging(ops, cs, product.id);
     g = (
       await as(app, ops)
         .post(`${V}/production-records/${rec.id}/refresh`)
         .expect(200)
     ).body;
     expect(check(g, 'bpom_issued').isMet).toBe(true);
+    expect(check(g, 'packaging_selected').isMet).toBe(true);
     expect(check(g, 'sample_approved').isMet).toBe(true);
     expect(check(g, 'down_payment_received')).toMatchObject({
       isMet: true,

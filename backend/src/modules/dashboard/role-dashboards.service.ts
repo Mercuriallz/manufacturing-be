@@ -899,4 +899,181 @@ export class RoleDashboardsService {
       waitingModules: WAITING.ops,
     };
   }
+
+  /** Dashboard PIC Teknis: tugas yang dikerjakan sendiri (scope `assigned`, jadi hanya tugas miliknya). */
+  async pic(user: AuthUser, ability: AppAbility) {
+    this.assert(user, ability, 'PIC_TEKNIS');
+    const db = this.prisma.client;
+    const b = this.base(ability);
+    const open = this.openTask();
+    const item = (t: {
+      id: bigint;
+      title: string;
+      entityType: string;
+      deadline: { dueDate: Date } | null;
+    }) => ({
+      id: String(t.id),
+      title: t.title,
+      detail: t.entityType,
+      date: day(t.deadline?.dueDate ?? null),
+      ref: { type: 'tasks', id: String(t.id) },
+    });
+    const select = {
+      id: true,
+      title: true,
+      entityType: true,
+      deadline: { select: { dueDate: true } },
+    } as const;
+    const [openTasks, overdueTasks, approvalsWaiting, overdueList, openList] =
+      await Promise.all([
+        db.task.count({ where: { AND: [b.task, open] } }),
+        db.task.count({ where: { AND: [b.task, open, { isOverdue: true }] } }),
+        this.approvalsWaitingMe(user, ability),
+        db.task.findMany({
+          where: { AND: [b.task, open, { isOverdue: true }] },
+          orderBy: { id: 'asc' },
+          take: LIST_LIMIT,
+          select,
+        }),
+        db.task.findMany({
+          where: { AND: [b.task, open, { isOverdue: false }] },
+          orderBy: [{ deadline: { dueDate: 'asc' } }, { id: 'asc' }],
+          take: LIST_LIMIT,
+          select,
+        }),
+      ]);
+    return {
+      generatedAt: this.clock.now().toISOString(),
+      counts: { openTasks, overdueTasks, approvalsWaiting },
+      overdueTasks: overdueList.map(item),
+      upcomingTasks: openList.map(item),
+      waitingModules: [] as string[],
+    };
+  }
+
+  /** Dashboard Finance: permintaan invoice, tagihan, dan pembayaran yang menunggu tindakan. */
+  async finance(user: AuthUser, ability: AppAbility) {
+    this.assert(user, ability, 'FINANCE');
+    const db = this.prisma.client;
+    const b = this.base(ability);
+    const requests = this.w<Prisma.InvoiceRequestWhereInput>(
+      ability,
+      'InvoiceRequest',
+    );
+    const invoices = this.w<Prisma.InvoiceWhereInput>(ability, 'Invoice');
+    const payments = this.w<Prisma.PaymentWhereInput>(ability, 'Payment');
+    const open = this.openTask();
+    const reqWhere: Prisma.InvoiceRequestWhereInput = {
+      AND: [requests, { status: { in: ['diajukan', 'diperiksa'] } }],
+    };
+    const outstanding: Prisma.InvoiceWhereInput = {
+      AND: [
+        invoices,
+        { status: { in: ['terbit', 'menunggu', 'sebagian', 'terlambat'] } },
+      ],
+    };
+    const overdue: Prisma.InvoiceWhereInput = {
+      AND: [invoices, { status: 'terlambat' }],
+    };
+    const toVerify: Prisma.PaymentWhereInput = {
+      AND: [payments, { status: 'menunggu_verifikasi' }],
+    };
+    const [
+      requestsWaiting,
+      invoicesOutstanding,
+      invoicesOverdue,
+      paymentsToVerify,
+      openTasks,
+      approvalsWaiting,
+      requestList,
+      overdueList,
+      paymentList,
+    ] = await Promise.all([
+      db.invoiceRequest.count({ where: reqWhere }),
+      db.invoice.count({ where: outstanding }),
+      db.invoice.count({ where: overdue }),
+      db.payment.count({ where: toVerify }),
+      db.task.count({ where: { AND: [b.task, open] } }),
+      this.approvalsWaitingMe(user, ability),
+      db.invoiceRequest.findMany({
+        where: reqWhere,
+        orderBy: { id: 'asc' },
+        take: LIST_LIMIT,
+        select: {
+          id: true,
+          invoiceType: true,
+          status: true,
+          po: {
+            select: { poNo: true, client: { select: { legalName: true } } },
+          },
+        },
+      }),
+      db.invoice.findMany({
+        where: overdue,
+        orderBy: [{ dueDate: 'asc' }, { id: 'asc' }],
+        take: LIST_LIMIT,
+        select: {
+          id: true,
+          invoiceNo: true,
+          dueDate: true,
+          outstanding: true,
+          client: { select: { legalName: true } },
+        },
+      }),
+      db.payment.findMany({
+        where: toVerify,
+        orderBy: [{ paymentDate: 'asc' }, { id: 'asc' }],
+        take: LIST_LIMIT,
+        select: {
+          id: true,
+          amount: true,
+          paymentDate: true,
+          invoice: {
+            select: {
+              invoiceNo: true,
+              client: { select: { legalName: true } },
+            },
+          },
+        },
+      }),
+    ]);
+    return {
+      generatedAt: this.clock.now().toISOString(),
+      counts: {
+        requestsWaiting,
+        invoicesOutstanding,
+        invoicesOverdue,
+        paymentsToVerify,
+        openTasks,
+        approvalsWaiting,
+      },
+      requests: requestList.map((r) => ({
+        id: String(r.id),
+        title: r.po.poNo,
+        detail: `${r.invoiceType} · ${r.status}`,
+        clientName: r.po.client.legalName,
+        date: null,
+        ref: { type: 'invoice_requests', id: String(r.id) },
+      })),
+      overdueInvoices: overdueList.map((i) => ({
+        id: String(i.id),
+        title: i.invoiceNo,
+        detail: 'Sisa tagihan',
+        amount: i.outstanding.toFixed(2),
+        clientName: i.client.legalName,
+        date: day(i.dueDate),
+        ref: { type: 'invoices', id: String(i.id) },
+      })),
+      paymentsToVerify: paymentList.map((p) => ({
+        id: String(p.id),
+        title: p.invoice.invoiceNo,
+        detail: 'Pembayaran',
+        amount: p.amount.toFixed(2),
+        clientName: p.invoice.client.legalName,
+        date: day(p.paymentDate),
+        ref: { type: 'payments', id: String(p.id) },
+      })),
+      waitingModules: [] as string[],
+    };
+  }
 }

@@ -28,6 +28,9 @@ describe('Menu per peran / RBAC menu (e2e)', () => {
       expect(legal).not.toContain(m);
     const fin = (await me('FINANCE')).menuModules;
     expect(fin).toContain('invoices_payments');
+    // Dashboard tersedia di menu semua peran (menu pertama)
+    expect(fin).toContain('dashboard');
+    expect((await me('PIC_TEKNIS')).menuModules).toContain('dashboard');
     expect(fin).not.toContain('inventory');
     expect((await me('PIC_TEKNIS')).menuModules).not.toContain(
       'invoices_payments',

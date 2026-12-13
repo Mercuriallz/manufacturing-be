@@ -122,6 +122,8 @@ export class UpdatePackagingDto extends createZodDto(
         .regex(/^\d{1,15}(\.\d{1,3})?$/)
         .nullable()
         .optional(),
+      /** Gambar kemasan: dokumen gambar (jpeg/png/webp) yang sudah diunggah; null menghapus gambar. */
+      imageDocId: idString.nullable().optional(),
     })
     .strict(),
 ) {}

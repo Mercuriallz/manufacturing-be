@@ -29,6 +29,7 @@ const AUTO_EVALUATED = new Set([
   'bpom.issued',
   'sample.approved',
   'payment.verified',
+  'product.packaging_selected',
 ]);
 /**
  * Peristiwa persediaan: dievaluasi sistem bila produk punya BOM untuk jenis itu (FR-PR-04). Tanpa BOM kebutuhan tidak
@@ -380,6 +381,20 @@ export class ProductionService {
         product.sampleStatus === 'disetujui'
           ? (approved?.clientResponseDate ?? this.clock.now())
           : null,
+    };
+
+    // Kesiapan Kemasan: kemasan produk sudah dipilih (master kemasan) dan gambarnya sudah diunggah Ops.
+    const pack = product.packagingItemId
+      ? await tx.packagingItem.findFirst({
+          where: { id: product.packagingItemId, deletedAt: null },
+          select: { imageDocId: true },
+        })
+      : null;
+    const packMet = !!pack?.imageDocId;
+    out['product.packaging_selected'] = {
+      met: packMet,
+      // Pemilihan kemasan bukan peristiwa bertanggal: tanpa tanggal agar tidak menggeser awal DL-02 (BR-05, bukan now()).
+      metAt: null,
     };
 
     // Uang muka: tidak berlaku bila PO tanpa DP; selain itu semua invoice uang muka harus lunas.

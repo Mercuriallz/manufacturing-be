@@ -135,6 +135,7 @@ const MENU: Record<string, string[]> = {
     'users_config',
   ],
   PIC_TEKNIS: [
+    'dashboard',
     'approvals',
     'tasks_deadlines',
     'products',
@@ -143,6 +144,7 @@ const MENU: Record<string, string[]> = {
     'documents',
   ],
   FINANCE: [
+    'dashboard',
     'approvals',
     'tasks_deadlines',
     'invoices_payments',
@@ -340,7 +342,7 @@ const DELAY_REASONS: [string, string, boolean][] = [
   ['Lainnya', 'perusahaan', true],
 ];
 
-// BRD §12: 8 prasyarat produksi
+// BRD §12: 8 prasyarat produksi + kesiapan kemasan (notes meeting 12 Des 2026)
 const CHECKLIST: {
   code: string;
   label: string;
@@ -393,6 +395,12 @@ const CHECKLIST: {
     code: 'schedule_set',
     label: 'Jadwal produksi telah ditetapkan',
     auto: null,
+    evidence: false,
+  },
+  {
+    code: 'packaging_selected',
+    label: 'Kemasan produk telah dipilih dan gambarnya tersedia',
+    auto: 'product.packaging_selected',
     evidence: false,
   },
 ];

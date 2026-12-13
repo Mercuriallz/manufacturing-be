@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { ApprovalsModule } from '../approvals/approvals.module';
+import { DocumentsModule } from '../documents/documents.module';
 import {
   AllocationsController,
   LocationsController,
@@ -24,7 +25,7 @@ import { StockOpnamesService } from './stock-opnames.service';
 import { StockService } from './stock.service';
 
 @Module({
-  imports: [ApprovalsModule],
+  imports: [ApprovalsModule, DocumentsModule],
   controllers: [
     SuppliersController,
     LocationsController,

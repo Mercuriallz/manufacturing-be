@@ -303,7 +303,7 @@ describe('Kesesuaian BRD', () => {
         new Set(['klien', 'perusahaan', 'eksternal']),
       ); // Direktur melihat asal keterlambatan
     });
-    it('§12 delapan prasyarat kesiapan produksi, dapat dikonfigurasi per template', async () => {
+    it('§12 delapan prasyarat kesiapan produksi + kesiapan kemasan (notes meeting 12 Des 2026), dapat dikonfigurasi per template', async () => {
       const items = await prisma.client.checklistTemplateItem.findMany({
         where: { template: { code: 'PRODUKSI_STANDAR' } },
         orderBy: { sortNo: 'asc' },
@@ -317,6 +317,7 @@ describe('Kesesuaian BRD', () => {
         'Uang muka produksi telah diterima',
         'Kemasan yang diperlukan telah tersedia',
         'Jadwal produksi telah ditetapkan',
+        'Kemasan produk telah dipilih dan gambarnya tersedia', // tambahan di luar BRD §12
       ]);
       expect(
         await prisma.client.checklistTemplate.count({

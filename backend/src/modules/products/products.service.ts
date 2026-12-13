@@ -9,6 +9,7 @@ import { DbTx, PrismaService } from '../../common/prisma/prisma.service';
 import { Prisma } from '../../generated/prisma/client';
 import {
   CreateProductDto,
+  ListPackagingOptionsDto,
   ListProductsDto,
   SampleResponseDto,
   UpdateProductDto,
@@ -17,6 +18,8 @@ import type { ProductCtx, SampleStatus } from './products.state';
 import type { AuthUser } from '../../common/auth/auth.types';
 import { BusinessRuleError } from '../../common/errors/business-rule.error';
 import { ClockService } from '../../common/time/clock.service';
+import { DocumentsService } from '../documents/documents.service';
+import { err } from '../finance/finance.util';
 
 @Injectable()
 export class ProductsService {
@@ -24,6 +27,7 @@ export class ProductsService {
     private readonly prisma: PrismaService,
     private readonly activity: ActivityLogService,
     private readonly clock: ClockService,
+    private readonly documents: DocumentsService,
   ) {}
 
   private where(ability: AppAbility, action: 'read' | 'update') {
@@ -51,10 +55,16 @@ export class ProductsService {
         },
       });
       if (!client) return notFound('Klien');
-      const { clientId: _omit, ...rest } = dto;
+      const { clientId: _omit, packagingItemId, ...rest } = dto;
       void _omit;
+      await this.assertPackaging(tx, clientId, packagingItemId);
       const tmp = await tx.product.create({
-        data: { ...rest, clientId, productCode: `TMP-${randomUUID()}` },
+        data: {
+          ...rest,
+          clientId,
+          packagingItemId: packagingItemId ? BigInt(packagingItemId) : null,
+          productCode: `TMP-${randomUUID()}`,
+        },
       });
       const product = await tx.product.update({
         where: { id: tmp.id },
@@ -103,6 +113,64 @@ export class ProductsService {
     return row ?? notFound('Produk');
   }
 
+  /** Kemasan harus ada dan boleh dipakai klien ini: umum, atau khusus untuk klien yang sama. */
+  private async assertPackaging(
+    tx: DbTx,
+    clientId: bigint,
+    packagingItemId: string | null | undefined,
+  ) {
+    if (!packagingItemId) return;
+    const item = await tx.packagingItem.findFirst({
+      where: { id: BigInt(packagingItemId), deletedAt: null },
+      select: { isClientSpecific: true, clientId: true },
+    });
+    const ref = { type: 'packaging_items', id: packagingItemId };
+    if (!item)
+      throw err('PACKAGING_NOT_FOUND', 'Kemasan tidak ditemukan.', ref);
+    if (item.isClientSpecific && item.clientId !== clientId)
+      throw err(
+        'PACKAGING_OTHER_CLIENT',
+        'Kemasan ini khusus klien lain dan tidak bisa dipilih untuk produk ini.',
+        ref,
+      );
+  }
+
+  /** Daftar kemasan yang bisa dipilih CS: umum + khusus klien yang diminta. Dibaca lewat izin Produk, bukan Persediaan. */
+  async packagingOptions(q: ListPackagingOptionsDto) {
+    const rows = await this.prisma.client.packagingItem.findMany({
+      where: {
+        deletedAt: null,
+        OR: [
+          { isClientSpecific: false },
+          ...(q.clientId ? [{ clientId: BigInt(q.clientId) }] : []),
+        ],
+      },
+      orderBy: [{ name: 'asc' }, { id: 'asc' }],
+    });
+    return rows.map((r) => ({
+      id: r.id,
+      code: r.code,
+      name: r.name,
+      packagingType: r.packagingType,
+      size: r.size,
+      isClientSpecific: r.isClientSpecific,
+      hasImage: r.imageDocId !== null,
+    }));
+  }
+
+  async packagingImageUrl(packagingItemId: bigint, clientId?: bigint) {
+    const item = await this.prisma.client.packagingItem.findFirst({
+      where: { id: packagingItemId, deletedAt: null },
+    });
+    if (!item || (item.isClientSpecific && item.clientId !== clientId))
+      return notFound('Kemasan');
+    const url = item.imageDocId
+      ? await this.documents.inlineUrlOfLatest(item.imageDocId)
+      : null;
+    if (!url) return notFound('Gambar kemasan');
+    return { url };
+  }
+
   async update(id: bigint, dto: UpdateProductDto, ability: AppAbility) {
     return this.prisma.client.$transaction(async (tx: DbTx) => {
       const before = await tx.product.findFirst({
@@ -115,7 +183,17 @@ export class ProductsService {
         },
       });
       if (!before) return notFound('Produk');
-      const after = await tx.product.update({ where: { id }, data: dto });
+      const { packagingItemId, ...rest } = dto;
+      await this.assertPackaging(tx, before.clientId, packagingItemId);
+      const after = await tx.product.update({
+        where: { id },
+        data: {
+          ...rest,
+          ...(packagingItemId !== undefined && {
+            packagingItemId: packagingItemId ? BigInt(packagingItemId) : null,
+          }),
+        },
+      });
       await this.activity.record(
         {
           entityType: 'products',

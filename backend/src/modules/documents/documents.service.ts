@@ -455,6 +455,31 @@ export class DocumentsService {
     });
   }
 
+  /**
+   * URL tampil (inline) versi terbaru sebuah dokumen, tanpa pemeriksaan visibilitas dokumen. Hanya untuk pemanggil yang
+   * sudah memeriksa izin pada entitas pemilik (mis. gambar kemasan pada pilihan kemasan produk). Tidak mencatat riwayat.
+   */
+  async inlineUrlOfLatest(docId: bigint): Promise<string | null> {
+    const version = await this.prisma.client.documentVersion.findFirst({
+      where: {
+        documentId: docId,
+        deletedAt: null,
+        document: { deletedAt: null },
+      },
+      orderBy: { versionNo: 'desc' },
+    });
+    if (!version) return null;
+    const filename = version.storagePath
+      .split('/')
+      .pop()!
+      .replace(/^[0-9a-f-]{36}-/, '');
+    return this.storage.presignGet(version.storagePath, {
+      filename,
+      inline: true,
+      expiresInSeconds: DOWNLOAD_TTL_S,
+    });
+  }
+
   /** Cek izin lalu beri presigned GET (≤ 15 menit). Setiap unduhan tercatat di activity_logs. */
   async download(
     id: bigint,

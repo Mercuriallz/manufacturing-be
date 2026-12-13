@@ -9,8 +9,10 @@ import { CurrentUser } from '../../common/auth/current-user.decorator';
 import {
   DashboardCsDto,
   DashboardDirectorDto,
+  DashboardFinanceDto,
   DashboardLegalDto,
   DashboardOpsDto,
+  DashboardPicDto,
 } from '../../contracts/responses';
 import { RoleDashboardsService } from './role-dashboards.service';
 import { DashboardService } from './dashboard.service';
@@ -50,5 +52,22 @@ export class DashboardController {
   @ApiOkResponse({ type: DashboardOpsDto })
   ops(@CurrentUser() user: AuthUser, @CurrentAbility() ability: AppAbility) {
     return this.roles.ops(user, ability);
+  }
+
+  @Get('pic')
+  @CheckAbility('read', 'Dashboard')
+  @ApiOkResponse({ type: DashboardPicDto })
+  pic(@CurrentUser() user: AuthUser, @CurrentAbility() ability: AppAbility) {
+    return this.roles.pic(user, ability);
+  }
+
+  @Get('finance')
+  @CheckAbility('read', 'Dashboard')
+  @ApiOkResponse({ type: DashboardFinanceDto })
+  finance(
+    @CurrentUser() user: AuthUser,
+    @CurrentAbility() ability: AppAbility,
+  ) {
+    return this.roles.finance(user, ability);
   }
 }

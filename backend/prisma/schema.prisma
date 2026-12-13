@@ -77,9 +77,11 @@ model Product {
   activeBpomId    BigInt?   @map("active_bpom_id")
   shelfLifeMonths Int?      @map("shelf_life_months")
   usagePeriodEnd  DateTime? @map("usage_period_end") @db.Date
+  packagingItemId BigInt?   @map("packaging_item_id")
 
-  client     Client            @relation("products_client_id", fields: [clientId], references: [id])
-  activeBpom BpomNotification? @relation("products_active_bpom_id", fields: [activeBpomId], references: [id])
+  client        Client            @relation("products_client_id", fields: [clientId], references: [id])
+  activeBpom    BpomNotification? @relation("products_active_bpom_id", fields: [activeBpomId], references: [id])
+  packagingItem PackagingItem?    @relation("products_packaging_item_id", fields: [packagingItemId], references: [id])
 
   sampleIterationsByProduct   SampleIteration[]   @relation("sample_iterations_product_id")
   packagingDesignsByProduct   PackagingDesign[]   @relation("packaging_designs_product_id")
@@ -98,6 +100,7 @@ model Product {
 
   @@index([clientId])
   @@index([activeBpomId])
+  @@index([packagingItemId])
   @@map("products")
 }
 
@@ -738,10 +741,14 @@ model PackagingItem {
   clientId         BigInt?  @map("client_id")
   productId        BigInt?  @map("product_id")
   minStock         Decimal? @map("min_stock") @db.Decimal(18, 3)
+  imageDocId       BigInt?  @map("image_doc_id")
 
   supplier Supplier? @relation("packaging_items_supplier_id", fields: [supplierId], references: [id])
   client   Client?   @relation("packaging_items_client_id", fields: [clientId], references: [id])
   product  Product?  @relation("packaging_items_product_id", fields: [productId], references: [id])
+  imageDoc Document? @relation("packaging_items_image_doc_id", fields: [imageDocId], references: [id])
+
+  productsByPackagingItem Product[] @relation("products_packaging_item_id")
 
   createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
   createdBy BigInt?   @map("created_by")
@@ -752,6 +759,7 @@ model PackagingItem {
   @@index([supplierId])
   @@index([clientId])
   @@index([productId])
+  @@index([imageDocId])
   @@map("packaging_items")
 }
 
@@ -1568,6 +1576,7 @@ model Document {
   documentLinksByDocument            DocumentLink[]            @relation("document_links_document_id")
   documentSignaturesByDocument       DocumentSignature[]       @relation("document_signatures_document_id")
   communicationAttachmentsByDocument CommunicationAttachment[] @relation("communication_attachments_document_id")
+  packagingItemsByImageDoc           PackagingItem[]           @relation("packaging_items_image_doc_id")
 
   createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
   createdBy BigInt?   @map("created_by")

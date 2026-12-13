@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   Param,
@@ -25,6 +26,7 @@ import {
   InventoryLotDto,
   InventoryLotPageDto,
   InventoryTransactionPageDto,
+  PackagingImageUrlDto,
   PackagingItemDto,
   PackagingItemPageDto,
   RawMaterialDto,
@@ -179,6 +181,18 @@ export class PackagingItemsController {
   @ApiOkResponse({ type: PackagingItemDto })
   get(@Param('id') id: string, @CurrentAbility() a: AppAbility) {
     return this.m.getPackaging(parseId(id), a);
+  }
+  @Delete(':id')
+  @HttpCode(204)
+  @CheckAbility('update', 'PackagingItem')
+  remove(@Param('id') id: string, @CurrentAbility() a: AppAbility) {
+    return this.m.removePackaging(parseId(id), a);
+  }
+  @Get(':id/image')
+  @CheckAbility('read', 'PackagingItem')
+  @ApiOkResponse({ type: PackagingImageUrlDto })
+  image(@Param('id') id: string, @CurrentAbility() a: AppAbility) {
+    return this.m.packagingImageUrl(parseId(id), a);
   }
   @Post()
   @CheckAbility('create', 'PackagingItem')

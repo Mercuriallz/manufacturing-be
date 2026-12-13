@@ -235,7 +235,7 @@ describe('Database: extension Prisma & constraint (integrasi)', () => {
   });
 
   describe('seed (spec §4.4)', () => {
-    it('6 role, 12 DL kontraktual, 12 SLA nonaktif tanpa angka, 8 pengingat, 11 alasan, 8 prasyarat', async () => {
+    it('6 role, 12 DL kontraktual, 12 SLA nonaktif tanpa angka, 8 pengingat, 11 alasan, 9 prasyarat', async () => {
       expect(await prisma.client.role.count()).toBe(6);
       expect(
         await prisma.client.deadlineRule.count({
@@ -260,7 +260,7 @@ describe('Database: extension Prisma & constraint (integrasi)', () => {
         await prisma.client.checklistTemplateItem.count({
           where: { template: { code: 'PRODUKSI_STANDAR' } },
         }),
-      ).toBe(8);
+      ).toBe(9); // 8 prasyarat BRD §12 + kesiapan kemasan
     });
 
     it('DL-01 = 6 bulan dari tanggal pemberitahuan BPOM; DL-05 = 7 hari kalender', async () => {

@@ -7,6 +7,7 @@ import { paginated, skipTake } from '../../common/pagination/pagination';
 import { DbTx, PrismaService } from '../../common/prisma/prisma.service';
 import { ClockService } from '../../common/time/clock.service';
 import { Prisma } from '../../generated/prisma/client';
+import { DocumentsService } from '../documents/documents.service';
 import { err } from '../finance/finance.util';
 import {
   CreateLocationDto,
@@ -34,6 +35,7 @@ export class MastersService {
     private readonly prisma: PrismaService,
     private readonly activity: ActivityLogService,
     private readonly clock: ClockService,
+    private readonly documents: DocumentsService,
   ) {}
 
   private where<T>(
@@ -512,6 +514,103 @@ export class MastersService {
     if (!r) return notFound('Kemasan');
     return { ...r, stock: (await this.stockOf('packaging', [r.id]))(r.id) };
   }
+  /**
+   * Hapus kemasan dari daftar (arsip: baris tetap ada dengan `deleted_at`, riwayat aktivitas tetap). Ditolak selama
+   * masih dipakai: ada lot/stok, BOM, Purchase Request, atau dipilih sebagai kemasan produk.
+   */
+  async removePackaging(id: bigint, ability: AppAbility) {
+    await this.prisma.client.$transaction(async (tx) => {
+      const before = await tx.packagingItem.findFirst({
+        where: {
+          AND: [
+            { id },
+            { deletedAt: null },
+            this.where<Prisma.PackagingItemWhereInput>(
+              ability,
+              'PackagingItem',
+              'update',
+            ),
+          ],
+        },
+      });
+      if (!before) return notFound('Kemasan');
+      const live = { deletedAt: null };
+      const ref = { itemType: 'packaging', itemId: id };
+      const [lots, boms, requests, products] = await Promise.all([
+        tx.inventoryBatch.count({ where: { ...ref, ...live } }),
+        tx.productBom.count({ where: { ...ref, ...live } }),
+        tx.purchaseRequestItem.count({ where: { ...ref, ...live } }),
+        tx.product.count({ where: { packagingItemId: id, ...live } }),
+      ]);
+      const used = [
+        lots && `${lots} lot`,
+        boms && `${boms} baris BOM`,
+        requests && `${requests} Purchase Request`,
+        products && `${products} produk`,
+      ].filter(Boolean);
+      if (used.length)
+        throw err(
+          'PACKAGING_IN_USE',
+          `Kemasan ini masih dipakai (${used.join(', ')}), jadi tidak bisa dihapus.`,
+          { type: 'packaging_items', id: String(id) },
+        );
+      const after = await tx.packagingItem.update({
+        where: { id },
+        data: { deletedAt: this.clock.now() },
+      });
+      await this.activity.record(
+        {
+          entityType: 'packaging_items',
+          entityId: id,
+          action: 'packaging.deleted',
+          before,
+          after,
+        },
+        tx,
+      );
+    });
+  }
+
+  /** URL tampil gambar kemasan untuk Ops (izin baca kemasan sudah diperiksa lewat getPackaging). */
+  async packagingImageUrl(id: bigint, ability: AppAbility) {
+    const item = await this.getPackaging(id, ability);
+    const url = item.imageDocId
+      ? await this.documents.inlineUrlOfLatest(BigInt(item.imageDocId))
+      : null;
+    if (!url) return notFound('Gambar kemasan');
+    return { url };
+  }
+
+  /** Gambar kemasan harus dokumen aktif yang versi terbarunya berupa gambar. */
+  private async assertImageDoc(
+    tx: DbTx,
+    imageDocId: string | null | undefined,
+  ) {
+    if (!imageDocId) return;
+    const doc = await tx.document.findFirst({
+      where: { id: BigInt(imageDocId), deletedAt: null },
+      include: {
+        documentVersionsByDocument: {
+          where: { deletedAt: null },
+          orderBy: { versionNo: 'desc' },
+          take: 1,
+          select: { mimeType: true },
+        },
+      },
+    });
+    const mime = doc?.documentVersionsByDocument[0]?.mimeType ?? '';
+    if (!doc)
+      throw err('IMAGE_DOC_NOT_FOUND', 'Dokumen gambar tidak ditemukan.', {
+        type: 'documents',
+        id: imageDocId,
+      });
+    if (!mime.startsWith('image/'))
+      throw err(
+        'IMAGE_DOC_NOT_IMAGE',
+        'Gambar kemasan harus berupa berkas gambar (JPEG, PNG, atau WebP).',
+        { type: 'documents', id: imageDocId },
+      );
+  }
   async createPackaging(dto: CreatePackagingDto, ability: AppAbility) {
     const row = await this.prisma.client.$transaction(async (tx) => {
       await this.dupCode(tx, 'packagingItem', dto.code);
@@ -591,11 +690,15 @@ export class MastersService {
       });
       if (!before) return notFound('Kemasan');
       await this.assertSupplier(tx, dto.supplierId);
-      const { supplierId, minStock, ...rest } = dto;
+      await this.assertImageDoc(tx, dto.imageDocId);
+      const { supplierId, minStock, imageDocId, ...rest } = dto;
       const after = await tx.packagingItem.update({
         where: { id },
         data: {
           ...rest,
+          ...(imageDocId !== undefined && {
+            imageDocId: imageDocId ? BigInt(imageDocId) : null,
+          }),
           ...(supplierId !== undefined && {
             supplierId: supplierId ? BigInt(supplierId) : null,
           }),

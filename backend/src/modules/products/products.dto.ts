@@ -10,6 +10,8 @@ const productFields = {
   specification: text(2000).optional(),
   formulaRef: text(200).optional(),
   shelfLifeMonths: z.number().int().positive().max(120).optional(),
+  /** Kemasan dari master persediaan (diunggah Ops); null melepas pilihan. */
+  packagingItemId: idString.nullable().optional(),
 };
 
 /** `sampleStatus` tidak diterima dari klien: hanya lewat transisi (aturan emas #2). */
@@ -45,4 +47,8 @@ export class SampleResponseDto extends createZodDto(
     revisionNotes: z.string().trim().max(2000).optional(),
     approvalDocId: idString.optional(),
   }),
+) {}
+
+export class ListPackagingOptionsDto extends createZodDto(
+  z.object({ clientId: idString.optional() }),
 ) {}

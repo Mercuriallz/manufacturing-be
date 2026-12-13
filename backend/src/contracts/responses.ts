@@ -88,6 +88,7 @@ export const product = z.object({
   activeBpomId: nid,
   shelfLifeMonths: z.number().int().nullable(),
   usagePeriodEnd: nts,
+  packagingItemId: nid,
   ...audit,
 });
 export const sampleIteration = z.object({
@@ -446,6 +447,8 @@ const dashItem = z.object({
   detail: ns.optional(),
   clientName: ns.optional(),
   date: ns.optional(),
+  /** Nilai uang (string desimal) untuk kartu keuangan; diformat rupiah oleh UI. */
+  amount: ns.optional(),
   ref: z.object({ type: z.string(), id: z.string() }),
 });
 const waiting = z.array(z.string());
@@ -539,6 +542,34 @@ export const dashboardOps = z.object({
   }),
   waitingModules: waiting,
 });
+export const dashboardPic = z.object({
+  generatedAt: ts,
+  counts: z.object({
+    openTasks: z.number().int(),
+    overdueTasks: z.number().int(),
+    approvalsWaiting: z.number().int(),
+  }),
+  overdueTasks: z.array(dashItem),
+  upcomingTasks: z.array(dashItem),
+  waitingModules: waiting,
+});
+export const dashboardFinance = z.object({
+  generatedAt: ts,
+  counts: z.object({
+    requestsWaiting: z.number().int(),
+    invoicesOutstanding: z.number().int(),
+    invoicesOverdue: z.number().int(),
+    paymentsToVerify: z.number().int(),
+    openTasks: z.number().int(),
+    approvalsWaiting: z.number().int(),
+  }),
+  requests: z.array(dashItem),
+  overdueInvoices: z.array(dashItem),
+  paymentsToVerify: z.array(dashItem),
+  waitingModules: waiting,
+});
+export class DashboardPicDto extends createZodDto(dashboardPic) {}
+export class DashboardFinanceDto extends createZodDto(dashboardFinance) {}
 export class DashboardCsDto extends createZodDto(dashboardCs) {}
 export class DashboardLegalDto extends createZodDto(dashboardLegal) {}
 export class DashboardOpsDto extends createZodDto(dashboardOps) {}
@@ -1480,6 +1511,7 @@ export const packagingItem = z.object({
   clientId: nid,
   productId: nid,
   minStock: ns,
+  imageDocId: nid,
   stock: stockSummary,
   ...audit,
 });
@@ -1712,3 +1744,16 @@ export class PurchaseRequestPageDto extends createZodDto(
 export class StockOpnameDto extends createZodDto(stockOpname) {}
 export class StockOpnamePageDto extends createZodDto(paginated(stockOpname)) {}
 export class StockAlertsDto extends createZodDto(stockAlerts) {}
+
+export const packagingOption = z.object({
+  id,
+  code: z.string(),
+  name: z.string(),
+  packagingType: ns,
+  size: ns,
+  isClientSpecific: z.boolean(),
+  hasImage: z.boolean(),
+});
+export class PackagingOptionDto extends createZodDto(packagingOption) {}
+export const packagingImageUrl = z.object({ url: z.string() });
+export class PackagingImageUrlDto extends createZodDto(packagingImageUrl) {}

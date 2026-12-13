@@ -88,5 +88,45 @@ export function flow(app: INestApplication, storage: FakeStorage) {
     action: string,
   ) => as(app, s).post(`${V}/${resource}/${id}/transitions`).send({ action });
 
-  return { client, product, document, transition };
+  /** Dokumen gambar (PNG) tanpa tautan entitas, untuk gambar kemasan. */
+  const imageDocument = async (s: Session) => {
+    const up = await as(app, s)
+      .post(`${V}/documents/upload-url`)
+      .send({ fileName: 'kemasan.png', mimeType: 'image/png', size: 100 })
+      .expect(200);
+    storage.files.add(up.body.storagePath);
+    const res = await as(app, s)
+      .post(`${V}/documents`)
+      .send({
+        name: 'Gambar kemasan',
+        docType: 'gambar_kemasan',
+        docCategory: 'operasional',
+        storagePath: up.body.storagePath,
+        mimeType: 'image/png',
+        links: [],
+      })
+      .expect(201);
+    return res.body.id as string;
+  };
+
+  /** Ops membuat kemasan + gambar; CS memilihnya untuk produk. Mengembalikan id kemasan. */
+  const packaging = async (ops: Session, cs: Session, productId: string) => {
+    const item = (
+      await as(app, ops)
+        .post(`${V}/packaging-items`)
+        .send({ code: uniq('KMS'), name: 'Botol Kaca 30 ml', size: '30 ml' })
+        .expect(201)
+    ).body as { id: string };
+    await as(app, ops)
+      .patch(`${V}/packaging-items/${item.id}`)
+      .send({ imageDocId: await imageDocument(ops) })
+      .expect(200);
+    await as(app, cs)
+      .patch(`${V}/products/${productId}`)
+      .send({ packagingItemId: item.id })
+      .expect(200);
+    return item.id;
+  };
+
+  return { client, product, document, transition, imageDocument, packaging };
 }

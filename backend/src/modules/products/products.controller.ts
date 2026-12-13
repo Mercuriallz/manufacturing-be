@@ -1,4 +1,6 @@
 import {
+  PackagingImageUrlDto,
+  PackagingOptionDto,
   ProductDto,
   ProductPageDto,
   SampleIterationDto,
@@ -24,6 +26,7 @@ import { StateMachineController } from '../../common/state-machine';
 import { TransitionService } from '../../common/state-machine/transition.service';
 import {
   CreateProductDto,
+  ListPackagingOptionsDto,
   ListProductsDto,
   SampleResponseDto,
   UpdateProductDto,
@@ -74,6 +77,27 @@ export class ProductsController extends StateMachineController<
   @ApiOkResponse({ type: ProductPageDto })
   list(@Query() q: ListProductsDto, @CurrentAbility() ability: AppAbility) {
     return this.products.list(q, ability);
+  }
+
+  /** Pilihan kemasan untuk CS (gambar diunggah Ops di master kemasan). Didaftarkan sebelum `:id` agar tidak tertangkap rute itu. */
+  @Get('packaging-options')
+  @CheckAbility('read', 'Product')
+  @ApiOkResponse({ type: PackagingOptionDto, isArray: true })
+  packagingOptions(@Query() q: ListPackagingOptionsDto) {
+    return this.products.packagingOptions(q);
+  }
+
+  @Get('packaging-options/:itemId/image')
+  @CheckAbility('read', 'Product')
+  @ApiOkResponse({ type: PackagingImageUrlDto })
+  packagingImage(
+    @Param('itemId') itemId: string,
+    @Query() q: ListPackagingOptionsDto,
+  ) {
+    return this.products.packagingImageUrl(
+      parseId(itemId),
+      q.clientId ? BigInt(q.clientId) : undefined,
+    );
   }
 
   @Get(':id')

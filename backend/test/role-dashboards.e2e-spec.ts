@@ -237,7 +237,49 @@ describe('Dashboard per peran (e2e)', () => {
     );
   });
 
-  it('NEGATIF: dashboard hanya untuk perannya; PIC Teknis dan Finance ditolak di ketiganya, Direktur boleh semuanya', async () => {
+  it('PIC Teknis: tugas terbuka miliknya bertambah dan tampil di daftar; Finance: angka tagihan berbentuk benar', async () => {
+    const pic = await loginAs(app, 'PIC_TEKNIS');
+    const cs = await loginAs(app, 'CS');
+    const dir = await loginAs(app, 'DIR'); // hanya yang berhak delegasi boleh menugaskan ke PIC
+    const get = async (s: Sess, role: string) =>
+      (await as(app, s).get(`${V}/dashboard/${role}`).expect(200)).body as {
+        counts: Counts;
+        [k: string]: any;
+      };
+    const before = await get(pic.session, 'pic');
+    const client = await f.client(cs.session);
+    await as(app, dir.session)
+      .post(`${V}/tasks`)
+      .send({
+        entityType: 'clients',
+        entityId: client.id,
+        title: 'Cek kemasan klien',
+        picUserId: String(pic.user.id),
+      })
+      .expect(201);
+    const after = await get(pic.session, 'pic');
+    expect(after.counts.openTasks).toBe(before.counts.openTasks + 1);
+    expect(
+      after.upcomingTasks.some((t: { title: string }) =>
+        t.title.includes('Cek kemasan'),
+      ),
+    ).toBe(true);
+
+    const fin = await get((await loginAs(app, 'FINANCE')).session, 'finance');
+    for (const k of [
+      'requestsWaiting',
+      'invoicesOutstanding',
+      'invoicesOverdue',
+      'paymentsToVerify',
+      'openTasks',
+      'approvalsWaiting',
+    ])
+      expect(typeof fin.counts[k]).toBe('number');
+    expect(Array.isArray(fin.requests)).toBe(true);
+    expect(Array.isArray(fin.paymentsToVerify)).toBe(true);
+  });
+
+  it('NEGATIF: dashboard hanya untuk perannya; setiap peran hanya boleh dashboard miliknya, Direktur boleh semuanya', async () => {
     const roles = {
       CS: await loginAs(app, 'CS'),
       LEGAL: await loginAs(app, 'LEGAL'),
@@ -250,6 +292,8 @@ describe('Dashboard per peran (e2e)', () => {
       cs: ['CS', 'DIR'],
       legal: ['LEGAL', 'DIR'],
       ops: ['OPS', 'DIR'],
+      pic: ['PIC_TEKNIS', 'DIR'],
+      finance: ['FINANCE', 'DIR'],
     };
     for (const [dashboard, ok] of Object.entries(allowed))
       for (const [role, who] of Object.entries(roles)) {
